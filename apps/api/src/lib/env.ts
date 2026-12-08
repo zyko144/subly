@@ -4,12 +4,19 @@ import { z } from "zod";
 const schema = z.object({
   DATABASE_URL: z.string().url(),
   PORT: z.coerce.number().default(4000),
-  WEB_ORIGIN: z.string().default("http://localhost:5173"),
+  WEB_ORIGIN: z
+    .string()
+    .default(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:5173"),
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  // Public URL of the web app, used in email links.
-  APP_URL: z.string().url().default("http://localhost:5173"),
+  // Public URL of the web app, used in email links and OAuth redirects. On Vercel it defaults to the production URL.
+  APP_URL: z
+    .string()
+    .url()
+    .default(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:5173"),
+  // Secret for the Vercel Cron call to /api/v1/cron/reminders.
+  CRON_SECRET: z.string().optional(),
   // Web Push (generate with: pnpm --filter @subly/api vapid). Push is disabled when missing.
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),

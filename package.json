@@ -8,5 +8,8 @@
     "typecheck": "pnpm -r typecheck",
     "db:migrate": "pnpm --filter @subly/api db:migrate",
     "db:seed": "pnpm --filter @subly/api db:seed"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
