@@ -84,6 +84,7 @@ export default function Connections() {
         {result.spotify === "error" && <Notice tone="bad">{t("connections.spotifyError")}</Notice>}
         {(start.error || action.error) && <Notice tone="bad">{errorOf(start.error ?? action.error)}</Notice>}
 
+        {(data.bank.enabled || data.bank.connections.length > 0) && (
         <section className="card space-y-4 p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent-soft">
@@ -133,7 +134,9 @@ export default function Connections() {
             <button className="btn-primary" onClick={() => setPicking(true)}>{t("connections.bankConnect")}</button>
           )}
         </section>
+        )}
 
+        {(data.spotify.enabled || data.spotify.link) && (
         <section className="card space-y-4 p-5">
           <div className="flex items-center gap-3">
             <ServiceLogo name="Spotify" src="https://www.google.com/s2/favicons?domain=spotify.com&sz=128" size={44} />
@@ -158,6 +161,7 @@ export default function Connections() {
             <Notice tone="info">{t("connections.spotifyDisabled")}</Notice>
           )}
         </section>
+        )}
 
         <section className="px-1">
           <h2 className="font-semibold">{t("connections.others")}</h2>

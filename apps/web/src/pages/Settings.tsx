@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { FREE_PLAN_LIMIT } from "@subly/shared";
 import Icon, { type IconName } from "../components/Icon";
-import { useDeleteAccount, useLogout, useMe } from "../lib/queries";
+import { useConnections, useDeleteAccount, useLogout, useMe } from "../lib/queries";
 
 const APP_VERSION = "1.0.0";
 
@@ -33,6 +33,9 @@ export default function Settings() {
   const { data: me } = useMe();
   const logout = useLogout();
   const deleteAccount = useDeleteAccount();
+  const { data: connections } = useConnections();
+  // Linked accounts only show up once a provider (bank or Spotify) is configured on the server.
+  const linkingAvailable = !!connections && (connections.bank.enabled || connections.spotify.enabled);
 
   if (!me) return null;
   const premium = me.plan === "premium";
@@ -56,7 +59,7 @@ export default function Settings() {
       </Link>
 
       <nav className="card divide-y divide-line">
-        <Row icon="link" title={t("connections.title")} sub={t("connections.rowSub")} to="/settings/connections" />
+        {linkingAvailable && <Row icon="link" title={t("connections.title")} sub={t("connections.rowSub")} to="/settings/connections" />}
         <Row icon="user" title={t("settings.account")} sub={t("settings.accountSub")} to="/settings/account" />
         <Row icon="globe" title={t("settings.preferences")} sub={t("settings.preferencesSub")} to="/settings/preferences" />
         <Row icon="bell" title={t("settings.notifications")} sub={t("settings.notificationsSub")} to="/settings/preferences#notifications" />

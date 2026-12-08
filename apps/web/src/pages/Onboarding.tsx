@@ -8,7 +8,7 @@ import ServiceLogo from "../components/ServiceLogo";
 import { ApiRequestError } from "../lib/api";
 import { defaultNextDate, parseAmount } from "../lib/format";
 import { markOnboarded } from "../lib/onboarding";
-import { useBulkCreate, useCatalog, useMe, usePopularCatalog } from "../lib/queries";
+import { useBulkCreate, useCatalog, useConnections, useMe, usePopularCatalog } from "../lib/queries";
 
 interface Draft {
   service: CatalogService;
@@ -29,6 +29,7 @@ export default function Onboarding() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [invalid, setInvalid] = useState<Set<number>>(new Set());
   const bulk = useBulkCreate();
+  const { data: connections } = useConnections();
   const currency = (me?.baseCurrency ?? "EUR") as (typeof CURRENCIES)[number];
 
   const toggle = (s: CatalogService) =>
@@ -134,6 +135,7 @@ export default function Onboarding() {
         <h1 className="page-title text-[28px] leading-tight">{t("onboarding.title")}</h1>
         <p className="mt-2 text-white/70">{t("onboarding.subtitle")}</p>
 
+        {connections?.bank.enabled && (
         <Link
           to="/settings/connections"
           onClick={() => markOnboarded()}
@@ -148,6 +150,7 @@ export default function Onboarding() {
           </span>
           <Icon name="chevron" className="h-5 w-5 text-muted" />
         </Link>
+        )}
 
         <div className="relative mt-4">
           <Icon name="search" className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
