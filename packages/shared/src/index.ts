@@ -1,0 +1,149 @@
+import { z } from "zod";
+
+export const BILLING_CYCLES = ["weekly", "monthly", "quarterly", "yearly"] as const;
+export const STATUSES = ["active", "paused", "cancelled"] as const;
+export const CATEGORIES = [
+  "streaming",
+  "music",
+  "telecom",
+  "sport",
+  "cloud",
+  "gaming",
+  "software",
+  "press",
+  "other",
+] as const;
+export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "CAD", "MAD"] as const;
+export const LOCALES = ["fr", "en"] as const;
+export const FREE_PLAN_LIMIT = 8;
+
+export type BillingCycle = (typeof BILLING_CYCLES)[number];
+export type SubscriptionStatus = (typeof STATUSES)[number];
+export type Category = (typeof CATEGORIES)[number];
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format AAAA-MM-JJ attendu");
+
+export const registerSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8).max(128),
+  locale: z.enum(LOCALES).optional(),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1),
+});
+
+export const updateMeSchema = z
+  .object({
+    locale: z.enum(LOCALES),
+    baseCurrency: z.enum(CURRENCIES),
+    timezone: z.string().min(1).max(64),
+    defaultRemindDays: z.number().int().min(0).max(30),
+  })
+  .partial();
+
+export const subscriptionInputSchema = z.object({
+  catalogId: z.number().int().positive().nullable().optional(),
+  name: z.string().trim().min(1).max(80),
+  amountCents: z.number().int().min(0).max(10_000_000),
+  currency: z.enum(CURRENCIES),
+  billingCycle: z.enum(BILLING_CYCLES),
+  nextBillingDate: isoDate,
+  trialEndsOn: isoDate.nullable().optional(),
+  category: z.enum(CATEGORIES),
+  paymentMethod: z.string().trim().max(60).nullable().optional(),
+  remindDaysBefore: z.number().int().min(0).max(30).optional(),
+  status: z.enum(STATUSES).optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+
+export const subscriptionUpdateSchema = subscriptionInputSchema.partial();
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type UpdateMeInput = z.infer<typeof updateMeSchema>;
+export type SubscriptionInput = z.infer<typeof subscriptionInputSchema>;
+export type SubscriptionUpdate = z.infer<typeof subscriptionUpdateSchema>;
+
+export interface User {
+  id: string;
+  email: string;
+  locale: (typeof LOCALES)[number];
+  baseCurrency: string;
+  timezone: string;
+  defaultRemindDays: number;
+  plan: "free" | "premium";
+}
+
+export interface CatalogService {
+  id: number;
+  name: string;
+  slug: string;
+  category: Category;
+  logoUrl: string | null;
+  cancelUrl: string | null;
+}
+
+export interface Subscription {
+  id: string;
+  catalogId: number | null;
+  name: string;
+  amountCents: number;
+  currency: string;
+  billingCycle: BillingCycle;
+  billingDay: number;
+  nextBillingDate: string;
+  trialEndsOn: string | null;
+  category: Category;
+  paymentMethod: string | null;
+  remindDaysBefore: number;
+  status: SubscriptionStatus;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface StatsSummary {
+  currency: string;
+  monthlyCents: number;
+  yearlyCents: number;
+  activeCount: number;
+  byCategory: { category: Category; monthlyCents: number }[];
+  upcoming: Pick<Subscription, "id" | "name" | "amountCents" | "currency" | "nextBillingDate" | "trialEndsOn">[];
+}
+
+export interface ApiError {
+  error: { code: string; message: string; details?: unknown };
+}
+
+/** Converts an amount billed per cycle to its monthly equivalent (in cents, rounded). */
+export function toMonthlyCents(amountCents: number, cycle: BillingCycle): number {
+  switch (cycle) {
+    case "weekly":
+      return Math.round((amountCents * 52) / 12);
+    case "monthly":
+      return amountCents;
+    case "quarterly":
+      return Math.round(amountCents / 3);
+    case "yearly":
+      return Math.round(amountCents / 12);
+  }
+}
+
+/**
+ * Next billing date after `from` for a given cycle, keeping the original day of month
+ * (a subscription on the 31st falls on the 30th/28th in short months, then returns to the 31st).
+ * Dates are ISO strings (YYYY-MM-DD), computed in UTC to avoid timezone drift.
+ */
+export function advanceBillingDate(from: string, cycle: BillingCycle, billingDay: number): string {
+  const [y, m, d] = from.split("-").map(Number);
+  if (cycle === "weekly") {
+    const dt = new Date(Date.UTC(y, m - 1, d + 7));
+    return dt.toISOString().slice(0, 10);
+  }
+  const months = cycle === "monthly" ? 1 : cycle === "quarterly" ? 3 : 12;
+  const target = new Date(Date.UTC(y, m - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(billingDay, lastDay));
+  return target.toISOString().slice(0, 10);
+}

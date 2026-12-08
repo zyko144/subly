@@ -1,0 +1,12 @@
+{
+  "name": "subly",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm --filter @subly/api build && pnpm --filter @subly/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate": "pnpm --filter @subly/api db:migrate",
+    "db:seed": "pnpm --filter @subly/api db:seed"
+  }
+}

@@ -1,0 +1,115 @@
+generator client {
+  provider        = "prisma-client-js"
+  // Rust-free client: no query engine binary, lighter deploys. Uses the pg driver adapter.
+  previewFeatures = ["driverAdapters", "queryCompiler"]
+  engineType      = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  email             String             @unique
+  passwordHash      String?            @map("password_hash")
+  googleId          String?            @unique @map("google_id")
+  locale            String             @default("fr")
+  baseCurrency      String             @default("EUR") @map("base_currency") @db.Char(3)
+  timezone          String             @default("Europe/Paris")
+  defaultRemindDays Int                @default(3) @map("default_remind_days")
+  plan              String             @default("free")
+  stripeCustomerId  String?            @map("stripe_customer_id")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  subscriptions     Subscription[]
+  refreshTokens     RefreshToken[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model CatalogService {
+  id            Int            @id @default(autoincrement())
+  name          String
+  slug          String         @unique
+  logoUrl       String?        @map("logo_url")
+  category      String
+  cancelUrl     String?        @map("cancel_url")
+  countries     String[]       @default(["FR"])
+  subscriptions Subscription[]
+
+  @@map("catalog_services")
+}
+
+model Subscription {
+  id               String          @id @default(uuid()) @db.Uuid
+  userId           String          @map("user_id") @db.Uuid
+  catalogId        Int?            @map("catalog_id")
+  name             String
+  amountCents      Int             @map("amount_cents")
+  currency         String          @db.Char(3)
+  billingCycle     String          @map("billing_cycle")
+  billingDay       Int             @map("billing_day")
+  nextBillingDate  DateTime        @map("next_billing_date") @db.Date
+  trialEndsOn      DateTime?       @map("trial_ends_on") @db.Date
+  category         String
+  paymentMethod    String?         @map("payment_method")
+  remindDaysBefore Int             @default(3) @map("remind_days_before")
+  status           String          @default("active")
+  notes            String?
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catalog          CatalogService? @relation(fields: [catalogId], references: [id])
+  priceHistory     PriceHistory[]
+  remindersSent    ReminderSent[]
+
+  @@index([userId])
+  @@index([nextBillingDate])
+  @@map("subscriptions")
+}
+
+model PriceHistory {
+  id             BigInt       @id @default(autoincrement())
+  subscriptionId String       @map("subscription_id") @db.Uuid
+  amountCents    Int          @map("amount_cents")
+  changedAt      DateTime     @default(now()) @map("changed_at") @db.Timestamptz
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@map("price_history")
+}
+
+model PushSubscription {
+  id       String @id @default(uuid()) @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  endpoint String @unique
+  p256dh   String
+  auth     String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("push_subscriptions")
+}
+
+model ReminderSent {
+  subscriptionId String       @map("subscription_id") @db.Uuid
+  billingDate    DateTime     @map("billing_date") @db.Date
+  kind           String
+  sentAt         DateTime     @default(now()) @map("sent_at") @db.Timestamptz
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@id([subscriptionId, billingDate, kind])
+  @@map("reminders_sent")
+}
