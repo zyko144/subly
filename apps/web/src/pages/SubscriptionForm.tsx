@@ -18,6 +18,7 @@ import Spinner from "../components/Spinner";
 import { ApiRequestError } from "../lib/api";
 import { defaultNextDate, formatMoney, parseAmount } from "../lib/format";
 import { useCatalog, useCatalogMap, useDeleteSubscription, useMe, useSaveSubscription, useSubscription } from "../lib/queries";
+import PriceHistory from "../components/PriceHistory";
 
 interface FormState {
   catalogId: number | null;
@@ -306,6 +307,8 @@ export default function SubscriptionForm() {
               </div>
             )}
           </div>
+
+          {isEdit && id && <PriceHistory subscriptionId={id} premium={me?.plan === "premium"} />}
 
           {service?.cancelUrl && (
             <a href={service.cancelUrl} target="_blank" rel="noreferrer" className="mt-4 block text-sm text-accent-soft underline">

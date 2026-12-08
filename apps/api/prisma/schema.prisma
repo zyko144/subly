@@ -22,7 +22,10 @@ model User {
   notifyPush        Boolean            @default(true) @map("notify_push")
   notifyEmail       Boolean            @default(true) @map("notify_email") // email reminders are a Premium feature
   plan              String             @default("free")
-  stripeCustomerId  String?            @map("stripe_customer_id")
+  stripeCustomerId  String?            @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?         @map("stripe_subscription_id")
+  premiumUntil      DateTime?          @map("premium_until") @db.Timestamptz // end of the current paid period
+  cancelAtPeriodEnd Boolean            @default(false) @map("cancel_at_period_end")
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
   subscriptions     Subscription[]
   refreshTokens     RefreshToken[]

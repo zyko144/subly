@@ -7,8 +7,10 @@ import {
   STATUSES,
   subscriptionInputSchema,
   subscriptionUpdateSchema,
+  type PricePoint,
   type SubscriptionInput,
 } from "@subly/shared";
+import { requirePremium } from "../middleware/premium.js";
 import { asyncHandler, HttpError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { fromIsoDate, serializeSubscription } from "../lib/serialize.js";
@@ -76,6 +78,17 @@ async function assertWithinPlan(user: { id: string; plan: string }, adding: numb
     throw new HttpError(403, "PLAN_LIMIT", `Free plan is limited to ${FREE_PLAN_LIMIT} subscriptions`);
   }
 }
+
+subscriptionsRouter.get(
+  "/:id/price-history",
+  requirePremium,
+  asyncHandler(async (req, res) => {
+    const sub = await findOwned(req.userId!, req.params.id);
+    const points = await prisma.priceHistory.findMany({ where: { subscriptionId: sub.id }, orderBy: { changedAt: "asc" } });
+    const history: PricePoint[] = points.map((p) => ({ amountCents: p.amountCents, changedAt: p.changedAt.toISOString() }));
+    res.json({ currency: sub.currency, history });
+  }),
+);
 
 subscriptionsRouter.post(
   "/",

@@ -15,6 +15,8 @@ export function serializeUser(u: DbUser): User {
     notifyPush: u.notifyPush,
     notifyEmail: u.notifyEmail,
     plan: u.plan as User["plan"],
+    premiumUntil: u.premiumUntil ? u.premiumUntil.toISOString() : null,
+    cancelAtPeriodEnd: u.cancelAtPeriodEnd,
   };
 }
 

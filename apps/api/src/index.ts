@@ -6,6 +6,9 @@ import { env } from "./lib/env.js";
 import { errorHandler, HttpError } from "./lib/errors.js";
 import { requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./routes/auth.js";
+import { billingRouter, stripeWebhook } from "./routes/billing.js";
+import { exportRouter } from "./routes/export.js";
+import { requirePremium } from "./middleware/premium.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { meRouter } from "./routes/me.js";
 import { pushRouter } from "./routes/push.js";
@@ -17,6 +20,8 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(helmet());
 app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
+// Stripe needs the raw body to verify signatures: mount its webhook before the JSON parser.
+app.use("/api/v1/webhooks/stripe", stripeWebhook);
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 
@@ -31,6 +36,8 @@ api.use("/catalog", requireAuth, catalogRouter);
 api.use("/subscriptions", requireAuth, subscriptionsRouter);
 api.use("/stats", requireAuth, statsRouter);
 api.use("/push", requireAuth, pushRouter);
+api.use("/billing", requireAuth, billingRouter);
+api.use("/export", requireAuth, requirePremium, exportRouter);
 api.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route not found")));
 
 app.use("/api/v1", api);

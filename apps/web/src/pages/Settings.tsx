@@ -7,16 +7,23 @@ import { useDeleteAccount, useLogout, useMe } from "../lib/queries";
 
 const APP_VERSION = "1.0.0";
 
-function Row({ icon, title, sub, to, right }: { icon: IconName; title: string; sub?: string; to: string; right?: ReactNode }) {
-  return (
-    <Link to={to} className="flex items-center gap-4 px-4 py-3.5">
+function Row({ icon, title, sub, to, right, download }: { icon: IconName; title: string; sub?: string; to: string; right?: ReactNode; download?: boolean }) {
+  const content = (
+    <>
       <Icon name={icon} className="h-6 w-6 text-white/80" />
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{title}</span>
         {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
       </span>
       {right ?? <Icon name="chevron" className="h-5 w-5 text-muted" />}
-    </Link>
+    </>
+  );
+  const cls = "flex items-center gap-4 px-4 py-3.5";
+  // A real link so the browser downloads the file the API streams (the session cookie goes along).
+  return download ? (
+    <a href={to} download className={cls}>{content}</a>
+  ) : (
+    <Link to={to} className={cls}>{content}</Link>
   );
 }
 
@@ -53,12 +60,28 @@ export default function Settings() {
         <Row icon="bell" title={t("settings.notifications")} sub={t("settings.notificationsSub")} to="/settings/preferences#notifications" />
         <Row
           icon="crown"
-          title={premium ? t("settings.planPremium") : t("settings.premium")}
+          title={premium ? t("settings.managePremium") : t("settings.premium")}
           sub={premium ? undefined : t("settings.planFree", { limit: FREE_PLAN_LIMIT })}
           to="/premium"
-          right={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">Pro</span>}
+          right={
+            premium ? (
+              <span className="rounded-full bg-good/15 px-2.5 py-0.5 text-xs font-semibold text-good">Pro ✓</span>
+            ) : (
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">Pro</span>
+            )
+          }
         />
-        <Row icon="download" title={t("settings.export")} sub={t("settings.exportSub")} to="/premium" />
+        {premium ? (
+          <Row icon="download" title={t("settings.export")} sub={t("settings.exportSub")} to="/api/v1/export/subscriptions.csv" download right={<span />} />
+        ) : (
+          <Row
+            icon="download"
+            title={t("settings.export")}
+            sub={t("settings.exportSub")}
+            to="/premium"
+            right={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">Pro</span>}
+          />
+        )}
         <Row icon="info" title={t("settings.about")} sub={t("settings.version", { version: APP_VERSION })} to="/settings" right={<span />} />
       </nav>
 

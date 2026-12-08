@@ -54,6 +54,12 @@ Ouvre http://localhost:5173. En dev, Vite proxifie `/api` vers l'API, donc les c
 | GET | `/push/public-key` | Clé VAPID publique (ou `enabled: false`) |
 | POST / DELETE | `/push/subscribe` | Enregistre / retire cet appareil |
 | POST | `/push/test` | Notification de test sur tous les appareils |
+| GET | `/billing/config` | Paiement configuré ou non |
+| POST | `/billing/checkout` | `{ interval: "monthly" \| "yearly" }` → URL Stripe Checkout |
+| POST | `/billing/portal` | URL du portail client Stripe (carte, factures, résiliation) |
+| POST | `/webhooks/stripe` | Webhook Stripe, signature vérifiée sur le body brut |
+| GET | `/subscriptions/:id/price-history` | Historique des prix (Premium) |
+| GET | `/export/subscriptions.csv` | Export CSV (Premium) |
 
 Erreurs : `{ "error": { "code", "message", "details?" } }`.
 
@@ -79,6 +85,13 @@ En prod : lancer l'API (`start`) et le worker (`start:worker`) comme deux servic
 - Prix du catalogue (`prisma/seed.ts`) : indicatifs, à vérifier, pré-remplis à l'onboarding.
 - Logos : favicons Google à partir du domaine du service, initiale colorée en secours.
 
-## Prochaine phase
+## Premium avec Stripe (phase 3)
 
-Premium : Stripe Checkout + portail client, webhook qui met à jour `users.plan`, export CSV, écran historique des prix.
+1. Dans Stripe (mode test), crée un produit « Subly Premium » avec deux prix récurrents : 2,99 €/mois et 19,99 €/an. Copie les deux `price_…` dans `STRIPE_PRICE_MONTHLY` et `STRIPE_PRICE_YEARLY`, et ta clé secrète dans `STRIPE_SECRET_KEY`.
+2. Active le portail client (Settings → Billing → Customer portal) : changement de formule, carte, factures, résiliation.
+3. En local : `stripe listen --forward-to localhost:4000/api/v1/webhooks/stripe`, puis copie le `whsec_…` affiché dans `STRIPE_WEBHOOK_SECRET`. En prod : ajoute un endpoint webhook avec les événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
+4. Carte de test : `4242 4242 4242 4242`, n'importe quelle date future et n'importe quel CVC.
+
+`users.plan` est uniquement piloté par le webhook (jamais par le retour du navigateur) : `active`, `trialing` et `past_due` donnent Premium, tout autre statut repasse en gratuit. Une résiliation garde Premium jusqu'à la fin de la période payée (`premium_until`). Repassé en gratuit, l'utilisateur garde tous ses abonnements mais ne peut plus en ajouter au-delà de 8.
+
+Les prix affichés sur la page Premium sont dans `apps/web/src/pages/Premium.tsx` : garde-les alignés avec tes prix Stripe.

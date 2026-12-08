@@ -79,6 +79,13 @@ export interface User {
   notifyPush: boolean;
   notifyEmail: boolean;
   plan: "free" | "premium";
+  premiumUntil: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface PricePoint {
+  amountCents: number;
+  changedAt: string;
 }
 
 export const pushSubscriptionSchema = z.object({

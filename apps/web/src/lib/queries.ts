@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   CatalogService,
   LoginInput,
+  PricePoint,
   RegisterInput,
   StatsHistory,
   StatsSummary,
@@ -130,6 +131,30 @@ export function useBulkCreate() {
     },
   });
 }
+
+export const useBillingConfig = () =>
+  useQuery({ queryKey: ["billing", "config"], queryFn: () => api<{ enabled: boolean }>("/billing/config"), staleTime: 10 * 60_000 });
+
+/** Starts Stripe Checkout and leaves the app for the hosted payment page. */
+export const useCheckout = () =>
+  useMutation({
+    mutationFn: (interval: "monthly" | "yearly") =>
+      api<{ url: string }>("/billing/checkout", { method: "POST", body: json({ interval }) }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+
+export const useBillingPortal = () =>
+  useMutation({
+    mutationFn: () => api<{ url: string }>("/billing/portal", { method: "POST" }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+
+export const usePriceHistory = (id: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["subscriptions", id ?? "", "price-history"],
+    queryFn: () => api<{ currency: string; history: PricePoint[] }>(`/subscriptions/${id}/price-history`),
+    enabled: !!id && enabled,
+  });
 
 /** Full catalog indexed by id, used to show logos next to subscriptions. */
 export const useCatalogMap = () =>

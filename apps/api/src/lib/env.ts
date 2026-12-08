@@ -17,6 +17,11 @@ const schema = z.object({
   // Email via Resend. Emails are logged instead of sent when missing.
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Subly <rappels@subly.app>"),
+  // Stripe (Premium). Billing routes answer 503 when missing.
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PRICE_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_YEARLY: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
