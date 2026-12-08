@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  bulkSubscriptionSchema,
   CATEGORIES,
   FREE_PLAN_LIMIT,
   STATUSES,
   subscriptionInputSchema,
   subscriptionUpdateSchema,
+  type SubscriptionInput,
 } from "@subly/shared";
 import { asyncHandler, HttpError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
@@ -46,39 +48,57 @@ subscriptionsRouter.get(
   }),
 );
 
+function createData(userId: string, defaultRemindDays: number, input: SubscriptionInput) {
+  return {
+    userId,
+    catalogId: input.catalogId ?? null,
+    name: input.name,
+    amountCents: input.amountCents,
+    currency: input.currency,
+    billingCycle: input.billingCycle,
+    billingDay: dayOf(input.nextBillingDate),
+    nextBillingDate: fromIsoDate(input.nextBillingDate),
+    trialEndsOn: input.trialEndsOn ? fromIsoDate(input.trialEndsOn) : null,
+    category: input.category,
+    paymentMethod: input.paymentMethod ?? null,
+    remindDaysBefore: input.remindDaysBefore ?? defaultRemindDays,
+    status: input.status ?? "active",
+    notes: input.notes ?? null,
+    priceHistory: { create: { amountCents: input.amountCents } },
+  };
+}
+
+/** Throws PLAN_LIMIT if adding `adding` subscriptions would exceed the free plan. */
+async function assertWithinPlan(user: { id: string; plan: string }, adding: number) {
+  if (user.plan !== "free") return;
+  const count = await prisma.subscription.count({ where: { userId: user.id, status: { not: "cancelled" } } });
+  if (count + adding > FREE_PLAN_LIMIT) {
+    throw new HttpError(403, "PLAN_LIMIT", `Free plan is limited to ${FREE_PLAN_LIMIT} subscriptions`);
+  }
+}
+
 subscriptionsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
     const input = subscriptionInputSchema.parse(req.body);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
-
-    if (user.plan === "free") {
-      const count = await prisma.subscription.count({ where: { userId: user.id, status: { not: "cancelled" } } });
-      if (count >= FREE_PLAN_LIMIT) {
-        throw new HttpError(403, "PLAN_LIMIT", `Free plan is limited to ${FREE_PLAN_LIMIT} subscriptions`);
-      }
-    }
-
-    const sub = await prisma.subscription.create({
-      data: {
-        userId: user.id,
-        catalogId: input.catalogId ?? null,
-        name: input.name,
-        amountCents: input.amountCents,
-        currency: input.currency,
-        billingCycle: input.billingCycle,
-        billingDay: dayOf(input.nextBillingDate),
-        nextBillingDate: fromIsoDate(input.nextBillingDate),
-        trialEndsOn: input.trialEndsOn ? fromIsoDate(input.trialEndsOn) : null,
-        category: input.category,
-        paymentMethod: input.paymentMethod ?? null,
-        remindDaysBefore: input.remindDaysBefore ?? user.defaultRemindDays,
-        status: input.status ?? "active",
-        notes: input.notes ?? null,
-        priceHistory: { create: { amountCents: input.amountCents } },
-      },
-    });
+    await assertWithinPlan(user, 1);
+    const sub = await prisma.subscription.create({ data: createData(user.id, user.defaultRemindDays, input) });
     res.status(201).json({ subscription: serializeSubscription(sub) });
+  }),
+);
+
+// Onboarding: add several subscriptions at once, all or nothing.
+subscriptionsRouter.post(
+  "/bulk",
+  asyncHandler(async (req, res) => {
+    const { subscriptions } = bulkSubscriptionSchema.parse(req.body);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    await assertWithinPlan(user, subscriptions.length);
+    const created = await prisma.$transaction(
+      subscriptions.map((input) => prisma.subscription.create({ data: createData(user.id, user.defaultRemindDays, input) })),
+    );
+    res.status(201).json({ subscriptions: created.map(serializeSubscription) });
   }),
 );
 

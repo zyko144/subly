@@ -6,6 +6,50 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 
 type Seed = { name: string; slug: string; category: string; domain: string; cancelUrl?: string };
 
+// Indicative French starting prices in cents (to check and update), billing cycle, and onboarding grid rank.
+const prices: Record<string, [number, string, number | null]> = {
+  "netflix": [1349, "monthly", 1],
+  "spotify": [1199, "monthly", 2],
+  "deezer": [1199, "monthly", 3],
+  "amazon-prime": [699, "monthly", 4],
+  "disney-plus": [999, "monthly", 5],
+  "free": [2999, "monthly", 6],
+  "basic-fit": [2499, "monthly", 7],
+  "playstation-plus": [899, "monthly", 8],
+  "canal-plus": [2499, "monthly", null],
+  "max": [999, "monthly", null],
+  "paramount-plus": [799, "monthly", null],
+  "apple-tv-plus": [999, "monthly", null],
+  "crunchyroll": [699, "monthly", null],
+  "youtube-premium": [1299, "monthly", null],
+  "dazn": [2999, "monthly", null],
+  "apple-music": [1099, "monthly", null],
+  "amazon-music": [1099, "monthly", null],
+  "free-mobile": [1999, "monthly", null],
+  "orange": [3999, "monthly", null],
+  "sosh": [1599, "monthly", null],
+  "sfr": [3499, "monthly", null],
+  "red-by-sfr": [1199, "monthly", null],
+  "bouygues-telecom": [3499, "monthly", null],
+  "b-and-you": [999, "monthly", null],
+  "fitness-park": [2999, "monthly", null],
+  "keep-cool": [2990, "monthly", null],
+  "strava": [5999, "yearly", null],
+  "icloud": [299, "monthly", null],
+  "google-one": [199, "monthly", null],
+  "dropbox": [1199, "monthly", null],
+  "microsoft-365": [9999, "yearly", null],
+  "chatgpt-plus": [2300, "monthly", null],
+  "claude-pro": [2160, "monthly", null],
+  "adobe-cc": [6999, "monthly", null],
+  "canva-pro": [1200, "monthly", null],
+  "nordvpn": [5988, "yearly", null],
+  "xbox-game-pass": [1299, "monthly", null],
+  "nintendo-switch-online": [1999, "yearly", null],
+  "le-monde": [1299, "monthly", null],
+  "l-equipe": [999, "monthly", null],
+};
+
 const services: Seed[] = [
   // Streaming
   { name: "Netflix", slug: "netflix", category: "streaming", domain: "netflix.com", cancelUrl: "https://www.netflix.com/cancelplan" },
@@ -64,6 +108,9 @@ async function main() {
       category: s.category,
       logoUrl: `https://www.google.com/s2/favicons?domain=${s.domain}&sz=128`,
       cancelUrl: s.cancelUrl ?? null,
+      defaultAmountCents: prices[s.slug]?.[0] ?? null,
+      defaultCycle: prices[s.slug]?.[1] ?? null,
+      popularRank: prices[s.slug]?.[2] ?? null,
     };
     await prisma.catalogService.upsert({ where: { slug: s.slug }, update: data, create: { slug: s.slug, ...data } });
   }

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { toMonthlyCents, type BillingCycle, type Category, type StatsSummary } from "@subly/shared";
+import { toMonthlyCents, type BillingCycle, type Category, type StatsHistory, type StatsSummary } from "@subly/shared";
 import { asyncHandler } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { getConverter } from "../lib/rates.js";
@@ -55,5 +55,41 @@ statsRouter.get(
       upcoming,
     };
     res.json(summary);
+  }),
+);
+
+const historyQuery = z.object({ months: z.coerce.number().int().min(2).max(24).default(6) });
+
+/**
+ * Monthly cost at the end of each of the last N months (current month included), in the user's currency.
+ * Uses each subscription's creation date and its price history at that time.
+ * Paused/cancelled subscriptions are left out (no status-change dates are stored yet).
+ */
+statsRouter.get(
+  "/history",
+  asyncHandler(async (req, res) => {
+    const { months } = historyQuery.parse(req.query);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    const subs = await prisma.subscription.findMany({
+      where: { userId: user.id, status: "active" },
+      include: { priceHistory: { orderBy: { changedAt: "asc" } } },
+    });
+    const convert = await getConverter(user.baseCurrency);
+
+    const now = new Date();
+    const result: StatsHistory["months"] = [];
+    for (let i = months - 1; i >= 0; i--) {
+      const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+      let total = 0;
+      for (const s of subs) {
+        if (s.createdAt >= end) continue;
+        const price = s.priceHistory.filter((p) => p.changedAt < end).at(-1)?.amountCents ?? s.amountCents;
+        total += convert(toMonthlyCents(price, s.billingCycle as BillingCycle), s.currency);
+      }
+      result.push({ month: start.toISOString().slice(0, 7), monthlyCents: total });
+    }
+    const history: StatsHistory = { currency: user.baseCurrency, months: result };
+    res.json(history);
   }),
 );

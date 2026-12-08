@@ -4,14 +4,24 @@ import Spinner from "./components/Spinner";
 import { useMe } from "./lib/queries";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
+import Onboarding from "./pages/Onboarding";
+import Preferences from "./pages/Preferences";
+import Premium from "./pages/Premium";
 import Settings from "./pages/Settings";
+import Stats from "./pages/Stats";
 import SubscriptionForm from "./pages/SubscriptionForm";
 import Subscriptions from "./pages/Subscriptions";
+import Welcome from "./pages/Welcome";
 
-function ProtectedLayout() {
+/** Requires a session; otherwise sends to the welcome screen. */
+function RequireAuth() {
   const { data: user, isLoading } = useMe();
   if (isLoading) return <Spinner full />;
-  if (!user) return <Navigate to="/login" replace />;
+  return user ? <Outlet /> : <Navigate to="/welcome" replace />;
+}
+
+/** Main tabs with the bottom navigation bar. */
+function TabsLayout() {
   return (
     <div className="mx-auto min-h-screen max-w-lg pb-24">
       <Outlet />
@@ -23,19 +33,28 @@ function ProtectedLayout() {
 function PublicOnly() {
   const { data: user, isLoading } = useMe();
   if (isLoading) return <Spinner full />;
-  return user ? <Navigate to="/" replace /> : <Login />;
+  return user ? <Navigate to="/" replace /> : <Outlet />;
 }
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<PublicOnly />} />
-      <Route element={<ProtectedLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="subscriptions" element={<Subscriptions />} />
+      <Route element={<PublicOnly />}>
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/login" element={<Login />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route element={<TabsLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="subscriptions" element={<Subscriptions />} />
+          <Route path="stats" element={<Stats />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+        <Route path="onboarding" element={<Onboarding />} />
         <Route path="subscriptions/new" element={<SubscriptionForm />} />
-        <Route path="subscriptions/:id" element={<SubscriptionForm />} />
-        <Route path="settings" element={<Settings />} />
+        <Route path="subscriptions/:id" element={<SubscriptionForm key="edit" />} />
+        <Route path="settings/preferences" element={<Preferences />} />
+        <Route path="premium" element={<Premium />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

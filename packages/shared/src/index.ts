@@ -83,7 +83,19 @@ export interface CatalogService {
   category: Category;
   logoUrl: string | null;
   cancelUrl: string | null;
+  defaultAmountCents: number | null;
+  defaultCycle: BillingCycle | null;
+  popularRank: number | null;
 }
+
+export interface StatsHistory {
+  currency: string;
+  months: { month: string; monthlyCents: number }[]; // month = "YYYY-MM", oldest first
+}
+
+export const bulkSubscriptionSchema = z.object({
+  subscriptions: z.array(subscriptionInputSchema).min(1).max(50),
+});
 
 export interface Subscription {
   id: string;

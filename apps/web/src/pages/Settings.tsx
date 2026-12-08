@@ -1,95 +1,83 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { CURRENCIES, FREE_PLAN_LIMIT, LOCALES } from "@subly/shared";
-import { useDeleteAccount, useLogout, useMe, useUpdateMe } from "../lib/queries";
+import { Link, useNavigate } from "react-router-dom";
+import { FREE_PLAN_LIMIT } from "@subly/shared";
+import Icon, { type IconName } from "../components/Icon";
+import { useDeleteAccount, useLogout, useMe } from "../lib/queries";
 
-const LANGUAGE_NAMES: Record<(typeof LOCALES)[number], string> = { fr: "Français", en: "English" };
-const REMIND_OPTIONS = [0, 1, 3, 7];
+const APP_VERSION = "1.0.0";
+
+function Row({ icon, title, sub, to, right }: { icon: IconName; title: string; sub?: string; to: string; right?: ReactNode }) {
+  return (
+    <Link to={to} className="flex items-center gap-4 px-4 py-3.5">
+      <Icon name={icon} className="h-6 w-6 text-white/80" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{title}</span>
+        {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
+      </span>
+      {right ?? <Icon name="chevron" className="h-5 w-5 text-muted" />}
+    </Link>
+  );
+}
 
 export default function Settings() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: me } = useMe();
-  const update = useUpdateMe();
   const logout = useLogout();
   const deleteAccount = useDeleteAccount();
 
   if (!me) return null;
+  const premium = me.plan === "premium";
+  const name = me.email.split("@")[0];
 
   return (
-    <div className="space-y-6 px-5 pt-8">
-      <h1 className="text-2xl font-bold">{t("settings.title")}</h1>
-      <p className="text-sm text-white/50">{me.email}</p>
+    <div className="space-y-4 px-5 pb-4 pt-6">
+      <h1 className="page-title flex items-center gap-2.5">
+        <Icon name="settings" className="h-7 w-7" /> {t("settings.title")}
+      </h1>
 
-      <section className="card space-y-5 p-5">
-        <div>
-          <span className="label">{t("settings.language")}</span>
-          <div className="flex gap-2">
-            {LOCALES.map((l) => (
-              <button
-                key={l}
-                onClick={() => {
-                  void i18n.changeLanguage(l);
-                  update.mutate({ locale: l });
-                }}
-                className={`chip ${me.locale === l ? "chip-active" : ""}`}
-              >
-                {LANGUAGE_NAMES[l]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="label" htmlFor="currency">{t("settings.currency")}</label>
-          <select
-            id="currency"
-            className="input"
-            value={me.baseCurrency}
-            onChange={(e) => update.mutate({ baseCurrency: e.target.value as (typeof CURRENCIES)[number] })}
-          >
-            {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </div>
-
-        <div>
-          <span className="label">{t("settings.remind")}</span>
-          <div className="flex gap-2 overflow-x-auto">
-            {REMIND_OPTIONS.map((d) => (
-              <button
-                key={d}
-                onClick={() => update.mutate({ defaultRemindDays: d })}
-                className={`chip ${me.defaultRemindDays === d ? "chip-active" : ""}`}
-              >
-                {d === 0 ? t("form.remindSameDay") : t("form.remindDays", { count: d })}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="card flex items-center justify-between p-5">
-        <span className="text-white/70">{t("settings.plan")}</span>
-        <span className="font-medium">
-          {me.plan === "premium" ? t("settings.premium") : t("settings.free", { limit: FREE_PLAN_LIMIT })}
+      <Link to="/settings/preferences" className="card flex items-center gap-4 p-4">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-accent-soft/40 to-raised text-xl font-semibold uppercase">
+          {name.charAt(0)}
         </span>
-      </section>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-lg font-semibold capitalize">{name}</span>
+          <span className="block truncate text-sm text-muted">{me.email}</span>
+        </span>
+        <Icon name="chevron" className="h-5 w-5 text-muted" />
+      </Link>
 
-      <div className="space-y-3 pb-4">
-        <button className="btn-ghost" onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/login") })}>
-          {t("settings.logout")}
-        </button>
-        <button
-          className="w-full py-3 text-sm text-red-300/80"
-          onClick={() => {
-            if (window.confirm(t("settings.confirmDeleteAccount"))) {
-              deleteAccount.mutate(undefined, { onSuccess: () => navigate("/login") });
-            }
-          }}
-        >
-          {t("settings.deleteAccount")}
-        </button>
-      </div>
+      <nav className="card divide-y divide-line">
+        <Row icon="globe" title={t("settings.preferences")} sub={t("settings.preferencesSub")} to="/settings/preferences" />
+        <Row icon="bell" title={t("settings.notifications")} sub={t("settings.notificationsSub")} to="/settings/preferences#notifications" />
+        <Row
+          icon="crown"
+          title={premium ? t("settings.planPremium") : t("settings.premium")}
+          sub={premium ? undefined : t("settings.planFree", { limit: FREE_PLAN_LIMIT })}
+          to="/premium"
+          right={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">Pro</span>}
+        />
+        <Row icon="download" title={t("settings.export")} sub={t("settings.exportSub")} to="/premium" />
+        <Row icon="info" title={t("settings.about")} sub={t("settings.version", { version: APP_VERSION })} to="/settings" right={<span />} />
+      </nav>
+
+      <button
+        className="w-full rounded-xl border border-red-500/30 bg-red-500/10 py-3 font-medium text-red-400"
+        onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/welcome") })}
+      >
+        {t("settings.logout")}
+      </button>
+      <button
+        className="w-full py-2 text-sm text-muted"
+        onClick={() => {
+          if (window.confirm(t("settings.confirmDeleteAccount"))) {
+            deleteAccount.mutate(undefined, { onSuccess: () => navigate("/welcome") });
+          }
+        }}
+      >
+        {t("settings.deleteAccount")}
+      </button>
     </div>
   );
 }

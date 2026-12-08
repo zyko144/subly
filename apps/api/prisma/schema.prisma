@@ -48,6 +48,10 @@ model CatalogService {
   logoUrl       String?        @map("logo_url")
   category      String
   cancelUrl     String?        @map("cancel_url")
+  // Indicative starting price, pre-filled during onboarding (user adjusts it).
+  defaultAmountCents Int?      @map("default_amount_cents")
+  defaultCycle  String?        @map("default_cycle")
+  popularRank   Int?           @map("popular_rank")
   countries     String[]       @default(["FR"])
   subscriptions Subscription[]
 

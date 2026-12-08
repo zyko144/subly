@@ -3,6 +3,7 @@ import type {
   CatalogService,
   LoginInput,
   RegisterInput,
+  StatsHistory,
   StatsSummary,
   Subscription,
   SubscriptionInput,
@@ -107,6 +108,28 @@ export const useCatalog = (q: string) =>
     enabled: q.trim().length > 0,
     staleTime: 60 * 60_000,
   });
+
+export const useHistory = () =>
+  useQuery({ queryKey: [...keys.stats, "history"], queryFn: () => api<StatsHistory>("/stats/history?months=6") });
+
+export const usePopularCatalog = () =>
+  useQuery({
+    queryKey: ["catalog", "__popular"],
+    queryFn: async () => (await api<{ services: CatalogService[] }>("/catalog?popular=1")).services,
+    staleTime: 24 * 60 * 60_000,
+  });
+
+export function useBulkCreate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (subscriptions: SubscriptionInput[]) =>
+      api<{ subscriptions: Subscription[] }>("/subscriptions/bulk", { method: "POST", body: json({ subscriptions }) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.subs });
+      void qc.invalidateQueries({ queryKey: keys.stats });
+    },
+  });
+}
 
 /** Full catalog indexed by id, used to show logos next to subscriptions. */
 export const useCatalogMap = () =>

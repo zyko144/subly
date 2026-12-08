@@ -9,19 +9,21 @@ export const catalogRouter = Router();
 const querySchema = z.object({
   q: z.string().trim().max(50).optional(),
   country: z.string().length(2).toUpperCase().optional(),
+  popular: z.enum(["1"]).optional(),
 });
 
 catalogRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const { q, country } = querySchema.parse(req.query);
+    const { q, country, popular } = querySchema.parse(req.query);
     const rows = await prisma.catalogService.findMany({
       where: {
         ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
         ...(country ? { countries: { has: country } } : {}),
+        ...(popular ? { popularRank: { not: null } } : {}),
       },
-      orderBy: { name: "asc" },
-      take: q ? 20 : 100,
+      orderBy: popular ? { popularRank: "asc" } : { name: "asc" },
+      take: q ? 20 : 200,
     });
     const services: CatalogService[] = rows.map((r) => ({
       id: r.id,
@@ -30,6 +32,9 @@ catalogRouter.get(
       category: r.category as CatalogService["category"],
       logoUrl: r.logoUrl,
       cancelUrl: r.cancelUrl,
+      defaultAmountCents: r.defaultAmountCents,
+      defaultCycle: r.defaultCycle as CatalogService["defaultCycle"],
+      popularRank: r.popularRank,
     }));
     res.json({ services });
   }),
