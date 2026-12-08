@@ -31,8 +31,63 @@ model User {
   refreshTokens     RefreshToken[]
   pushSubscriptions PushSubscription[]
   passwordResets    PasswordReset[]
+  bankConnections   BankConnection[]
+  serviceLinks      ServiceLink[]
 
   @@map("users")
+}
+
+/// A bank consent obtained through the open banking aggregator (Enable Banking).
+model BankConnection {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  provider     String        @default("enablebanking")
+  state        String?       @unique // OAuth-like state while the user is at the bank
+  sessionId    String?       @unique @map("session_id")
+  bankName     String        @map("bank_name")
+  bankCountry  String        @map("bank_country") @db.Char(2)
+  status       String        @default("pending") // pending | active | expired | error | revoked
+  validUntil   DateTime?     @map("valid_until") @db.Timestamptz
+  lastSyncAt   DateTime?     @map("last_sync_at") @db.Timestamptz
+  lastError    String?       @map("last_error")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accounts     BankAccount[]
+
+  @@index([userId])
+  @@map("bank_connections")
+}
+
+model BankAccount {
+  id                String         @id @default(uuid()) @db.Uuid
+  connectionId      String         @map("connection_id") @db.Uuid
+  providerAccountId String         @map("provider_account_id") // Enable Banking account uid
+  label             String?
+  ibanMasked        String?        @map("iban_masked")
+  currency          String?        @db.Char(3)
+  connection        BankConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, providerAccountId])
+  @@map("bank_accounts")
+}
+
+/// Direct link to a service account (Spotify) that reports whether the subscription is active.
+model ServiceLink {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  provider       String // spotify
+  externalId     String    @map("external_id")
+  accessToken    String    @map("access_token") // encrypted (AES-256-GCM)
+  refreshToken   String?   @map("refresh_token") // encrypted
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz
+  plan           String? // e.g. "premium" | "free"
+  lastCheckedAt  DateTime? @map("last_checked_at") @db.Timestamptz
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@map("service_links")
 }
 
 model PasswordReset {
@@ -93,6 +148,11 @@ model Subscription {
   remindDaysBefore Int             @default(3) @map("remind_days_before")
   status           String          @default("active")
   statusChangedAt  DateTime?       @map("status_changed_at") @db.Timestamptz // when it was last paused/cancelled/resumed
+  source           String          @default("manual") // manual | bank | spotify
+  merchantKey      String?         @map("merchant_key") // detection key (catalog slug or generic label)
+  verifiedAt       DateTime?       @map("verified_at") @db.Timestamptz // last time a real source confirmed it
+  lastChargeDate   DateTime?       @map("last_charge_date") @db.Date
+  cancelDetectedAt DateTime?       @map("cancel_detected_at") @db.Timestamptz // cancellation seen at the source
   notes            String?
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
   user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)

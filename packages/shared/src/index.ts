@@ -144,6 +144,40 @@ export interface Subscription {
   status: SubscriptionStatus;
   notes: string | null;
   createdAt: string;
+  source: SubscriptionSource;
+  verifiedAt: string | null;
+  lastChargeDate: string | null;
+  cancelDetectedAt: string | null;
+}
+
+export type SubscriptionSource = "manual" | "bank" | "spotify";
+
+export interface BankInfo {
+  name: string;
+  country: string;
+  logo: string | null;
+}
+
+export interface BankConnectionInfo {
+  id: string;
+  bankName: string;
+  status: "pending" | "active" | "expired" | "error" | "revoked";
+  validUntil: string | null;
+  lastSyncAt: string | null;
+  lastError: string | null;
+  accounts: { label: string | null; ibanMasked: string | null }[];
+}
+
+export interface SyncSummary {
+  created: number;
+  updated: number;
+  cancelled: number;
+  skippedForPlan: number;
+}
+
+export interface ConnectionsState {
+  bank: { enabled: boolean; connections: BankConnectionInfo[] };
+  spotify: { enabled: boolean; link: { plan: string | null; lastCheckedAt: string | null; lastError: string | null } | null };
 }
 
 export interface StatsSummary {

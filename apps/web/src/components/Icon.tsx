@@ -23,6 +23,9 @@ const paths = {
   arrowUp: "M12 19V5M6 11l6-6 6 6",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   tag: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
+  bank: "M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-4.5",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  BankInfo,
   CatalogService,
+  ConnectionsState,
   LoginInput,
   PricePoint,
   RegisterInput,
@@ -155,6 +157,39 @@ export const usePriceHistory = (id: string | undefined, enabled: boolean) =>
     queryFn: () => api<{ currency: string; history: PricePoint[] }>(`/subscriptions/${id}/price-history`),
     enabled: !!id && enabled,
   });
+
+export const useConnections = () =>
+  useQuery({ queryKey: ["connections"], queryFn: () => api<ConnectionsState>("/connections") });
+
+export const useBanks = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["connections", "banks", "FR"],
+    queryFn: async () => (await api<{ banks: BankInfo[] }>("/connections/banks?country=FR")).banks,
+    enabled,
+    staleTime: 6 * 3600_000,
+  });
+
+/** Starts a bank or Spotify link and leaves the app for the provider's page. */
+export const useStartLink = () =>
+  useMutation({
+    mutationFn: (p: { kind: "bank"; bankName: string } | { kind: "spotify" }) =>
+      p.kind === "bank"
+        ? api<{ url: string }>("/connections/bank", { method: "POST", body: json({ bankName: p.bankName, country: "FR" }) })
+        : api<{ url: string }>("/connections/spotify", { method: "POST" }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+
+export function useConnectionAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { path: string; method: "POST" | "DELETE" }) => api<unknown>(`/connections${p.path}`, { method: p.method }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["connections"] });
+      void qc.invalidateQueries({ queryKey: keys.subs });
+      void qc.invalidateQueries({ queryKey: keys.stats });
+    },
+  });
+}
 
 /** Full catalog indexed by id, used to show logos next to subscriptions. */
 export const useCatalogMap = () =>

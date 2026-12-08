@@ -12,6 +12,7 @@ import { exportRouter } from "./routes/export.js";
 import { requirePremium } from "./middleware/premium.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { meRouter } from "./routes/me.js";
+import { connectionsRouter } from "./routes/connections.js";
 import { pushRouter } from "./routes/push.js";
 import { passwordRouter } from "./routes/password.js";
 import { googleRouter } from "./routes/google.js";
@@ -39,8 +40,8 @@ app.get("/api/v1/cron/reminders", async (req, res, next) => {
     if (!env.CRON_SECRET || req.header("authorization") !== `Bearer ${env.CRON_SECRET}`) {
       throw new HttpError(401, "UNAUTHORIZED", "Invalid cron secret");
     }
-    const { runReminders } = await import("./reminders/run.js");
-    res.json(await runReminders());
+    const { runDailyJobs } = await import("./jobs.js");
+    res.json(await runDailyJobs());
   } catch (err) {
     next(err);
   }
@@ -57,6 +58,7 @@ api.use("/stats", requireAuth, statsRouter);
 api.use("/push", requireAuth, pushRouter);
 api.use("/billing", requireAuth, billingRouter);
 api.use("/export", requireAuth, requirePremium, exportRouter);
+api.use("/connections", connectionsRouter); // auth per route: callbacks come from the bank / Spotify
 api.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route not found")));
 
 app.use("/api/v1", api);

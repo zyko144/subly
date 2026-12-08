@@ -27,6 +27,14 @@ const schema = z.object({
   // Google sign-in (optional). The button is hidden when missing.
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // Bank connection via Enable Banking (optional): application id + RSA private key (PEM, "\n" allowed).
+  ENABLE_BANKING_APP_ID: z.string().optional(),
+  ENABLE_BANKING_PRIVATE_KEY: z.string().optional(),
+  // Spotify account link (optional).
+  SPOTIFY_CLIENT_ID: z.string().optional(),
+  SPOTIFY_CLIENT_SECRET: z.string().optional(),
+  // Key for encrypting third-party tokens at rest (32+ chars). Defaults to a key derived from JWT_REFRESH_SECRET.
+  TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),
   // Error tracking (optional).
   SENTRY_DSN: z.string().optional(),
   // Stripe (Premium). Billing routes answer 503 when missing.

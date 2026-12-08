@@ -16,7 +16,7 @@ import PageHeader from "../components/PageHeader";
 import ServiceLogo from "../components/ServiceLogo";
 import Spinner from "../components/Spinner";
 import { ApiRequestError } from "../lib/api";
-import { defaultNextDate, formatMoney, parseAmount } from "../lib/format";
+import { defaultNextDate, formatLongDate, formatMoney, parseAmount } from "../lib/format";
 import { useCatalog, useCatalogMap, useDeleteSubscription, useMe, useSaveSubscription, useSubscription } from "../lib/queries";
 import PriceHistory from "../components/PriceHistory";
 
@@ -230,6 +230,21 @@ export default function SubscriptionForm() {
             )}
           </div>
 
+          {existing && existing.source !== "manual" && (
+            <div className="mt-3 flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 p-3 text-sm">
+              <Icon name="shield" className="mt-0.5 h-5 w-5 shrink-0 text-accent-soft" strokeWidth={2} />
+              <div>
+                <p className="font-medium">{existing.source === "bank" ? t("form.syncedBank") : t("form.syncedSpotify")}</p>
+                {existing.lastChargeDate && <p className="text-muted">{t("form.lastCharge", { date: formatLongDate(existing.lastChargeDate) })}</p>}
+              </div>
+            </div>
+          )}
+          {existing?.cancelDetectedAt && existing.status === "cancelled" && (
+            <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              {t("form.cancelDetectedOn", { date: formatLongDate(existing.cancelDetectedAt.slice(0, 10)) })}
+            </p>
+          )}
+
           <h2 className="mb-1 mt-6 text-lg font-semibold">{t("form.details")}</h2>
           <div className="divide-y divide-line">
             <Field label={t("form.amount")} htmlFor="amount">
@@ -310,10 +325,13 @@ export default function SubscriptionForm() {
 
           {isEdit && id && <PriceHistory subscriptionId={id} premium={me?.plan === "premium"} />}
 
-          {service?.cancelUrl && (
-            <a href={service.cancelUrl} target="_blank" rel="noreferrer" className="mt-4 block text-sm text-accent-soft underline">
-              {t("form.cancelLink")} ↗
-            </a>
+          {isEdit && service?.cancelUrl && form.status === "active" && (
+            <div className="mt-5 space-y-2">
+              <a href={service.cancelUrl} target="_blank" rel="noreferrer" className="btn-ghost flex items-center justify-center gap-2 text-red-300">
+                {t("form.cancelOnService", { name: service.name })} ↗
+              </a>
+              <p className="text-xs text-muted">{t("form.cancelHint")}</p>
+            </div>
           )}
 
           {errorCode && (

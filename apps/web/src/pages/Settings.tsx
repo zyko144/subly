@@ -56,6 +56,7 @@ export default function Settings() {
       </Link>
 
       <nav className="card divide-y divide-line">
+        <Row icon="link" title={t("connections.title")} sub={t("connections.rowSub")} to="/settings/connections" />
         <Row icon="user" title={t("settings.account")} sub={t("settings.accountSub")} to="/settings/account" />
         <Row icon="globe" title={t("settings.preferences")} sub={t("settings.preferencesSub")} to="/settings/preferences" />
         <Row icon="bell" title={t("settings.notifications")} sub={t("settings.notificationsSub")} to="/settings/preferences#notifications" />

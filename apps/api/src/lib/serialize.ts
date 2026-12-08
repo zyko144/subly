@@ -39,5 +39,9 @@ export function serializeSubscription(s: DbSubscription): Subscription {
     status: s.status as SubscriptionStatus,
     notes: s.notes,
     createdAt: s.createdAt.toISOString(),
+    source: s.source as Subscription["source"],
+    verifiedAt: s.verifiedAt ? s.verifiedAt.toISOString() : null,
+    lastChargeDate: s.lastChargeDate ? toIsoDate(s.lastChargeDate) : null,
+    cancelDetectedAt: s.cancelDetectedAt ? s.cancelDetectedAt.toISOString() : null,
   };
 }

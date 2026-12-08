@@ -66,6 +66,14 @@ Ouvre http://localhost:5173. En dev, Vite proxifie `/api` vers l'API, donc les c
 
 Erreurs : `{ "error": { "code", "message", "details?" } }`.
 
+## Vrais abonnements : banque et Spotify
+
+- **Banque (Enable Banking, open banking DSP2, lecture seule)** : `src/sync/detect.ts` repère les abonnements dans les prélèvements (services connus reconnus par leur libellé, autres marchands seulement avec 3 prélèvements réguliers de moins de 150 €), `src/sync/apply.ts` les fusionne avec la liste de l'utilisateur : montant, cycle et prochaine date réels, badge « Vérifié », création des nouveaux, et passage en « Résilié » (avec notif) quand le prélèvement attendu n'arrive pas après un délai de grâce (10 jours pour du mensuel).
+- **Spotify** : le champ `product` du profil (`user-read-private`) indique Premium ou gratuit ; gratuit = abonnement résilié.
+- Synchro : au retour de la banque, puis chaque jour (cron Vercel ou worker), et à la demande.
+- Résilier un service se fait sur son site (aucun service n'expose de résiliation par API) : l'appli ouvre la page de résiliation, puis la synchro confirme d'elle-même.
+- Enable Banking est gratuit en mode « restreint » (uniquement les comptes que tu relies toi-même dans leur console) ; l'ouvrir à tous les utilisateurs demande un contrat avec eux.
+
 ## Rappels (phase 2)
 
 Le worker (`src/worker.ts`) tourne au démarrage puis à chaque heure pile. À chaque passage, pour chaque utilisateur :

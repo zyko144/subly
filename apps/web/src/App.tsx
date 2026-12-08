@@ -3,6 +3,7 @@ import BottomNav from "./components/BottomNav";
 import Spinner from "./components/Spinner";
 import { useMe } from "./lib/queries";
 import Account from "./pages/Account";
+import Connections from "./pages/Connections";
 import Dashboard from "./pages/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword";
 import Legal from "./pages/Legal";
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="subscriptions/:id" element={<SubscriptionForm key="edit" />} />
         <Route path="settings/preferences" element={<Preferences />} />
         <Route path="settings/account" element={<Account />} />
+        <Route path="settings/connections" element={<Connections />} />
         <Route path="premium" element={<Premium />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -134,7 +134,22 @@ export default function Onboarding() {
         <h1 className="page-title text-[28px] leading-tight">{t("onboarding.title")}</h1>
         <p className="mt-2 text-white/70">{t("onboarding.subtitle")}</p>
 
-        <div className="relative mt-6">
+        <Link
+          to="/settings/connections"
+          onClick={() => markOnboarded()}
+          className="card mt-6 flex items-center gap-3 border-accent/40 p-4"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-soft">
+            <Icon name="bank" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t("onboarding.bankCta")}</span>
+            <span className="block text-xs text-muted">{t("onboarding.bankCtaSub")}</span>
+          </span>
+          <Icon name="chevron" className="h-5 w-5 text-muted" />
+        </Link>
+
+        <div className="relative mt-4">
           <Icon name="search" className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
           <input className="input pl-11" placeholder={t("onboarding.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>

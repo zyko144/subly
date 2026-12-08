@@ -17,6 +17,8 @@ const matches = (s: Subscription, f: Filter) =>
 
 function StatusBadge({ s }: { s: Subscription }) {
   const { t } = useTranslation();
+  if (s.status === "cancelled" && s.cancelDetectedAt)
+    return <span className="rounded-md bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-300">{t("subs.cancelDetected")}</span>;
   if (s.status === "active" && isOnTrial(s.trialEndsOn))
     return <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-xs font-medium text-amber-300">{t("status.trial")}</span>;
   if (s.status === "active") return <span className="badge-good">{t("status.active")}</span>;
@@ -68,7 +70,14 @@ export default function Subscriptions() {
                 <ServiceLogo name={s.name} src={s.catalogId ? catalog?.get(s.catalogId)?.logoUrl : null} size={52} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-semibold">{s.name}</p>
+                    <p className="flex min-w-0 items-center gap-1.5 font-semibold">
+                      <span className="truncate">{s.name}</span>
+                      {s.source !== "manual" && s.verifiedAt && (
+                        <span title={t("subs.verified")} className="shrink-0 text-accent-soft">
+                          <Icon name="shield" className="h-4 w-4" strokeWidth={2} />
+                        </span>
+                      )}
+                    </p>
                     <StatusBadge s={s} />
                   </div>
                   <p className="mt-0.5 text-white/85">
