@@ -1,3 +1,4 @@
+import { captureError } from "./lib/sentry.js";
 import { runReminders } from "./reminders/run.js";
 import { pushEnabled } from "./reminders/senders.js";
 
@@ -20,6 +21,7 @@ async function tick() {
     );
   } catch (err) {
     console.error("[worker] run failed", err);
+    captureError(err, { job: "reminders" });
   } finally {
     running = false;
   }

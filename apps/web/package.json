@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json"
   },
   "dependencies": {
+    "@sentry/react": "^11.24.0",
     "@subly/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.8",
     "i18next": "^24.2.0",

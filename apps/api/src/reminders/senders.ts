@@ -1,6 +1,7 @@
 import * as webpush from "web-push";
 import { env } from "../lib/env.js";
 import { prisma } from "../lib/prisma.js";
+import { sendMail } from "../lib/mailer.js";
 import { renderEmail, type ReminderMessage } from "./messages.js";
 
 export const pushEnabled = !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
@@ -32,21 +33,5 @@ export async function sendPush(userId: string, msg: ReminderMessage): Promise<nu
 
 export async function sendEmail(to: string, msg: ReminderMessage, locale: string): Promise<boolean> {
   const { html, text } = renderEmail(msg, env.APP_URL, locale);
-  if (!env.RESEND_API_KEY) {
-    console.info(`[email] (no RESEND_API_KEY) would send to ${to}: ${msg.title}`);
-    return false;
-  }
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to, subject: msg.title, html, text }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) console.warn(`[email] Resend error ${res.status}: ${await res.text()}`);
-    return res.ok;
-  } catch (err) {
-    console.warn("[email] send failed", err);
-    return false;
-  }
+  return sendMail(to, msg.title, html, text);
 }

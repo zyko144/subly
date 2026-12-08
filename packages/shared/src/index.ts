@@ -35,6 +35,17 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email() });
+export const resetPasswordSchema = z.object({ token: z.string().min(20).max(200), password: z.string().min(8).max(128) });
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  newPassword: z.string().min(8).max(128),
+});
+export const changeEmailSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().max(128).optional(),
+});
+
 export const updateMeSchema = z
   .object({
     locale: z.enum(LOCALES),
@@ -81,6 +92,8 @@ export interface User {
   plan: "free" | "premium";
   premiumUntil: string | null;
   cancelAtPeriodEnd: boolean;
+  hasPassword: boolean;
+  googleLinked: boolean;
 }
 
 export interface PricePoint {

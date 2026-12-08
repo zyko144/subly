@@ -132,6 +132,7 @@ subscriptionsRouter.patch(
           : {}),
         ...(trialEndsOn !== undefined ? { trialEndsOn: trialEndsOn ? fromIsoDate(trialEndsOn) : null } : {}),
         ...(priceChanged ? { priceHistory: { create: { amountCents: input.amountCents! } } } : {}),
+        ...(input.status && input.status !== current.status ? { statusChangedAt: new Date() } : {}),
       },
     });
     res.json({ subscription: serializeSubscription(sub) });

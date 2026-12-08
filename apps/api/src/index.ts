@@ -1,3 +1,4 @@
+import "./lib/sentry.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -12,6 +13,8 @@ import { requirePremium } from "./middleware/premium.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { meRouter } from "./routes/me.js";
 import { pushRouter } from "./routes/push.js";
+import { passwordRouter } from "./routes/password.js";
+import { googleRouter } from "./routes/google.js";
 import { statsRouter } from "./routes/stats.js";
 import { subscriptionsRouter } from "./routes/subscriptions.js";
 
@@ -31,6 +34,8 @@ app.get("/health", (_req, res) => {
 
 const api = express.Router();
 api.use("/auth", authRouter);
+api.use("/auth/password", passwordRouter);
+api.use("/auth/google", googleRouter);
 api.use("/me", requireAuth, meRouter);
 api.use("/catalog", requireAuth, catalogRouter);
 api.use("/subscriptions", requireAuth, subscriptionsRouter);

@@ -63,7 +63,7 @@ const historyQuery = z.object({ months: z.coerce.number().int().min(2).max(24).d
 /**
  * Monthly cost at the end of each of the last N months (current month included), in the user's currency.
  * Uses each subscription's creation date and its price history at that time.
- * Paused/cancelled subscriptions are left out (no status-change dates are stored yet).
+ * Paused/cancelled subscriptions count until the month of their status change.
  */
 statsRouter.get(
   "/history",
@@ -71,7 +71,7 @@ statsRouter.get(
     const { months } = historyQuery.parse(req.query);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
     const subs = await prisma.subscription.findMany({
-      where: { userId: user.id, status: "active" },
+      where: { userId: user.id },
       include: { priceHistory: { orderBy: { changedAt: "asc" } } },
     });
     const convert = await getConverter(user.baseCurrency);
@@ -84,6 +84,8 @@ statsRouter.get(
       let total = 0;
       for (const s of subs) {
         if (s.createdAt >= end) continue;
+        // Paused/cancelled: counted only for months that ended before the change.
+        if (s.status !== "active" && (!s.statusChangedAt || s.statusChangedAt < end)) continue;
         const price = s.priceHistory.filter((p) => p.changedAt < end).at(-1)?.amountCents ?? s.amountCents;
         total += convert(toMonthlyCents(price, s.billingCycle as BillingCycle), s.currency);
       }

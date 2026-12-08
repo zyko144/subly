@@ -17,6 +17,11 @@ const schema = z.object({
   // Email via Resend. Emails are logged instead of sent when missing.
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Subly <rappels@subly.app>"),
+  // Google sign-in (optional). The button is hidden when missing.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // Error tracking (optional).
+  SENTRY_DSN: z.string().optional(),
   // Stripe (Premium). Billing routes answer 503 when missing.
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),

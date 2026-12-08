@@ -35,6 +35,11 @@ export default function Welcome() {
           {t("welcome.start")} <Icon name="arrowRight" className="h-5 w-5" />
         </Link>
         <Link to="/login" className="block text-center text-sm text-muted">{t("welcome.haveAccount")}</Link>
+        <div className="flex justify-center gap-4 text-xs text-muted">
+          <Link to="/legal/mentions">Mentions légales</Link>
+          <Link to="/legal/cgv">CGU/CGV</Link>
+          <Link to="/legal/confidentialite">Confidentialité</Link>
+        </div>
         <div className="flex justify-center gap-2 pt-2">
           {(["fr", "en"] as const).map((l) => (
             <button

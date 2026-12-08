@@ -6,16 +6,18 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 
 type Seed = { name: string; slug: string; category: string; domain: string; cancelUrl?: string };
 
-// Indicative French starting prices in cents (to check and update), billing cycle, and onboarding grid rank.
+// Cheapest French plan ("à partir de"), in cents, billing cycle, and onboarding grid rank.
+// Checked online on 2026-12-08 for: netflix, spotify, deezer, amazon-prime, disney-plus, playstation-plus.
+// The others are estimates: check them before launch.
 const prices: Record<string, [number, string, number | null]> = {
-  "netflix": [1349, "monthly", 1],
-  "spotify": [1199, "monthly", 2],
+  "netflix": [799, "monthly", 1],
+  "spotify": [1214, "monthly", 2],
   "deezer": [1199, "monthly", 3],
   "amazon-prime": [699, "monthly", 4],
-  "disney-plus": [999, "monthly", 5],
+  "disney-plus": [699, "monthly", 5],
   "free": [2999, "monthly", 6],
   "basic-fit": [2499, "monthly", 7],
-  "playstation-plus": [899, "monthly", 8],
+  "playstation-plus": [999, "monthly", 8],
   "canal-plus": [2499, "monthly", null],
   "max": [999, "monthly", null],
   "paramount-plus": [799, "monthly", null],

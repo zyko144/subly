@@ -30,8 +30,22 @@ model User {
   subscriptions     Subscription[]
   refreshTokens     RefreshToken[]
   pushSubscriptions PushSubscription[]
+  passwordResets    PasswordReset[]
 
   @@map("users")
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 model RefreshToken {
@@ -78,6 +92,7 @@ model Subscription {
   paymentMethod    String?         @map("payment_method")
   remindDaysBefore Int             @default(3) @map("remind_days_before")
   status           String          @default("active")
+  statusChangedAt  DateTime?       @map("status_changed_at") @db.Timestamptz // when it was last paused/cancelled/resumed
   notes            String?
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
   user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)

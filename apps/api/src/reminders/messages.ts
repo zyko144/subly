@@ -1,3 +1,4 @@
+import { emailLayout } from "../lib/emailLayout.js";
 import type { ReminderKind } from "./plan.js";
 
 export interface ReminderMessage {
@@ -40,25 +41,16 @@ export function buildMessage(input: {
     : { title: `${name} arrive bientôt !`, body: `Votre prélèvement de ${amount} aura lieu ${w}.`, url, tag };
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
-/** Minimal, inline-styled email (works in most clients). */
+/** Reminder email, in the shared Subly layout. */
 export function renderEmail(msg: ReminderMessage, appUrl: string, locale: string) {
-  const cta = locale === "en" ? "Open Subly" : "Ouvrir Subly";
-  const footer =
-    locale === "en"
-      ? "You receive this email because reminders are on in your Subly settings."
-      : "Vous recevez cet email car les rappels sont activés dans vos réglages Subly.";
-  const html = `<!doctype html><html><body style="margin:0;background:#04070f;font-family:Inter,Arial,sans-serif;color:#fff">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table width="100%" style="max-width:480px;background:#0c1220;border:1px solid #1c2740;border-radius:16px" cellpadding="0" cellspacing="0"><tr><td style="padding:28px">
-<p style="margin:0 0 20px;font-size:20px;font-weight:700;color:#6ea4ff">Subly</p>
-<p style="margin:0 0 8px;font-size:18px;font-weight:600">${escapeHtml(msg.title)}</p>
-<p style="margin:0 0 24px;color:#c7d0e3;line-height:1.5">${escapeHtml(msg.body)}</p>
-<a href="${appUrl}${msg.url}" style="display:inline-block;background:#2f7bff;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">${cta}</a>
-</td></tr></table>
-<p style="margin:16px 0 0;font-size:12px;color:#8a97b3">${footer}</p>
-</td></tr></table></body></html>`;
-  const text = `${msg.title}\n\n${msg.body}\n\n${appUrl}${msg.url}\n\n${footer}`;
-  return { html, text };
+  return emailLayout({
+    title: msg.title,
+    body: msg.body,
+    ctaLabel: locale === "en" ? "Open Subly" : "Ouvrir Subly",
+    ctaUrl: `${appUrl}${msg.url}`,
+    footer:
+      locale === "en"
+        ? "You receive this email because reminders are on in your Subly settings."
+        : "Vous recevez cet email car les rappels sont activés dans vos réglages Subly.",
+  });
 }

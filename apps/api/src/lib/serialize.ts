@@ -17,6 +17,8 @@ export function serializeUser(u: DbUser): User {
     plan: u.plan as User["plan"],
     premiumUntil: u.premiumUntil ? u.premiumUntil.toISOString() : null,
     cancelAtPeriodEnd: u.cancelAtPeriodEnd,
+    hasPassword: !!u.passwordHash,
+    googleLinked: !!u.googleId,
   };
 }
 

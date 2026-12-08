@@ -44,7 +44,7 @@ export default function Settings() {
         <Icon name="settings" className="h-7 w-7" /> {t("settings.title")}
       </h1>
 
-      <Link to="/settings/preferences" className="card flex items-center gap-4 p-4">
+      <Link to="/settings/account" className="card flex items-center gap-4 p-4">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-accent-soft/40 to-raised text-xl font-semibold uppercase">
           {name.charAt(0)}
         </span>
@@ -56,6 +56,7 @@ export default function Settings() {
       </Link>
 
       <nav className="card divide-y divide-line">
+        <Row icon="user" title={t("settings.account")} sub={t("settings.accountSub")} to="/settings/account" />
         <Row icon="globe" title={t("settings.preferences")} sub={t("settings.preferencesSub")} to="/settings/preferences" />
         <Row icon="bell" title={t("settings.notifications")} sub={t("settings.notificationsSub")} to="/settings/preferences#notifications" />
         <Row
@@ -82,7 +83,7 @@ export default function Settings() {
             right={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">Pro</span>}
           />
         )}
-        <Row icon="info" title={t("settings.about")} sub={t("settings.version", { version: APP_VERSION })} to="/settings" right={<span />} />
+        <Row icon="info" title={t("settings.legal")} sub={t("settings.version", { version: APP_VERSION })} to="/legal/mentions" />
       </nav>
 
       <button

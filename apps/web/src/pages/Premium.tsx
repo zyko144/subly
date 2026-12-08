@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
 import Icon from "../components/Icon";
 import PageHeader from "../components/PageHeader";
 import { ApiRequestError } from "../lib/api";
@@ -137,6 +137,9 @@ export default function Premium() {
                 {t("premium.cta")}
               </button>
               <p className="mt-3 text-xs text-muted">{billing?.enabled === false ? t("premium.disabled") : t("premium.secure")}</p>
+              <p className="mt-2 text-xs text-muted">
+                <Trans i18nKey="premium.terms" components={{ cgv: <Link to="/legal/cgv" className="text-accent-soft underline" /> }} />
+              </p>
             </>
           )}
           {errorText && <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{errorText}</p>}

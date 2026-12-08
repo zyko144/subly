@@ -16,7 +16,7 @@ Prérequis : Node 20+, pnpm 10, Docker.
 pnpm install
 docker compose up -d                      # Postgres sur le port 5432
 cp apps/api/.env.example apps/api/.env    # puis changer les deux JWT_*_SECRET
-pnpm db:migrate --name init               # crée les tables
+pnpm --filter @subly/api db:deploy        # crée les tables (migration init incluse)
 pnpm db:seed                              # 40 services du catalogue
 pnpm --filter @subly/api vapid >> apps/api/.env   # clés Web Push (une seule fois)
 pnpm dev                                  # API :4000 + web :5173
@@ -54,6 +54,9 @@ Ouvre http://localhost:5173. En dev, Vite proxifie `/api` vers l'API, donc les c
 | GET | `/push/public-key` | Clé VAPID publique (ou `enabled: false`) |
 | POST / DELETE | `/push/subscribe` | Enregistre / retire cet appareil |
 | POST | `/push/test` | Notification de test sur tous les appareils |
+| POST | `/auth/password/forgot`, `/auth/password/reset` | Lien de réinitialisation par email (1 h, usage unique) |
+| GET | `/auth/google` → `/auth/google/callback` | Connexion Google (OAuth, côté serveur) |
+| PATCH | `/me/password`, `/me/email` | Changer de mot de passe / d'email |
 | GET | `/billing/config` | Paiement configuré ou non |
 | POST | `/billing/checkout` | `{ interval: "monthly" \| "yearly" }` → URL Stripe Checkout |
 | POST | `/billing/portal` | URL du portail client Stripe (carte, factures, résiliation) |
@@ -95,3 +98,23 @@ En prod : lancer l'API (`start`) et le worker (`start:worker`) comme deux servic
 `users.plan` est uniquement piloté par le webhook (jamais par le retour du navigateur) : `active`, `trialing` et `past_due` donnent Premium, tout autre statut repasse en gratuit. Une résiliation garde Premium jusqu'à la fin de la période payée (`premium_until`). Repassé en gratuit, l'utilisateur garde tous ses abonnements mais ne peut plus en ajouter au-delà de 8.
 
 Les prix affichés sur la page Premium sont dans `apps/web/src/pages/Premium.tsx` : garde-les alignés avec tes prix Stripe.
+
+## Mise en production
+
+Architecture conseillée : **Vercel** (front) → réécrit `/api/*` vers **Railway** (API + worker) → **Neon** ou **Supabase** (Postgres). Le navigateur ne parle qu'au domaine du front, donc les cookies de session restent « first-party » et il n'y a pas de CORS à gérer.
+
+1. **Base** : crée une base Postgres (Neon ou Supabase), copie l'URL de connexion (`?sslmode=require`).
+2. **Railway** : nouveau projet depuis le repo GitHub, deux services avec le même `Dockerfile` :
+   - `api` → config `railway/api.json` (applique les migrations au démarrage, healthcheck `/health`), génère un domaine public ;
+   - `worker` → config `railway/worker.json` (1 seule instance suffit, plusieurs ne posent pas de problème).
+   Variables pour les deux : celles de `apps/api/.env.example`, avec `NODE_ENV=production`, `APP_URL=https://ton-domaine.fr` et `WEB_ORIGIN=https://ton-domaine.fr`.
+3. **Vercel** : importe le repo, *Root Directory* = `apps/web`. Dans `apps/web/vercel.json`, remplace `REMPLACER-PAR-URL-API.up.railway.app` par le domaine Railway de l'API. Ajoute ton domaine.
+4. **Stripe** : endpoint webhook `https://ton-domaine.fr/api/v1/webhooks/stripe` (voir plus haut). **Google** : redirect URI `https://ton-domaine.fr/api/v1/auth/google/callback`. **Resend** : vérifie ton domaine d'envoi.
+5. **Sentry** (optionnel) : `SENTRY_DSN` côté Railway, `VITE_SENTRY_DSN` côté Vercel.
+6. **Sauvegardes** : active les sauvegardes automatiques de la base (Neon : point-in-time restore ; Supabase : backups quotidiens du plan Pro).
+
+## Avant le lancement
+
+- Remplir `apps/web/src/legal/company.ts` (éditeur, SIRET, adresse, médiateur, hébergeurs) : les champs manquants apparaissent surlignés dans l'appli. Faire relire les CGV et la politique de confidentialité, ce sont des modèles.
+- Vérifier les prix estimés du catalogue (`prisma/seed.ts`) : seuls 6 services populaires ont été vérifiés.
+- Remplacer les logos (favicons Google) par des logos hébergés chez toi si tu veux une meilleure qualité.
