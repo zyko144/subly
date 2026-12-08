@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      // Custom service worker (src/sw.ts) so it can receive push notifications.
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       manifest: {
@@ -18,16 +22,7 @@ export default defineConfig({
         start_url: "/",
         icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
       },
-      workbox: {
-        navigateFallbackDenylist: [/^\/api/],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith("/api/v1/subscriptions") || url.pathname.startsWith("/api/v1/stats"),
-            handler: "NetworkFirst",
-            options: { cacheName: "api-data", networkTimeoutSeconds: 4 },
-          },
-        ],
-      },
+      devOptions: { enabled: true, type: "module" },
     }),
   ],
   server: {

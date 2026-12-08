@@ -19,6 +19,8 @@ model User {
   baseCurrency      String             @default("EUR") @map("base_currency") @db.Char(3)
   timezone          String             @default("Europe/Paris")
   defaultRemindDays Int                @default(3) @map("default_remind_days")
+  notifyPush        Boolean            @default(true) @map("notify_push")
+  notifyEmail       Boolean            @default(true) @map("notify_email") // email reminders are a Premium feature
   plan              String             @default("free")
   stripeCustomerId  String?            @map("stripe_customer_id")
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz

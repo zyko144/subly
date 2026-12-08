@@ -12,6 +12,8 @@ export function serializeUser(u: DbUser): User {
     baseCurrency: u.baseCurrency,
     timezone: u.timezone,
     defaultRemindDays: u.defaultRemindDays,
+    notifyPush: u.notifyPush,
+    notifyEmail: u.notifyEmail,
     plan: u.plan as User["plan"],
   };
 }

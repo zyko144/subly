@@ -22,7 +22,7 @@ export default function Login() {
     if (mode === "login") login.mutate({ email, password }, { onSuccess: () => navigate("/", { replace: true }) });
     else
       register.mutate(
-        { email, password, locale: i18n.language === "en" ? "en" : "fr" },
+        { email, password, locale: i18n.language === "en" ? "en" : "fr", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
         { onSuccess: () => navigate("/", { replace: true }) }, // empty dashboard sends new users to onboarding
       );
   };

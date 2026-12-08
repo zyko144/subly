@@ -15,6 +15,15 @@ import {
 
 export const authRouter = Router();
 
+const isValidTimezone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
 
 authRouter.post(
@@ -29,6 +38,8 @@ authRouter.post(
         email: input.email,
         passwordHash: await bcrypt.hash(input.password, 12),
         locale: input.locale ?? "fr",
+        // Reminders are sent at 9:00 in the user's own timezone.
+        ...(input.timezone && isValidTimezone(input.timezone) ? { timezone: input.timezone } : {}),
       },
     });
     await issueTokens(res, user.id);

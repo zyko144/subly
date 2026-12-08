@@ -8,6 +8,15 @@ const schema = z.object({
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  // Public URL of the web app, used in email links.
+  APP_URL: z.string().url().default("http://localhost:5173"),
+  // Web Push (generate with: pnpm --filter @subly/api vapid). Push is disabled when missing.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default("mailto:contact@subly.app"),
+  // Email via Resend. Emails are logged instead of sent when missing.
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default("Subly <rappels@subly.app>"),
 });
 
 const parsed = schema.safeParse(process.env);

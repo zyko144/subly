@@ -27,6 +27,7 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(128),
   locale: z.enum(LOCALES).optional(),
+  timezone: z.string().min(1).max(64).optional(),
 });
 
 export const loginSchema = z.object({
@@ -40,6 +41,8 @@ export const updateMeSchema = z
     baseCurrency: z.enum(CURRENCIES),
     timezone: z.string().min(1).max(64),
     defaultRemindDays: z.number().int().min(0).max(30),
+    notifyPush: z.boolean(),
+    notifyEmail: z.boolean(),
   })
   .partial();
 
@@ -73,8 +76,16 @@ export interface User {
   baseCurrency: string;
   timezone: string;
   defaultRemindDays: number;
+  notifyPush: boolean;
+  notifyEmail: boolean;
   plan: "free" | "premium";
 }
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
 
 export interface CatalogService {
   id: number;

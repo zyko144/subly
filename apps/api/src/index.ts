@@ -8,6 +8,7 @@ import { requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./routes/auth.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { meRouter } from "./routes/me.js";
+import { pushRouter } from "./routes/push.js";
 import { statsRouter } from "./routes/stats.js";
 import { subscriptionsRouter } from "./routes/subscriptions.js";
 
@@ -29,6 +30,7 @@ api.use("/me", requireAuth, meRouter);
 api.use("/catalog", requireAuth, catalogRouter);
 api.use("/subscriptions", requireAuth, subscriptionsRouter);
 api.use("/stats", requireAuth, statsRouter);
+api.use("/push", requireAuth, pushRouter);
 api.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route not found")));
 
 app.use("/api/v1", api);
