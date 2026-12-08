@@ -22,8 +22,10 @@ export function AreaChart({ values, labels, height = 110 }: { values: number[]; 
       const p0 = i > 1 ? pts[i - 2] : pts[i - 1];
       const p1 = pts[i - 1];
       const p3 = pts[i + 1] ?? pts[i];
-      const c1 = [p1[0] + (px - p0[0]) / 6, p1[1] + (py - p0[1]) / 6];
-      const c2 = [px - (p3[0] - p1[0]) / 6, py - (p3[1] - p1[1]) / 6];
+      // Control points are clamped so the curve never dips under the baseline or above the top.
+      const clampY = (v: number) => Math.min(Math.max(v, pad.top), H - pad.bottom);
+      const c1 = [p1[0] + (px - p0[0]) / 6, clampY(p1[1] + (py - p0[1]) / 6)];
+      const c2 = [px - (p3[0] - p1[0]) / 6, clampY(py - (p3[1] - p1[1]) / 6)];
       return `C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${px},${py}`;
     })
     .join(" ");

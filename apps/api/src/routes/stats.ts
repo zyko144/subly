@@ -8,7 +8,7 @@ import { fromIsoDate, toIsoDate } from "../lib/serialize.js";
 
 export const statsRouter = Router();
 
-const summaryQuery = z.object({ days: z.coerce.number().int().min(1).max(365).default(30) });
+const summaryQuery = z.object({ days: z.coerce.number().int().min(1).max(365).default(35) });
 
 statsRouter.get(
   "/summary",

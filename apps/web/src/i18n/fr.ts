@@ -49,7 +49,7 @@ const fr = {
     yearlyTotal: "Total annuel : {{amount}}",
     byCategory: "Répartition par catégorie",
     upcoming: "Prochains prélèvements",
-    none: "Aucun prélèvement dans les 30 prochains jours.",
+    none: "Aucun prélèvement dans le mois qui vient.",
     empty: "Ajoutez votre premier abonnement pour voir combien vous dépensez vraiment.",
     addFirst: "Ajouter un abonnement",
     today: "Aujourd'hui",

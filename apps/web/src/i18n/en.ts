@@ -51,7 +51,7 @@ const en: Translation = {
     yearlyTotal: "Yearly total: {{amount}}",
     byCategory: "Spending by category",
     upcoming: "Upcoming charges",
-    none: "No charges in the next 30 days.",
+    none: "No charges in the coming month.",
     empty: "Add your first subscription to see what you really spend.",
     addFirst: "Add a subscription",
     today: "Today",
