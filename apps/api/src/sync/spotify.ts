@@ -6,7 +6,10 @@ import { toIsoDate } from "../lib/serialize.js";
 import { advanceBillingDate } from "@subly/shared";
 import { sendPush } from "../reminders/senders.js";
 
-export const spotifyEnabled = () => !!(env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET);
+// Since February 2026, Spotify no longer returns the "product" (premium/free) field to Development Mode apps.
+// The link is only useful for an app granted Extended Quota Mode: set SPOTIFY_EXTENDED_QUOTA=true once approved.
+export const spotifyEnabled = () =>
+  !!(env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET && process.env.SPOTIFY_EXTENDED_QUOTA === "true");
 export const spotifyCallbackUrl = () => `${env.APP_URL}/api/v1/connections/spotify/callback`;
 
 const basicAuth = () => `Basic ${Buffer.from(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`).toString("base64")}`;
@@ -62,6 +65,8 @@ async function validAccessToken(link: ServiceLink): Promise<string> {
  * Spotify reports "premium" for every paid plan (Individual, Duo, Family, Student).
  */
 export async function applySpotifyPlan(userId: string, plan: string | null) {
+  // Unknown plan (field not returned): never guess, change nothing.
+  if (!plan) return;
   const catalog = await prisma.catalogService.findUnique({ where: { slug: "spotify" } });
   const sub = await prisma.subscription.findFirst({
     where: { userId, OR: [{ merchantKey: "spotify" }, ...(catalog ? [{ catalogId: catalog.id }] : [])] },
