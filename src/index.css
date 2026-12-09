@@ -563,3 +563,12 @@ html, body { height: auto !important; min-height: 100%; }
 #root { position: fixed !important; inset: 0 !important; height: auto !important; overflow-y: auto; }
 .nav { bottom: 0 !important; padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 22px)) !important; }
 .coach.tab { padding-bottom: calc(78px + max(6px, calc(env(safe-area-inset-bottom) - 22px))); }
+
+/* ---- Barre de nav plus grande, collée en bas ---- */
+.nav { padding: 6px 12px max(4px, calc(env(safe-area-inset-bottom) - 26px)) !important; background: transparent !important; }
+.nav-in { padding: 6px !important; }
+.nav button:not(.fab) { padding: 9px 2px 8px !important; gap: 3px !important; font-size: 11px !important; }
+.nav button:not(.fab) svg { width: 24px !important; height: 24px !important; }
+.fab { width: 76px !important; height: 82px !important; margin: -42px 0 0 !important; }
+.coach.tab { padding-bottom: calc(92px + max(4px, calc(env(safe-area-inset-bottom) - 26px))); }
+.app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
