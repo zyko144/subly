@@ -161,7 +161,6 @@ export function countDone(s, from, to) {
 export function badges(s) {
   const total = Object.keys(s.done).length
   const st = streak(s)
-  const maxSteps = Math.max(0, ...Object.values(s.steps))
   const gps = Object.values(s.done).filter((d) => d.source === 'gps').length
   const kinds = new Set(Object.values(s.done).map((d) => d.label)).size
   const waterDays = Object.values(s.water).filter((l) => l >= s.goals.water).length
@@ -172,8 +171,6 @@ export function badges(s) {
     { id: 's100', icon: 'crown', name: 'Centurion', desc: '100 séances', got: total >= 100, p: Math.min(total / 100, 1) },
     { id: 'st7', icon: 'flame', name: 'En feu', desc: 'Série de 7 jours', got: st >= 7, p: Math.min(st / 7, 1) },
     { id: 'st30', icon: 'comet', name: 'Inarrêtable', desc: 'Série de 30 jours', got: st >= 30, p: Math.min(st / 30, 1) },
-    { id: 'k10', icon: 'shoe', name: '10 000 pas', desc: 'En une journée', got: maxSteps >= 10000, p: Math.min(maxSteps / 10000, 1) },
-    { id: 'k20', icon: 'rocket', name: 'Marathonien', desc: '20 000 pas en un jour', got: maxSteps >= 20000, p: Math.min(maxSteps / 20000, 1) },
     { id: 'gps', icon: 'pin', name: 'Pilier de salle', desc: '20 arrivées détectées', got: gps >= 20, p: Math.min(gps / 20, 1) },
     { id: 'var', icon: 'weight', name: 'Complet', desc: '4 séances différentes', got: kinds >= 4, p: Math.min(kinds / 4, 1) },
     { id: 'h2o', icon: 'drop', name: 'Hydraté', desc: 'Objectif eau 7 jours', got: waterDays >= 7, p: Math.min(waterDays / 7, 1) },

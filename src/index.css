@@ -283,3 +283,9 @@ select option { background: #151518; }
 .badge.got { border-color: var(--line); }
 .nav button.on svg { filter: none; }
 .rng { accent-color: #fff; }
+/* ---- Points de la semaine (accueil) ---- */
+.wd { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--mut); }
+.wd.done { background: var(--o1); border-color: var(--o1); color: #140700; }
+.wd.plan { border-style: dashed; border-color: rgba(255, 255, 255, .35); }
+.wd.missed { border-color: rgba(255, 70, 70, .6); }
+.wd.td { box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }

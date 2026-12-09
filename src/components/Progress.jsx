@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, dkey, addDays, countDone, badges, activity, streak } from '../store'
+import { useStore, dkey, addDays, countDone, badges, streak } from '../store'
 import { Icon, Seg, Header, BadgeIcon, fmt, toast } from './ui'
 import Widgets from './Widgets'
 
@@ -89,8 +89,7 @@ function Stats() {
     return { n: countDone(s, dkey(start), dkey(end)), l: end.getDate() + '/' + (end.getMonth() + 1) }
   })
   const maxW = Math.max(s.goals.sessionsPerWeek, ...weeks.map((w) => w.n))
-  const last30 = [...Array(30)].map((_, i) => activity(s, dkey(addDays(today, -i))).steps)
-  const avg = Math.round(last30.reduce((a, b) => a + b, 0) / 30)
+  const hitWeeks = weeks.filter((w) => w.n >= s.goals.sessionsPerWeek).length
   const month = countDone(s, dkey(addDays(today, -29)), dkey(today))
   const fav = Object.entries(Object.values(s.done).reduce((m, d) => ({ ...m, [d.label]: (m[d.label] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
 
@@ -98,7 +97,7 @@ function Stats() {
     <>
       <div className="grid2" style={{ marginBottom: 14 }}>
         <Tile v={countDone(s, `${y}-01-01`, `${y}-12-31`)} l={`Séances en ${y}`} />
-        <Tile v={fmt(avg)} l="Pas / jour (30 j)" />
+        <Tile v={`${hitWeeks}/12`} l="Semaines objectif atteint" />
         <Tile v={month} l="Séances (30 j)" />
         <Tile v={streak(s) + ' j'} l="Série en cours" />
       </div>
@@ -121,12 +120,6 @@ function Stats() {
           ))}
         </div>
       )}
-      <div className="card">
-        <div className="label">Pas sur 30 jours</div>
-        <div className="bars" style={{ height: 90, gap: 3 }}>
-          {last30.slice().reverse().map((v, i) => <div key={i}><i className={v >= s.goals.steps ? 'hit' : ''} style={{ height: `${(v / Math.max(s.goals.steps, ...last30)) * 100}%` }} /></div>)}
-        </div>
-      </div>
     </>
   )
 }
