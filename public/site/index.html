@@ -33,7 +33,7 @@
 
   /* Chrono de séance : suit le défilement */
   .watch { position: fixed; right: clamp(14px, 3vw, 34px); bottom: clamp(14px, 3vw, 34px); z-index: 60; width: 92px; height: 104px; display: grid; place-items: center; }
-  .watch svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 24px rgba(255, 94, 0, .35)); }
+  .watch svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 28px rgba(0,0,0,.6)); }
   .watch .lbl { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; color: var(--o2); }
 
   section { position: relative; padding: clamp(90px, 14vh, 150px) clamp(18px, 5vw, 64px); }
@@ -118,7 +118,7 @@
   /* Série 4 : chrono à tester */
   .stop { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
   .stop button { width: 220px; height: 250px; position: relative; }
-  .stop svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 40px rgba(255, 94, 0, .35)); transition: transform .15s; }
+  .stop svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 30px 60px rgba(0,0,0,.7)) drop-shadow(0 0 40px rgba(255,94,0,.12)); transition: transform .15s; }
   .stop button:active svg { transform: scale(.95); }
   .stop .hint { color: var(--mut); font-size: 14px; }
   .flash { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: linear-gradient(160deg, var(--o), var(--o2)); color: #160800; opacity: 0; pointer-events: none; transition: opacity .35s; }
@@ -160,7 +160,7 @@
   .points li { display: flex; gap: 14px; align-items: flex-start; font-size: 16px; line-height: 1.5; color: #d8d2ca; }
   .points .ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 106, 0, .12); border: 1px solid rgba(255, 106, 0, .3); color: var(--o2); font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; }
   .points b { color: var(--ink); }
-  .hero h1 { font-size: clamp(68px, 13vw, 210px); }
+  .hero h1 { font-size: clamp(68px, 13vw, 210px); line-height: .95; }
   .hero .lead { max-width: 560px; }
 
   /* ---- La carte ---- */
@@ -193,11 +193,13 @@
 <!-- Chrono de séance : se remplit avec le défilement -->
 <div class="watch" aria-hidden="true">
   <svg viewBox="0 0 100 112">
-    <rect x="41" y="0" width="18" height="9" rx="3" fill="#ff8a1f" />
-    <rect x="46" y="8" width="8" height="8" fill="#ff6a00" />
-    <circle cx="50" cy="62" r="44" fill="#120a05" stroke="#ff6a00" stroke-width="7" />
-    <circle id="wArc" cx="50" cy="62" r="34" fill="none" stroke="#ff9a2e" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" transform="rotate(-90 50 62)" />
-    <text id="wTxt" x="50" y="68" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="17" fill="#fff">0%</text>
+    <rect x="43" y="2" width="14" height="8" rx="4" fill="#f3efe9" />
+    <rect x="47.5" y="9" width="5" height="7" fill="#f3efe9" />
+    <rect x="80" y="22" width="9" height="6" rx="3" fill="#f3efe9" transform="rotate(45 84.5 25)" />
+    <circle cx="50" cy="62" r="45" fill="#0d0c0b" stroke="#2a2622" stroke-width="2" />
+    <circle cx="50" cy="62" r="37" fill="none" stroke="#1e1b18" stroke-width="5" />
+    <circle id="wArc" cx="50" cy="62" r="37" fill="none" stroke="#ff6a00" stroke-width="5" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5" transform="rotate(-90 50 62)" />
+    <text id="wTxt" x="50" y="68" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="17" fill="#f3efe9">0%</text>
   </svg>
   <div class="lbl mono" id="wLbl">ÉCHAUFFEMENT</div>
 </div>
@@ -207,11 +209,11 @@
   <img class="flame" src="/site/flame.svg" alt="" />
   <span class="tag mono">Échauffement · 00:00</span>
   <h1 class="anton" style="margin-top:22px">
-    <span>Tu y vas.</span>
-    <span class="out">Tu valides.</span>
-    <span class="o">C'est tout.</span>
+    <span>T'as pas envie ?</span>
+    <span class="out">Vas-y</span>
+    <span class="o">quand même.</span>
   </h1>
-  <p class="lead">Grind, c'est l'appli de salle qui ne te fait pas remplir de tableaux. Un geste après ta séance, et ta semaine se remplit. Essaie :</p>
+  <p class="lead">Grind te pousse à y aller. Même crevé. Surtout quand t'as la flemme.</p>
   <div class="hero-row">
     <button class="press" id="press">J'y suis allé 🔥</button>
     <div>
@@ -227,14 +229,10 @@
 <section data-step="SÉRIE 1 / 4">
   <div class="split wrap">
     <div class="reveal">
-      <span class="tag mono">Série 1 / 4 · Le planning</span>
-      <h2 class="h2 anton">Ton mois<br /><span class="o">en orange.</span></h2>
-      <p class="lead">Chaque séance validée allume un jour. Tu te reposes ? Une lune bleue, et ta série ne casse pas. Pas de jours « prévus » qui te culpabilisent : juste ce que tu as vraiment fait.</p>
-      <ul class="points">
-        <li><span class="ic">01</span><span><b>Orange</b> = une séance faite. Un geste et c'est validé.</span></li>
-        <li><span class="ic">02</span><span><b>Bleu avec une lune</b> = un jour de repos que tu as choisi.</span></li>
-        <li><span class="ic">03</span><span><b>Ta série continue</b> tant que tu t'entraînes ou que tu te reposes.</span></li>
-      </ul>
+      <span class="tag mono">Série 1 / 4 · Ta série</span>
+      <h2 class="h2 anton">Ne casse pas<br /><span class="o">la chaîne.</span></h2>
+      <p class="lead">Chaque séance allume un jour. Plus ta série grandit, moins t'as envie de la lâcher.</p>
+      <div class="legend"><span>Séance</span><span class="r">Repos</span></div>
     </div>
     <div class="cal reveal" id="cal"></div>
   </div>
@@ -250,7 +248,7 @@
     <div class="t mono" id="rT">60</div>
   </div>
   <span class="tag mono" style="color:#a9b6ff">Repos</span>
-  <p style="margin-top:12px">Respire. Bois un coup. La série suivante arrive.</p>
+  <p style="margin-top:12px">Respire. Tu y retournes.</p>
 </div>
 
 <!-- SÉRIE 2 -->
@@ -289,26 +287,22 @@
         <circle id="fenceRing" cx="375" cy="132" r="70" fill="none" stroke="#ff6a00" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 6"/>
         <!-- salle -->
         <g transform="translate(375 132)">
-          <path d="M0 -6 C -18 -6 -26 -24 -26 -36 A26 26 0 0 1 26 -36 C 26 -24 18 -6 0 -6 Z" fill="url(#pinG)" transform="translate(0 6)"/>
-          <circle cy="-30" r="9" fill="#120600"/>
-          <rect x="22" y="-46" width="74" height="26" rx="13" fill="#1a1714" stroke="#3a332c"/><text x="59" y="-28" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="13" fill="#f3efe9">Ta salle</text>
+          <ellipse cy="2" rx="9" ry="3" fill="#000" opacity=".5"/>
+          <path d="M0 0 C -4 -10 -18 -22 -18 -36 A18 18 0 1 1 18 -36 C 18 -22 4 -10 0 0 Z" fill="#ff6a00" stroke="#ffb24a" stroke-width="1.5"/>
+          <circle cy="-36" r="6.5" fill="#fff"/>
+          <rect x="24" y="-50" width="74" height="26" rx="13" fill="#1a1714" stroke="#3a332c"/><text x="61" y="-32" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="13" fill="#f3efe9">Ta salle</text>
         </g>
         <!-- toi -->
         <g id="me"><circle r="16" fill="#5b8cff" opacity=".2"/><circle r="8" fill="#5b8cff" stroke="#fff" stroke-width="3"/></g>
       </svg>
-      <div class="notif" id="notif"><img src="/site/logo.svg" alt="" /><div><b>T'es à la salle 👀</b><small>Touche pour valider ta séance</small></div></div>
-      <div class="chip"><i></i>Localisation : seulement quand l'appli est ouverte</div>
+      <div class="notif" id="notif"><img src="/site/logo.svg" alt="" /><div><b>T'es à la salle 💪</b><small>Valide ta séance</small></div></div>
+      
       <div class="status"><span id="stTxt">En route…</span><b id="stDist">420 m</b></div>
     </div>
     <div class="reveal">
       <span class="tag mono">Série 2 / 4 · La salle</span>
-      <h2 class="h2 anton">Elle sait<br /><span class="o">où tu t'entraînes.</span></h2>
-      <p class="lead">Tu indiques ta salle une seule fois. Ensuite, Grind s'occupe de te rappeler d'y aller et de valider.</p>
-      <ul class="points">
-        <li><span class="ic">01</span><span><b>Tu choisis ta salle</b> en tapant son nom. C'est tout.</span></li>
-        <li><span class="ic">02</span><span><b>Tu ouvres l'appli sur place</b> : elle voit que t'es à la salle et te propose de valider.</span></li>
-        <li><span class="ic">03</span><span><b>Une seule notif</b> à ton heure habituelle : « T'es allé à la salle ? ». Jamais de spam.</span></li>
-      </ul>
+      <h2 class="h2 anton">Plus<br /><span class="o">d'excuse.</span></h2>
+      <p class="lead">Ta salle enregistrée, une notif à ton heure. Elle te voit arriver et tu valides.</p>
     </div>
   </div>
 </section>
@@ -318,24 +312,19 @@
   <div class="split wrap">
     <div class="reveal">
       <span class="tag mono">Série 3 / 4 · Coach Grind</span>
-      <h2 class="h2 anton">Un coach<br /><span class="o">qui a lu</span><br />ton planning.</h2>
-      <p class="lead">Coach Grind connaît tes séances, tes jours de repos et ton objectif. Pose-lui n'importe quelle question sur le sport.</p>
-      <ul class="points">
-        <li><span class="ic">01</span><span><b>Il voit ta progression</b> : pas besoin de tout lui réexpliquer.</span></li>
-        <li><span class="ic">02</span><span><b>Réponses rangées</b> en petits points, faciles à lire entre deux séries.</span></li>
-        <li><span class="ic">03</span><span><b>Il garde vos conversations</b> pour retrouver un conseil plus tard.</span></li>
-      </ul>
+      <h2 class="h2 anton">Il te lâche<br /><span class="o">jamais.</span></h2>
+      <p class="lead">T'as la flemme ? Ton coach trouve la séance qui te remet en route.</p>
     </div>
     <div class="chat" id="chat">
       <div class="who"><img src="/site/logo.svg" alt="" />Coach Grind</div>
-      <div class="msg u">Je suis crevé, j'y vais quand même ?</div>
+      <div class="msg u">J'ai trop la flemme ce soir 😮‍💨</div>
       <div class="msg a">
-        <h4>Ton état</h4>
-        <ul><li><span>3 séances cette semaine, pas de repos depuis mardi.</span></li></ul>
-        <h4>Mon conseil</h4>
-        <ul><li><span>Fais une séance légère : 40 min, charges à 70 %.</span></li><li><span>Si ça tire encore à l'échauffement, déclare un jour de <b>repos</b>, ta série reste intacte.</span></li></ul>
+        <h4>Le deal</h4>
+        <ul><li><span>Tu fais juste <b>20 minutes</b>.</span></li><li><span>Si après l'échauffement t'as toujours pas envie, tu rentres.</span></li></ul>
+        <h4>Spoiler</h4>
+        <ul><li><span>Tu resteras. 😏</span></li></ul>
       </div>
-      <div class="msg u">Ok, séance légère alors 👊</div>
+      <div class="msg u">Ok j'y vais 😤</div>
     </div>
   </div>
 </section>
@@ -346,28 +335,23 @@
     <div class="stop reveal">
       <button id="stopBtn" aria-label="Lancer un chrono de 10 secondes">
         <svg viewBox="0 0 100 112">
-          <rect x="40" y="0" width="20" height="10" rx="3" fill="#ff9a2e" />
-          <rect x="46" y="9" width="8" height="8" fill="#ff6a00" />
-          <rect x="13" y="20" width="12" height="7" rx="3" fill="#ff8a1f" transform="rotate(-40 19 23)" />
-          <rect x="75" y="20" width="12" height="7" rx="3" fill="#ff8a1f" transform="rotate(40 81 23)" />
-          <circle cx="50" cy="63" r="44" fill="url(#sg)" />
-          <circle cx="50" cy="63" r="35" fill="#120a05" />
-          <circle id="sArc" cx="50" cy="63" r="30" fill="none" stroke="#ff9a2e" stroke-width="5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="0" transform="rotate(-90 50 63)" />
-          <text id="sTxt" x="50" y="70" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="18" fill="#fff">0:10</text>
-          <defs><radialGradient id="sg" cx=".32" cy=".26"><stop offset="0" stop-color="#ffc27a" /><stop offset=".45" stop-color="#ff7a12" /><stop offset="1" stop-color="#d94400" /></radialGradient></defs>
+          <rect x="42" y="1" width="16" height="9" rx="4.5" fill="#f3efe9" />
+          <rect x="47.5" y="9" width="5" height="9" fill="#d8d2ca" />
+          <rect x="79" y="20" width="10" height="7" rx="3.5" fill="#d8d2ca" transform="rotate(45 84 23.5)" />
+          <circle cx="50" cy="63" r="46" fill="#0d0c0b" stroke="#2a2622" stroke-width="1.5" />
+          <circle cx="50" cy="63" r="40" fill="none" stroke="#1c1a17" stroke-width="4" />
+          <circle id="sArc" cx="50" cy="63" r="40" fill="none" stroke="#ff6a00" stroke-width="4" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0" transform="rotate(-90 50 63)" />
+          <line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(0 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(6 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(12 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(18 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(24 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(30 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(36 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(42 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(48 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(54 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(60 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(66 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(72 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(78 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(84 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(90 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(96 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(102 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(108 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(114 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(120 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(126 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(132 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(138 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(144 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(150 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(156 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(162 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(168 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(174 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(180 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(186 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(192 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(198 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(204 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(210 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(216 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(222 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(228 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(234 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(240 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(246 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(252 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(258 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(264 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(270 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(276 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(282 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(288 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(294 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(300 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(306 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(312 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(318 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(324 50 63)" /><line x1="50" y1="25" x2="50" y2="29" stroke="#f3efe9" stroke-width="1.6" transform="rotate(330 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(336 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(342 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(348 50 63)" /><line x1="50" y1="26.5" x2="50" y2="29" stroke="#3a342e" stroke-width="1" transform="rotate(354 50 63)" />
+          <text id="sTxt" x="50" y="69" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="16" fill="#f3efe9">0:10</text>
+          <text x="50" y="82" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="5.5" fill="#ff9a2e" letter-spacing=".8">REPOS</text>
         </svg>
       </button>
-      <span class="hint mono">Appuie. 10 secondes de repos.</span>
+      <span class="hint mono">Appuie pour tester</span>
     </div>
     <div class="reveal">
       <span class="tag mono">Série 4 / 4 · Le chrono</span>
-      <h2 class="h2 anton">Repos<br /><span class="out">chronométré.</span></h2>
-      <p class="lead">Ton temps de repos entre deux séries, toujours au milieu de la barre, à un pouce.</p>
-      <ul class="points">
-        <li><span class="ic">01</span><span><b>Tu choisis la durée</b> : 30 s, 90 s, 3 min…</span></li>
-        <li><span class="ic">02</span><span><b>Ton tel vibre</b> à la fin, même si l'appli est fermée.</span></li>
-        <li><span class="ic">03</span><span><b>Relance en un geste</b> pour la série suivante.</span></li>
-      </ul>
+      <h2 class="h2 anton">Ça vibre,<br /><span class="o">tu repars.</span></h2>
+      <p class="lead">Ton repos chronométré, toujours à un pouce. Même appli fermée.</p>
     </div>
   </div>
 </section>
@@ -375,18 +359,18 @@
 <!-- RÉCUP -->
 <section class="install" data-step="RÉCUP">
   <span class="tag mono reveal">Récup · Installe-la</span>
-  <h2 class="h2 anton reveal">Sur ton écran<br /><span class="o">en 20 secondes.</span></h2>
+  <h2 class="h2 anton reveal">Commence<br /><span class="o">ce soir.</span></h2>
   <div class="steps">
-    <div class="step reveal"><span class="n anton">1</span><b>Ouvre Grind dans Safari</b><p>Pas d'App Store, pas de téléchargement. Juste le lien.</p></div>
-    <div class="step reveal"><span class="n anton">2</span><b>Touche Partager</b><p>Le carré avec la flèche, en bas de l'écran.</p></div>
-    <div class="step reveal"><span class="n anton">3</span><b>« Sur l'écran d'accueil »</b><p>La flamme apparaît à côté de tes applis. C'est parti.</p></div>
+    <div class="step reveal"><span class="n anton">1</span><b>Ouvre Grind dans Safari</b><p>Pas d'App Store.</p></div>
+    <div class="step reveal"><span class="n anton">2</span><b>Touche Partager</b><p>Le carré avec la flèche.</p></div>
+    <div class="step reveal"><span class="n anton">3</span><b>« Sur l'écran d'accueil »</b><p>La flamme est là. Go.</p></div>
   </div>
   <a class="big-cta reveal" href="/">Ouvrir Grind →</a>
-  <div class="facts reveal"><span>Gratuit</span><span>Sans pub</span><span>Sans compte</span><span>Tes données restent sur ton téléphone</span></div>
+  <div class="facts reveal"><span>Gratuit</span><span>Sans pub</span><span>Sans compte</span></div>
 </section>
 
 <div class="giant anton">Grind</div>
-<footer><span>© 2026 Grind</span><span class="mono">Fait pour ceux qui y vont, même crevés.</span></footer>
+<footer><span>© 2026 Grind</span><span class="mono">Pour ceux qui y vont même quand ils ont pas envie.</span></footer>
 
 <div class="flash" id="flash"><div><span class="tag mono" style="color:#160800">Repos terminé</span><h3 class="anton">C'est reparti</h3></div></div>
 
@@ -413,7 +397,7 @@
   })
 
   // Bandeau
-  const words = ['Pecs', 'Dos', 'Jambes', 'Épaules', 'Bras', 'Repos', 'Full body', 'Cardio']
+  const words = ['Pas envie ? Vas-y', 'Même crevé', 'La flemme passe', 'Les résultats restent', 'Une séance de plus', 'Pas d\'excuse']
   const t = words.map((w) => `<span>${w} <b>●</b></span>`).join('')
   document.getElementById('tick').innerHTML = t + t
 
@@ -479,7 +463,7 @@
   const onScroll = () => {
     const max = document.documentElement.scrollHeight - innerHeight
     const p = max > 0 ? Math.min(1, scrollY / max) : 0
-    wArc.style.strokeDashoffset = 213.6 * (1 - p)
+    wArc.style.strokeDashoffset = 232.5 * (1 - p)
     wTxt.textContent = Math.round(p * 100) + '%'
     let cur = steps[0]
     steps.forEach((s) => { if (s.getBoundingClientRect().top < innerHeight * .5) cur = s })
@@ -494,7 +478,7 @@
     const arc = document.getElementById('sArc'), tx = document.getElementById('sTxt'), t0 = performance.now()
     const f = (now) => {
       const p = Math.min(1, (now - t0) / 10000)
-      arc.style.strokeDashoffset = 188.5 * p
+      arc.style.strokeDashoffset = 251.3 * p
       tx.textContent = '0:' + String(Math.ceil(10 * (1 - p))).padStart(2, '0')
       if (p < 1) return requestAnimationFrame(f)
       navigator.vibrate?.([400, 150, 400])
