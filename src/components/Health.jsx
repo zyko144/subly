@@ -20,12 +20,10 @@ function Copy({ label, value }) {
 }
 
 const STEPS = [
-  ['Crée le raccourci', <>Ouvre l'app <b>Raccourcis</b>, onglet <b>Raccourcis</b>, puis <b>+</b> en haut à droite.</>],
-  ['Lis tes pas', <>Ajoute l'action <b>Rechercher des échantillons de santé</b>. Règle <b>Type</b> sur <b>Nombre de pas</b> et <b>Date de début</b> sur <b>Aujourd'hui</b>.</>],
-  ['Fais le total', <>Ajoute <b>Calculer les statistiques</b> et choisis <b>Somme</b>.</>],
-  ['Envoie à Grind', <>Ajoute <b>Obtenir le contenu de l'URL</b>, colle l'<b>adresse</b> ci-dessus. Touche <b>Afficher plus</b> : Méthode <b>POST</b>, Corps <b>JSON</b>. Ajoute un champ texte <b>token</b> avec ton <b>code</b>, et un champ nombre <b>steps</b> où tu mets la variable <b>Statistiques</b>.</>],
-  ['Nomme-le', <>Appelle le raccourci <b>{SHORTCUT_NAME}</b> (exactement), puis lance-le une fois et autorise l'accès à Santé.</>],
-  ['Rends-le automatique', <>Onglet <b>Automatisation</b> › <b>+</b> › <b>Heure de la journée</b>. Mets 9 h, quotidien, <b>Exécuter immédiatement</b>, action <b>Exécuter le raccourci › {SHORTCUT_NAME}</b>. Refais-en à 13 h, 18 h et 22 h.</>],
+  ['Lis tes pas', <>App <b>Raccourcis</b> › <b>+</b>. Ajoute <b>Rechercher des échantillons de santé</b> : Type <b>Nombre de pas</b>, Date de début <b>Aujourd'hui</b>.</>],
+  ['Fais le total', <>Ajoute <b>Calculer les statistiques</b> › <b>Somme</b>.</>],
+  ['Envoie à Grind', <>Ajoute <b>Obtenir le contenu de l'URL</b>. Colle <b>ton lien</b>, puis juste après le <b>=</b> de la fin, insère la variable <b>Statistiques</b>. Touche <b>Afficher plus</b> › Méthode <b>POST</b>.</>],
+  ['Nomme-le', <>Appelle-le <b>{SHORTCUT_NAME}</b> et lance-le une fois pour autoriser Santé. C'est fini.</>],
 ]
 
 export default function Health() {
@@ -60,12 +58,12 @@ export default function Health() {
       </div>
 
       <div className="card">
-        <Copy label="Adresse" value={STEPS_URL} />
-        <Copy label="Ton code (garde-le pour toi)" value={token} />
+        <Copy label="Ton lien perso (garde-le pour toi)" value={`${STEPS_URL}?token=${token}&steps=`} />
+        <p className="mut" style={{ fontSize: 12, margin: 0 }}>Ton code est déjà dedans, tu n'as rien d'autre à recopier.</p>
       </div>
 
       <div className="card">
-        <div className="label" style={{ marginBottom: 6 }}>Installer le raccourci</div>
+        <div className="label" style={{ marginBottom: 6 }}>Installer le raccourci · 2 min</div>
         {STEPS.map(([t, d], i) => (
           <div className="list-item" key={i} style={{ alignItems: 'flex-start' }}>
             <div className="ico" style={{ width: 32, height: 32, fontWeight: 700, fontSize: 14 }}>{i + 1}</div>
@@ -73,6 +71,11 @@ export default function Health() {
           </div>
         ))}
       </div>
+      <div className="card">
+        <div className="label" style={{ marginBottom: 6 }}>Bonus : tout seul</div>
+        <p className="mut" style={{ fontSize: 13, margin: 0, lineHeight: 1.45 }}>Sans ça, le bouton « Synchroniser » suffit. Pour que ça se fasse sans toi : Raccourcis › <b>Automatisation</b> › <b>+</b> › <b>Heure de la journée</b> › 22 h, quotidien, <b>Exécuter immédiatement</b> › {SHORTCUT_NAME}.</p>
+      </div>
+
       <div className="card">
         <div className="label" style={{ marginBottom: 6 }}>Pas d'iPhone ?</div>
         <p className="mut" style={{ fontSize: 13, marginTop: 0 }}>Le podomètre du navigateur compte la marche régulière quand l'appli est ouverte. Moins précis que Santé, et il se coupe dès que Santé envoie tes pas.</p>
