@@ -12,15 +12,20 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-// Sur iPhone (appli sur l'écran d'accueil), la zone web s'arrête parfois avant le bas de l'écran.
-// On mesure l'écart pour poser la barre de nav vraiment tout en bas.
+// Sur iPhone (appli sur l'écran d'accueil), la zone "fixe" s'arrête avant le bas de l'écran.
+// On mesure l'écart réel avec une sonde et on pousse la barre de nav tout en bas.
 const fitBottom = () => {
-  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches
-  const vh = window.visualViewport?.height || window.innerHeight
-  const portrait = window.innerHeight > window.innerWidth
-  const gap = standalone && portrait ? Math.max(0, Math.min(80, screen.height - vh)) : 0
+  const p = document.createElement('div')
+  p.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:1px;visibility:hidden;pointer-events:none'
+  document.body.appendChild(p)
+  const h = p.getBoundingClientRect().height
+  p.remove()
+  const portrait = screen.height > screen.width
+  const full = portrait ? screen.height : screen.width
+  const gap = Math.max(0, Math.min(90, Math.round(full - h)))
   if (!document.documentElement.classList.contains('kb')) document.documentElement.style.setProperty('--gap', `${gap}px`)
 }
 fitBottom()
+setTimeout(fitBottom, 500)
 addEventListener('resize', fitBottom)
 addEventListener('orientationchange', () => setTimeout(fitBottom, 300))
