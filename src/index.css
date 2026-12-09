@@ -574,3 +574,15 @@ html, body { height: auto !important; min-height: 100%; }
 .app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 .nav { padding-bottom: 0 !important; bottom: -4px !important; }
 .coach.tab { padding-bottom: 88px; }
+
+/* ---- Barre façon Revolut : verre liquide clair, flou, contenu visible derrière ---- */
+.nav { bottom: 0 !important; padding: 0 12px max(6px, calc(env(safe-area-inset-bottom) - 24px)) !important; background: transparent !important; }
+.nav-in { padding: 6px !important; border-radius: 40px !important;
+  background: linear-gradient(180deg, rgba(150,150,165,.30), rgba(90,90,100,.22)) !important;
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.1) !important; -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.1) !important;
+  border: 1px solid rgba(255,255,255,.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.45) !important; }
+.nav button:not(.fab) { padding: 10px 2px 9px !important; border-radius: 32px !important; color: rgba(255,255,255,.72) !important; font-size: 12px !important; font-weight: 700 !important; }
+.nav button:not(.fab) svg { width: 26px !important; height: 26px !important; }
+.nav button.on:not(.fab) { color: #fff !important; background: rgba(255,255,255,.16) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.22) !important; }
+.coach.tab { padding-bottom: 96px; }
