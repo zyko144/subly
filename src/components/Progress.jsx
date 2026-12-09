@@ -47,7 +47,7 @@ function Weight() {
           <div>
             <div className="label">Poids actuel</div>
             <div className="num" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.1 }}>{cur}<small style={{ fontSize: 18 }} className="mut"> kg</small></div>
-            <div style={{ fontSize: 13, color: cur - first <= 0 ? '#5be3a0' : 'var(--o3)' }}>{cur - first > 0 ? '+' : ''}{Math.round((cur - first) * 10) / 10} kg sur la période</div>
+            <div style={{ fontSize: 13, color: cur - first <= 0 ? '#5be3a0' : 'var(--o3)' }}>{list.length < 2 ? 'Première pesée' : `${cur - first > 0 ? '+' : ''}${Math.round((cur - first) * 10) / 10} kg sur la période`}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div className="label">Objectif</div>
@@ -55,13 +55,13 @@ function Weight() {
             <div className="mut" style={{ fontSize: 12 }}>{left === 0 ? 'Objectif atteint' : `encore ${Math.abs(left)} kg`}</div>
           </div>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140, marginTop: 10 }}>
+        {list.length < 2 ? <div className="mut" style={{ fontSize: 13, padding: '34px 0', textAlign: 'center' }}>Ajoute une pesée de temps en temps pour voir ta courbe.</div> : <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140, marginTop: 10 }}>
           <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ff6a00" stopOpacity=".35" /><stop offset="1" stopColor="#ff6a00" stopOpacity="0" /></linearGradient></defs>
           <line x1={pad} x2={W - pad} y1={y(target)} y2={y(target)} stroke="#fff" strokeDasharray="4 5" strokeOpacity=".6" />
           {list.length > 1 && <path d={`${path} L${x(list.length - 1)},${H} L${x(0)},${H} Z`} fill="url(#wg)" />}
           <path d={path} fill="none" stroke="#ff8a1f" strokeWidth="2.5" strokeLinejoin="round" />
           {list.length > 0 && <circle cx={x(list.length - 1)} cy={y(cur)} r="4.5" fill="#fff" stroke="#ff6a00" strokeWidth="2" />}
-        </svg>
+        </svg>}
         <div className="mini-bar" style={{ height: 6 }}><i style={{ width: `${pct * 100}%` }} /></div>
         <div className="mut" style={{ fontSize: 12, marginTop: 6 }}>{Math.round(pct * 100)}% du chemin vers ton objectif</div>
       </div>
