@@ -1,0 +1,167 @@
+import { useState } from 'react'
+import { useStore, dkey, addDays, parseKey, SESSION_TYPES, countDone, pad } from '../store'
+import { Icon, Sheet, MONTHS, DOW, toast } from './ui'
+
+const DOW_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
+
+export default function Calendar() {
+  const [s, set] = useStore()
+  const now = new Date()
+  const [cur, setCur] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
+  const [sel, setSel] = useState(null)
+  const [tpl, setTpl] = useState(false)
+  const todayK = dkey()
+
+  const y = cur.getFullYear(), m = cur.getMonth()
+  const first = new Date(y, m, 1)
+  const start = addDays(first, -((first.getDay() + 6) % 7))
+  const cells = [...Array(42)].map((_, i) => addDays(start, i))
+  const last = new Date(y, m + 1, 0).getDate()
+  const monthDone = countDone(s, `${y}-${pad(m + 1)}-01`, `${y}-${pad(m + 1)}-${pad(last)}`)
+  const monthRest = Object.entries(s.plan).filter(([k, v]) => k.startsWith(`${y}-${pad(m + 1)}`) && v.type === 'rest').length
+  const monthPlanned = Object.entries(s.plan).filter(([k, v]) => k.startsWith(`${y}-${pad(m + 1)}`) && v.type === 'workout' && k > todayK).length
+
+  return (
+    <div className="screen">
+      <div className="top">
+        <div><div className="sub">Planning</div><h1>Calendrier</h1></div>
+        <button className="btn ghost sm" onClick={() => setTpl(true)}>Semaine type</button>
+      </div>
+
+      <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr 1fr', marginBottom: 14 }}>
+        <Stat n={monthDone} l="Séances" c="var(--o2)" />
+        <Stat n={monthPlanned} l="Prévues" c="var(--o3)" />
+        <Stat n={monthRest} l="Repos" c="#aab3ff" />
+      </div>
+
+      <div className="card neon" style={{ '--d': '3s', padding: 14 }}>
+        <div className="row between" style={{ marginBottom: 14 }}>
+          <button className="btn ghost sm" onClick={() => setCur(new Date(y, m - 1, 1))}><Icon n="chevL" s={18} /></button>
+          <h2 style={{ fontSize: 20, textTransform: 'capitalize' }}>{MONTHS[m]} {y}</h2>
+          <button className="btn ghost sm" onClick={() => setCur(new Date(y, m + 1, 1))}><Icon n="chevR" s={18} /></button>
+        </div>
+        <div className="cal">
+          {DOW.map((d, i) => <div key={i} className="h">{d}</div>)}
+          {cells.map((d) => {
+            const k = dkey(d)
+            const done = s.done[k], plan = s.plan[k]
+            const cls = ['day']
+            if (d.getMonth() !== m) cls.push('out')
+            if (k === todayK) cls.push('today')
+            if (done) cls.push('done')
+            else if (plan?.type === 'rest') cls.push('rest')
+            else if (plan?.type === 'workout') { cls.push(k < todayK ? 'missed' : 'plan') }
+            return (
+              <button key={k} className={cls.join(' ')} onClick={() => setSel(k)}>
+                <span>{d.getDate()}</span>
+                <small>{done ? '✓' : plan?.type === 'rest' ? '☾' : plan?.label ? plan.label.slice(0, 5) : ''}</small>
+              </button>
+            )
+          })}
+        </div>
+        <div className="row mut" style={{ gap: 14, fontSize: 11.5, marginTop: 14, flexWrap: 'wrap' }}>
+          <span><span className="dot" style={{ background: 'var(--o1)' }} />Fait</span>
+          <span><span className="dot" style={{ border: '1px dashed var(--o2)' }} />Prévu</span>
+          <span><span className="dot" style={{ background: '#6c7bff' }} />Repos</span>
+          <span><span className="dot" style={{ background: '#ff3b3b' }} />Raté</span>
+        </div>
+      </div>
+
+      <DaySheet k={sel} onClose={() => setSel(null)} s={s} set={set} />
+      <TemplateSheet open={tpl} onClose={() => setTpl(false)} s={s} set={set} />
+    </div>
+  )
+}
+
+function Stat({ n, l, c }) {
+  return (
+    <div className="card" style={{ marginBottom: 0, padding: 14, textAlign: 'center' }}>
+      <div className="num" style={{ fontSize: 26, fontWeight: 700, color: c }}>{n}</div>
+      <div className="mut" style={{ fontSize: 12 }}>{l}</div>
+    </div>
+  )
+}
+
+function DaySheet({ k, onClose, s, set }) {
+  const [label, setLabel] = useState('Push')
+  const [note, setNote] = useState('')
+  if (!k) return null
+  const d = parseKey(k)
+  const done = s.done[k], plan = s.plan[k]
+  const past = k <= dkey()
+
+  const upd = (fn, msg) => { set(fn); toast(msg); onClose() }
+  const markDone = () => upd((st) => ({ ...st, done: { ...st.done, [k]: { label: plan?.label || label, note, time: '', source: 'manuel' } } }), 'Séance ajoutée ✅')
+  const planIt = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'workout', label } } }), `${label} planifié`)
+  const rest = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest' } } }), 'Jour de repos 🌙')
+  const clear = () => upd((st) => {
+    const p = { ...st.plan }, dn = { ...st.done }; delete p[k]; delete dn[k]
+    return { ...st, plan: p, done: dn }
+  }, 'Jour effacé')
+
+  return (
+    <Sheet open onClose={onClose}>
+      <h2 style={{ fontSize: 22, textTransform: 'capitalize' }}>{d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+      <div className="mut" style={{ fontSize: 13, margin: '4px 0 16px' }}>
+        {done ? `✅ ${done.label}${done.time ? ' · ' + done.time : ''} · ${done.source === 'gps' ? 'détecté à la salle' : 'manuel'}` : plan?.type === 'rest' ? '🌙 Repos' : plan?.label ? `Prévu : ${plan.label}` : 'Rien pour ce jour'}
+      </div>
+      {done?.note && <div className="card" style={{ padding: 12, fontSize: 14 }}>{done.note}</div>}
+
+      <div className="label" style={{ marginBottom: 8 }}>Type de séance</div>
+      <div className="chips" style={{ marginBottom: 14 }}>
+        {SESSION_TYPES.map((t) => <button key={t} className={`chip ${label === t ? 'on' : ''}`} onClick={() => setLabel(t)}>{t}</button>)}
+      </div>
+      {past && !done && <input placeholder="Note (optionnel)" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginBottom: 12 }} />}
+
+      <div style={{ display: 'grid', gap: 10 }}>
+        {past && !done && <button className="btn block" onClick={markDone}><Icon n="check" s={18} /> J'y suis allé</button>}
+        <button className={`btn block ${past && !done ? 'ghost' : ''}`} onClick={planIt}><Icon n="dumb" s={18} /> Planifier {label}</button>
+        <div className="grid2">
+          <button className="btn ghost" onClick={rest}><Icon n="moon" s={17} /> Repos</button>
+          <button className="btn ghost" onClick={clear}><Icon n="trash" s={17} /> Effacer</button>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
+function TemplateSheet({ open, onClose, s, set }) {
+  const [t, setT] = useState(s.weekTemplate)
+  const [weeks, setWeeks] = useState(8)
+  if (!open) return null
+  const order = [1, 2, 3, 4, 5, 6, 0]
+  const opts = ['rest', ...SESSION_TYPES]
+  const apply = () => {
+    set((st) => {
+      const plan = { ...st.plan }
+      for (let i = 0; i < weeks * 7; i++) {
+        const d = addDays(new Date(), i), k = dkey(d)
+        if (st.done[k]) continue
+        const v = t[d.getDay()]
+        plan[k] = v === 'rest' ? { type: 'rest' } : { type: 'workout', label: v }
+      }
+      return { ...st, weekTemplate: t, plan }
+    })
+    toast(`Planning appliqué sur ${weeks} semaines`)
+    onClose()
+  }
+  return (
+    <Sheet open onClose={onClose}>
+      <h2 style={{ fontSize: 22 }}>Semaine type</h2>
+      <p className="mut" style={{ fontSize: 13, margin: '4px 0 14px' }}>Planifie tes séances et tes repos d'un coup, ça remplit le calendrier.</p>
+      {order.map((d) => (
+        <div className="row between" key={d} style={{ marginBottom: 10 }}>
+          <span style={{ fontWeight: 600, width: 90 }}>{DOW_FULL[d]}</span>
+          <select value={t[d]} onChange={(e) => setT({ ...t, [d]: e.target.value })} style={{ flex: 1 }}>
+            {opts.map((o) => <option key={o} value={o}>{o === 'rest' ? '🌙 Repos' : o}</option>)}
+          </select>
+        </div>
+      ))}
+      <div className="row" style={{ margin: '14px 0' }}>
+        <span className="mut" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>Sur {weeks} semaines</span>
+        <input type="range" min="1" max="26" value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} style={{ padding: 0, accentColor: '#ff5e00', background: 'none', border: 0 }} />
+      </div>
+      <button className="btn block" onClick={apply}>Appliquer au calendrier</button>
+    </Sheet>
+  )
+}
