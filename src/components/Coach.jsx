@@ -111,12 +111,30 @@ export default function Coach({ onClose, tab, go }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [hist, setHist] = useState(false)
+  const [kb, setKb] = useState(false)
   const end = useRef(null)
   const chats = s.chats || []
   const current = chats.find((c) => c.id === s.chatId)
   const chat = current?.messages || []
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [chat.length, chat.at(-1)?.content])
+
+  // Clavier ouvert : on cache la barre du bas et on cale le chat sur la zone visible au-dessus du clavier
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('kb', kb)
+    const vv = window.visualViewport
+    const fit = () => {
+      if (!vv) return
+      root.style.setProperty('--vvh', `${vv.height}px`)
+      root.style.setProperty('--vvt', `${vv.offsetTop}px`)
+      if (kb) end.current?.scrollIntoView({ block: 'end' })
+    }
+    fit()
+    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
+    return () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); root.classList.remove('kb') }
+  }, [kb])
 
   const write = (id, fn) => setState((st) => ({ ...st, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: fn(c.messages), updatedAt: Date.now() } : c)) }))
 
@@ -158,7 +176,7 @@ export default function Coach({ onClose, tab, go }) {
   const when = (t) => { const d = new Date(t), k = dkey(d); return k === dkey() ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : k === dkey(addDays(new Date(), -1)) ? 'Hier' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) }
 
   return (
-    <div className={`coach ${tab ? 'tab' : ''}`}>
+    <div className={`coach ${tab ? 'tab' : ''} ${kb ? 'kbon' : ''}`}>
       <div className="coach-top">
         {!tab && <button className="back" onClick={onClose}><Icon n="chevL" s={18} /> Retour</button>}
         <div className="row" style={{ gap: 10, minWidth: 0 }}>
@@ -192,7 +210,7 @@ export default function Coach({ onClose, tab, go }) {
       </div>
 
       <form className="coach-input" onSubmit={(e) => { e.preventDefault(); ask() }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Écris à ton coach…" enterKeyHint="send" />
+        <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setKb(true)} onBlur={() => setTimeout(() => setKb(false), 120)} placeholder="Écris à ton coach…" enterKeyHint="send" />
         <button type="submit" className="send" disabled={!text.trim() || busy} aria-label="Envoyer"><Icon n="send" s={18} w={2.4} /></button>
       </form>
       <p className="mut coach-note">Conseils généraux, pas un avis médical.</p>

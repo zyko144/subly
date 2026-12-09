@@ -513,3 +513,11 @@ select option { background: #151518; }
 .embed > svg:last-child { color: var(--mut); flex: none; }
 .gbtn.sm { width: 38px; height: 38px; }
 .srow.cur { background: rgba(255, 94, 0, .08); }
+
+/* ---- Clavier ouvert dans le chat : plus de barre du bas, chat calé au-dessus du clavier ---- */
+html.kb .nav { display: none; }
+html.kb .app { padding-bottom: 0; }
+.coach.kbon { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); max-width: 480px; margin: 0 auto; padding: 0; z-index: 25; background: var(--bg, #060607); }
+.coach.kbon .coach-top { padding-top: 10px; }
+.coach.kbon .coach-note { display: none; }
+.coach.kbon .coach-input { padding-bottom: 8px; }
