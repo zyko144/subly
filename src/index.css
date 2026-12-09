@@ -554,3 +554,5 @@ html, body { height: 100%; overflow: hidden; }
 /* ---- Barre de nav encore un peu plus basse ---- */
 .nav { padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 26px)) !important; }
 .coach.tab { padding-bottom: calc(78px + max(4px, calc(env(safe-area-inset-bottom) - 26px))); }
+.nav { padding-bottom: max(2px, calc(env(safe-area-inset-bottom) - 34px)) !important; }
+.coach.tab { padding-bottom: calc(78px + max(2px, calc(env(safe-area-inset-bottom) - 34px))); }
