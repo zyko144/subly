@@ -94,13 +94,9 @@ export default function Profile({ onArrive, initial = 'info' }) {
           </div>
           <div className="card">
             <div className="label" style={{ marginBottom: 10 }}>Données</div>
-            {s.demo && <p className="mut" style={{ fontSize: 13, marginTop: 0 }}>Tu vois des données de démo pour tester l'appli.</p>}
             <div style={{ display: 'grid', gap: 10 }}>
               <button className="btn ghost" onClick={() => setState((st) => ({ ...st, onboarded: false }))}>Refaire le tutoriel</button>
-              <div className="grid2">
-                <button className="btn ghost sm" onClick={() => { resetAll(false); toast('Tout est remis à zéro') }}>Repartir de zéro</button>
-                <button className="btn ghost sm" onClick={() => { resetAll(true); toast('Démo rechargée') }}>Recharger la démo</button>
-              </div>
+              <button className="btn ghost" onClick={() => { if (window.confirm?.('Tout effacer et repartir de zéro ?') !== false) { resetAll(); toast('Tout est remis à zéro') } }}>Repartir de zéro</button>
             </div>
           </div>
           <p className="mut" style={{ textAlign: 'center', fontSize: 12 }}>Grind · v0.4</p>

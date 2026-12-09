@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 
-const KEY = 'grind-v1'
+const KEY = 'grind-v2'
+const OLD_KEYS = ['grind-v1']
 
 export const pad = (n) => String(n).padStart(2, '0')
 export const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -57,41 +58,21 @@ const defaults = () => ({
   push: { enabled: false, endpoint: null },
 })
 
-// Données de démo pour voir l'appli vivante
-export function seedDemo(s) {
-  const today = new Date()
-  const steps = {}, done = {}, plan = {}, workouts = [], water = {}, weights = []
-  const labels = DEFAULT_SESSIONS
-  for (let i = 1; i < 340; i++) {
-    const d = addDays(today, -i), k = dkey(d)
-    steps[k] = Math.round(4500 + Math.random() * 9000)
-    if (i < 30) water[k] = Math.round((1.4 + Math.random() * 1.6) * 4) / 4
-    if (i % 4 === 0 && i < 120) weights.push({ date: k, kg: Math.round((s.profile.weight + 3.5 * (i / 120) + (Math.random() - 0.5) * 0.8) * 10) / 10 })
-    const dow = d.getDay()
-    if ([1, 2, 4, 5].includes(dow) && Math.random() > 0.18) {
-      const label = labels[[1, 2, 4, 5].indexOf(dow)]
-      done[k] = { label, note: '', time: `${17 + Math.floor(Math.random() * 3)}:${pad(Math.floor(Math.random() * 60))}`, source: Math.random() > 0.3 ? 'gps' : 'manuel' }
-    } else if (dow === 0 || dow === 6 || dow === 3) plan[k] = { type: 'rest' }
-  }
-  steps[dkey(today)] = 6842
-  water[dkey(today)] = 1.25
-  weights.unshift({ date: dkey(today), kg: s.profile.weight })
-  for (let i = 0; i < 21; i++) {
-    const d = addDays(today, i), k = dkey(d), t = s.weekTemplate[d.getDay()]
-    plan[k] = t === 'rest' ? { type: 'rest' } : { type: 'workout', label: t }
-  }
-  if (plan[dkey(today)].type === 'rest') plan[dkey(today)] = { type: 'workout', label: 'Haut du corps' }
-  return { ...s, steps, done, plan, workouts, water, weights: weights.reverse(), demo: true, gym: s.gym || { name: 'Basic-Fit Centre', lat: 48.8566, lng: 2.3522, radius: 120 } }
-}
-
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) { const d = defaults(), p = JSON.parse(raw); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push } } }
   } catch { /* stockage indisponible */ }
-  const seeded = seedDemo(defaults())
-  try { localStorage.setItem(KEY, JSON.stringify(seeded)) } catch { /* ignore */ }
-  return seeded
+  // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
+  const fresh = defaults()
+  try {
+    for (const k of OLD_KEYS) {
+      const old = localStorage.getItem(k)
+      if (old) { const o = JSON.parse(old); if (o.push?.enabled) fresh.push = o.push; localStorage.removeItem(k) }
+    }
+    localStorage.setItem(KEY, JSON.stringify(fresh))
+  } catch { /* ignore */ }
+  return fresh
 }
 
 let state = load()
@@ -102,9 +83,8 @@ export function setState(fn) {
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ }
   subs.forEach((f) => f(state))
 }
-export function resetAll(demo) {
-  const d = defaults()
-  setState(demo ? { ...seedDemo(d), onboarded: true, profile: { ...d.profile, name: state.profile.name }, push: state.push } : { ...d, push: state.push })
+export function resetAll() {
+  setState({ ...defaults(), push: state.push })
 }
 
 export function useStore() {
