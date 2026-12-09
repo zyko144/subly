@@ -75,7 +75,7 @@ export default function Train({ go }) {
 
       {tab === 'session' && (
         <>
-          <div className="card neon" style={{ '--d': '0.5s' }}>
+          <div className="card" style={{ '--d': '0.5s' }}>
             <div className="label">Aujourd'hui</div>
             <h2 style={{ fontSize: 24, marginTop: 6 }}>{todayLabel || (todayPlan?.type === 'rest' ? 'Jour de repos 🌙' : 'Séance libre')}</h2>
             {todayLabel && <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>{(TEMPLATES[todayLabel] || []).length} exos · ~{s.profile.duration} min · charges reprises de ta dernière fois</div>}
@@ -110,12 +110,12 @@ export default function Train({ go }) {
               const isToday = new Date().getDay() === d
               return (
                 <div className="list-item" key={d}>
-                  <div className="ico" style={t === 'rest' ? { background: 'rgba(108,123,255,.14)', color: '#aab3ff' } : null}><Icon n={t === 'rest' ? 'moon' : 'dumb'} s={18} /></div>
+                  <div className="ico" style={null}><Icon n={t === 'rest' ? 'moon' : 'dumb'} s={18} /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>{DOW_FULL[d]} {isToday && <span className="o" style={{ fontSize: 12 }}>· aujourd'hui</span>}</div>
                     <div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t === 'rest' ? 'Récupération' : (TEMPLATES[t] || []).join(' · ')}</div>
                   </div>
-                  <b style={{ color: t === 'rest' ? '#aab3ff' : 'var(--o3)', fontSize: 14 }}>{t === 'rest' ? 'Repos' : t}</b>
+                  <b style={{ color: t === 'rest' ? 'var(--mut)' : '#fff', fontSize: 14 }}>{t === 'rest' ? 'Repos' : t}</b>
                 </div>
               )
             })}
@@ -213,7 +213,7 @@ function Active({ w, setW, onFinish, onCancel }) {
       <div className="progress" style={{ marginBottom: 16 }}><i style={{ width: `${allSets ? (doneSets / allSets) * 100 : 0}%` }} /></div>
 
       {rest > 0 && (
-        <div className="card neon arrive" style={{ textAlign: 'center' }}>
+        <div className="card arrive" style={{ textAlign: 'center' }}>
           <div className="label">Repos</div>
           <div className="timer num">{mm(rest)}</div>
           <div className="row" style={{ justifyContent: 'center' }}>
@@ -235,7 +235,7 @@ function Active({ w, setW, onFinish, onCancel }) {
               <span style={{ width: 28 }} className="mut">{si + 1}</span>
               <input type="number" inputMode="decimal" value={x.kg} onChange={(ev) => upd(ei, si, { kg: Number(ev.target.value) })} style={{ flex: 1, padding: 10 }} />
               <input type="number" inputMode="numeric" value={x.reps} onChange={(ev) => upd(ei, si, { reps: Number(ev.target.value) })} style={{ flex: 1, padding: 10 }} />
-              <button onClick={() => tick(ei, si)} style={{ width: 42, height: 42, borderRadius: 12, display: 'grid', placeItems: 'center', background: x.ok ? 'linear-gradient(135deg,var(--o1),var(--o2))' : 'rgba(255,255,255,.08)', color: x.ok ? '#1a0900' : 'var(--mut)', boxShadow: x.ok ? 'var(--glow)' : 'none' }}>
+              <button onClick={() => tick(ei, si)} style={{ width: 42, height: 42, borderRadius: 12, display: 'grid', placeItems: 'center', background: x.ok ? '#fff' : 'rgba(255,255,255,.08)', color: x.ok ? '#0a0a0a' : 'var(--mut)' }}>
                 <Icon n="check" s={18} w={2.5} />
               </button>
             </div>

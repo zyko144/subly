@@ -67,7 +67,7 @@ export function StreakWidget({ s }) {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
       <span className="wt">Série</span>
       <div>
-        <div className="num" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1, color: 'var(--o2)', textShadow: '0 0 20px rgba(255,94,0,.6)' }}>{st}</div>
+        <div className="num" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1, color: '#fff' }}>{st}</div>
         <div className="mut" style={{ fontSize: 11 }}>jours d'affilée 🔥</div>
       </div>
       <div className="row" style={{ gap: 4 }}>

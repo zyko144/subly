@@ -54,7 +54,7 @@ export default function Profile({ onArrive, initial = 'info' }) {
             <div className="chips" style={{ marginBottom: 8 }}>{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={`chip ${p.freq === n ? 'on' : ''}`} onClick={() => up({ freq: n, days: [[3], [2, 5], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]][n - 1] })}>{n}×</button>)}</div>
             <div className="chips">{[30, 45, 60, 75, 90].map((n) => <button key={n} className={`chip ${p.duration === n ? 'on' : ''}`} onClick={() => up({ duration: n })}>{n} min</button>)}</div>
           </div>
-          <div className="card neon" style={{ '--d': '3s' }}>
+          <div className="card" style={{ '--d': '3s' }}>
             <div className="label">Tes besoins par jour</div>
             <div className="num o" style={{ fontSize: 32, fontWeight: 700, marginTop: 4 }}>{fmt(plan.kcal)} kcal</div>
             <div className="macro">

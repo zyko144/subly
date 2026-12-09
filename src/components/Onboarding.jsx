@@ -16,7 +16,7 @@ function Art({ k }) {
   if (k === 'pin') return (
     <div style={{ position: 'relative', width: 190, height: 190, display: 'grid', placeItems: 'center' }}>
       {[0, 1, 2].map((i) => <span key={i} className="ripple" style={{ animationDelay: `${i * 0.8}s` }} />)}
-      <div className="glass" style={{ width: 92, height: 92, borderRadius: '50%', display: 'grid', placeItems: 'center', color: 'var(--o2)', boxShadow: 'var(--glow)' }}><Icon n="pin" s={44} /></div>
+      <div className="glass" style={{ width: 92, height: 92, borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#fff' }}><Icon n="pin" s={44} /></div>
     </div>
   )
   return (
@@ -114,7 +114,7 @@ export default function Onboarding() {
         {DAYS.map(([d]) => (
           <div key={d} className="row between" style={{ padding: '6px 0', fontSize: 14 }}>
             <span className="mut">{DOW_FULL[d]}</span>
-            <b style={{ color: prog[d] === 'rest' ? '#aab3ff' : 'var(--o3)' }}>{prog[d] === 'rest' ? 'Repos' : prog[d]}</b>
+            <b style={{ color: prog[d] === 'rest' ? 'var(--mut)' : '#fff' }}>{prog[d] === 'rest' ? 'Repos' : prog[d]}</b>
           </div>
         ))}
       </div>

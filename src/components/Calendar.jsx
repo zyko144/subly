@@ -29,12 +29,12 @@ export default function Calendar() {
       </div>
 
       <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr 1fr', marginBottom: 14 }}>
-        <Stat n={monthDone} l="Séances" c="var(--o2)" />
-        <Stat n={monthPlanned} l="Prévues" c="var(--o3)" />
-        <Stat n={monthRest} l="Repos" c="#aab3ff" />
+        <Stat n={monthDone} l="Séances" c="#fff" />
+        <Stat n={monthPlanned} l="Prévues" c="#fff" />
+        <Stat n={monthRest} l="Repos" c="var(--mut)" />
       </div>
 
-      <div className="card neon" style={{ '--d': '3s', padding: 14 }}>
+      <div className="card" style={{ '--d': '3s', padding: 14 }}>
         <div className="row between" style={{ marginBottom: 14 }}>
           <button className="btn ghost sm" onClick={() => setCur(new Date(y, m - 1, 1))}><Icon n="chevL" s={18} /></button>
           <h2 style={{ fontSize: 20, textTransform: 'capitalize' }}>{MONTHS[m]} {y}</h2>
@@ -54,15 +54,15 @@ export default function Calendar() {
             return (
               <button key={k} className={cls.join(' ')} onClick={() => setSel(k)}>
                 <span>{d.getDate()}</span>
-                <small>{done ? '✓' : plan?.type === 'rest' ? '☾' : plan?.label ? plan.label.slice(0, 5) : ''}</small>
+                <small>{done ? '✓' : plan?.type === 'rest' ? '☾' : plan?.label ? plan.label.split(' ')[0].slice(0, 5) : ''}</small>
               </button>
             )
           })}
         </div>
         <div className="row mut" style={{ gap: 14, fontSize: 11.5, marginTop: 14, flexWrap: 'wrap' }}>
           <span><span className="dot" style={{ background: 'var(--o1)' }} />Fait</span>
-          <span><span className="dot" style={{ border: '1px dashed var(--o2)' }} />Prévu</span>
-          <span><span className="dot" style={{ background: '#6c7bff' }} />Repos</span>
+          <span><span className="dot" style={{ border: '1px dashed #888' }} />Prévu</span>
+          <span><span className="dot" style={{ background: '#555' }} />Repos</span>
           <span><span className="dot" style={{ background: '#ff3b3b' }} />Raté</span>
         </div>
       </div>

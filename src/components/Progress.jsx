@@ -45,7 +45,7 @@ function Weight() {
 
   return (
     <>
-      <div className="card neon" style={{ '--d': '1s' }}>
+      <div className="card" style={{ '--d': '1s' }}>
         <div className="row between">
           <div>
             <div className="label">Poids actuel</div>
@@ -60,9 +60,9 @@ function Weight() {
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140, marginTop: 10 }}>
           <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ff6a00" stopOpacity=".35" /><stop offset="1" stopColor="#ff6a00" stopOpacity="0" /></linearGradient></defs>
-          <line x1={pad} x2={W - pad} y1={y(target)} y2={y(target)} stroke="#ffb547" strokeDasharray="4 5" strokeOpacity=".6" />
+          <line x1={pad} x2={W - pad} y1={y(target)} y2={y(target)} stroke="#fff" strokeDasharray="4 5" strokeOpacity=".6" />
           {list.length > 1 && <path d={`${path} L${x(list.length - 1)},${H} L${x(0)},${H} Z`} fill="url(#wg)" />}
-          <path d={path} fill="none" stroke="#ff8a1f" strokeWidth="2.5" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 6px rgba(255,106,0,.7))' }} />
+          <path d={path} fill="none" stroke="#ff8a1f" strokeWidth="2.5" strokeLinejoin="round" />
           {list.length > 0 && <circle cx={x(list.length - 1)} cy={y(cur)} r="4.5" fill="#fff" stroke="#ff6a00" strokeWidth="2" />}
         </svg>
         <div className="mini-bar" style={{ height: 6 }}><i style={{ width: `${pct * 100}%` }} /></div>
@@ -131,7 +131,7 @@ function Records() {
       {list.length === 0 && <div className="mut" style={{ padding: '10px 0' }}>Fais une séance avec des charges pour voir tes records.</div>}
       {list.map(([n, r], i) => (
         <div className="list-item" key={n}>
-          <div className="ico" style={i < 3 ? { background: 'linear-gradient(135deg,var(--o1),var(--o3))', color: '#1a0900' } : null}>{i < 3 ? <b>{i + 1}</b> : <Icon n="trophy" s={17} />}</div>
+          <div className="ico" style={i < 3 ? { background: 'rgba(255,255,255,.9)', color: '#0a0a0a' } : null}>{i < 3 ? <b>{i + 1}</b> : <Icon n="trophy" s={17} />}</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>{n}</div>
             <div className="mut" style={{ fontSize: 12 }}>{r.kg} kg × {r.reps} · {parseKey(r.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
@@ -150,7 +150,7 @@ function Badges() {
   const got = list.filter((b) => b.got).length
   return (
     <>
-      <div className="card neon" style={{ '--d': '2s', textAlign: 'center' }}>
+      <div className="card" style={{ '--d': '2s', textAlign: 'center' }}>
         <div className="num" style={{ fontSize: 40, fontWeight: 700 }}><span className="o">{got}</span><span className="mut" style={{ fontSize: 22 }}> / {list.length}</span></div>
         <div className="mut" style={{ fontSize: 13 }}>succès débloqués</div>
       </div>

@@ -106,7 +106,7 @@ export default function Gym({ onArrive, embedded }) {
     <div className={embedded ? '' : 'screen'}>
       {!embedded && <div className="top"><h1>Ma salle</h1><div className="logo"><Icon n="pin" s={20} /></div></div>}
 
-      <div className={`card neon ${dist !== null && s.gym && dist <= s.gym.radius ? 'arrive' : ''}`} style={{ '--d': '2s' }}>
+      <div className={`card ${dist !== null && s.gym && dist <= s.gym.radius ? 'arrive' : ''}`} style={{ '--d': '2s' }}>
         {s.gym ? (
           <>
             <div className="row between">
