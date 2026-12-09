@@ -606,3 +606,4 @@ html { overscroll-behavior: none; background: #060607; }
 #root { position: static !important; inset: auto !important; height: auto !important; min-height: 100vh; overflow: visible !important; }
 .nav { bottom: calc(-1 * var(--gap, 0px)) !important; padding-bottom: 4px !important; }
 .nav { padding-bottom: 14px !important; }
+.nav { padding-bottom: 24px !important; }
