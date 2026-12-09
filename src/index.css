@@ -696,3 +696,34 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 /* ---- Bouton « J'ai la flemme » ---- */
 .flemme { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; padding: 13px; border-radius: 16px; font-weight: 700; font-size: 15px; color: var(--o3); background: rgba(255,94,0,.08); border: 1px dashed rgba(255,138,31,.45); }
 .flemme:active { transform: scale(.97); }
+
+/* ---- Grind+ ---- */
+.pw-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; margin-bottom: 16px; }
+.pw-title, .plus-t { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -.03em; }
+.pw-title span, .plus-t span { color: var(--o2); }
+.plus-t { font-size: 24px; }
+.pw-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+.pw-f { display: flex; gap: 12px; align-items: flex-start; } .pw-f b { font-size: 15px; }
+.pw-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.pw-plan { position: relative; text-align: left; padding: 14px; border-radius: 18px; border: 1.5px solid var(--line); background: rgba(255,255,255,.04); }
+.pw-plan.on { border-color: var(--o1); background: rgba(255,94,0,.10); box-shadow: 0 0 0 3px rgba(255,94,0,.15); }
+.pw-price { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 24px; margin: 2px 0; } .pw-price small { font-size: 13px; color: var(--mut); font-weight: 500; }
+.pw-badge { position: absolute; top: -9px; right: 10px; padding: 3px 8px; border-radius: 99px; background: var(--o1); color: #160800; font-size: 11px; font-weight: 800; }
+.pw-or { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 12px; margin-bottom: 12px; } .pw-or::before, .pw-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.invite { border-color: rgba(255,120,30,.3); }
+.inv-ico { font-size: 28px; line-height: 1; }
+.inv-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
+.inv-step { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--mut); }
+.inv-step span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #24211e; font-size: 12px; color: var(--txt); }
+.inv-step.on { color: var(--txt); border-color: rgba(255,120,30,.5); } .inv-step.on span { background: var(--o1); color: #160800; }
+.inv-code { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 14px; border: 1px dashed rgba(255,138,31,.45); margin-bottom: 12px; } .inv-code b { font-size: 20px; letter-spacing: 3px; color: var(--o3); }
+.plus-card { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 12px !important; border-color: rgba(255,120,30,.35); background: linear-gradient(135deg, rgba(255,94,0,.14), rgba(255,255,255,.03)); }
+.plus-card.on { border-color: var(--o1); }
+.joker { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 11px; border-radius: 14px; font-weight: 700; font-size: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.joker span { margin-left: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(255,94,0,.15); color: var(--o3); font-size: 11px; }
+.cn-plus { color: var(--o2); font-weight: 700; font-size: 11px; }
+.themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 18px; border: 1.5px solid var(--line); background: rgba(255,255,255,.04); font-weight: 600; position: relative; }
+.theme.on { border-color: var(--o1); }
+.theme .sw { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+.theme .lock { margin-left: auto; font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(255,94,0,.15); color: var(--o3); }

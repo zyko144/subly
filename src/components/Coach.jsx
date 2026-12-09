@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { coachLeft, spendCoach, openPaywall, isPremium, FREE_COACH } from '../store'
 import { useStore, setState, getState, dkey, addDays, streak, countDone, calcPlan, sessionsOf, GOALS, LEVELS } from '../store'
 import { startTimer } from '../timer'
 import { Icon, Sheet, toast } from './ui'
@@ -159,6 +160,8 @@ export default function Coach({ onClose, tab, go }) {
   const ask = async (q) => {
     const question = (q ?? text).trim()
     if (!question || busy) return
+    if (coachLeft(getState()) <= 0) { openPaywall('coach'); return }
+    spendCoach()
     setText('')
     setBusy(true)
     let id = getState().chatId
@@ -231,7 +234,7 @@ export default function Coach({ onClose, tab, go }) {
         <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setKb(true)} onBlur={() => setTimeout(() => setKb(false), 120)} placeholder="Écris à ton coach…" enterKeyHint="send" />
         <button type="submit" className="send" disabled={!text.trim() || busy} aria-label="Envoyer"><Icon n="send" s={18} w={2.4} /></button>
       </form>
-      <p className="mut coach-note">Conseils généraux, pas un avis médical.</p>
+      <p className="mut coach-note">{isPremium(s) ? 'Conseils généraux, pas un avis médical.' : <>{coachLeft(s)} / {FREE_COACH} messages gratuits aujourd'hui · <button className="cn-plus" onClick={() => openPaywall('coach')}>Grind+</button></>}</p>
 
       <Sheet open={hist} onClose={() => setHist(false)}>
         <div className="row between" style={{ marginBottom: 14 }}>

@@ -59,12 +59,16 @@ const defaults = () => ({
   pause: { on: false, until: null },
   chats: [], chatId: null,
   timer: { endAt: null, total: 90, left: null, last: 90 },
+  member: { id: null, code: null, invites: 0, premiumUntil: null, referred: false },
+  coachUse: { day: '', n: 0 },
+  theme: 'orange',
+  paywall: null, coachAsk: null,
 })
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v.type !== 'rest' || v.user)); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer } } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v.type !== 'rest' || v.user)); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer }, member: { ...d.member, ...p.member }, paywall: null } }
   } catch { /* stockage indisponible */ }
   // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
   const fresh = defaults()
@@ -206,4 +210,23 @@ export function skipMissed(missed) {
 // Jour de repos déclaré par l'utilisateur (bleu + lune)
 export function markRest(k) {
   setState((st) => { const d = { ...st.done }; delete d[k]; return { ...st, done: d, plan: { ...st.plan, [k]: { type: 'rest', user: true } } } })
+}
+
+/* ---------- Grind+ (premium) ---------- */
+export const FREE_COACH = 3 // messages offerts par jour au coach
+export const PRICES = { month: '3,99 €', year: '29,99 €', yearPerMonth: '2,50 €' }
+export function isPremium(s) { return !!(s.member?.premiumUntil && new Date(s.member.premiumUntil) > new Date()) }
+export function coachLeft(s) { if (isPremium(s)) return Infinity; const u = s.coachUse || {}; return Math.max(0, FREE_COACH - (u.day === dkey() ? u.n : 0)) }
+export function spendCoach() { setState((st) => { const u = st.coachUse || {}; const n = u.day === dkey() ? u.n + 1 : 1; return { ...st, coachUse: { day: dkey(), n } } }) }
+export function openPaywall(why = 'general') { setState((st) => ({ ...st, paywall: why })) }
+// Joker de série : 2 par mois, réservé à Grind+. Le jour raté devient un repos (la série tient)
+export function jokersLeft(s) { const m = dkey().slice(0, 7); return Math.max(0, 2 - Object.entries(s.plan).filter(([k, v]) => v.joker && k.slice(0, 7) === m).length) }
+export function spendJoker(k) { setState((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest', user: true, joker: true } } })) }
+export const THEMES = {
+  orange: { name: 'Orange', o1: '#ff5e00', o2: '#ff8a1f', o3: '#ffb547' },
+  rouge: { name: 'Rouge', o1: '#e8202a', o2: '#ff4d4d', o3: '#ff8a80' },
+  violet: { name: 'Violet', o1: '#7c3aed', o2: '#9b6bff', o3: '#c4a8ff' },
+  bleu: { name: 'Bleu', o1: '#1d6bff', o2: '#4d8dff', o3: '#8fb6ff' },
+  vert: { name: 'Vert', o1: '#12b76a', o2: '#32d583', o3: '#7ee2b0' },
+  or: { name: 'Or', o1: '#c99400', o2: '#e5b52e', o3: '#f5d77a' },
 }

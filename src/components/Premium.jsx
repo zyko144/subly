@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { useStore, setState, isPremium, PRICES, FREE_COACH, streak, parseKey } from '../store'
+import { shareInvite } from '../premium'
+import { Sheet, Icon, toast } from './ui'
+import Mascot from './Mascot'
+
+const FEATURES = [
+  ['spark', 'Coach Grind illimité', `Pose-lui toutes tes questions. Sans Grind+ : ${FREE_COACH} messages par jour.`],
+  ['fire', '« J\'ai la flemme » illimité', 'Une mini-séance de 20 min dès que t\'as pas envie.'],
+  ['moon', 'Jokers de série', '2 par mois : tu rates un jour, ta série tient.'],
+  ['chart', 'Mes stats', 'Meilleure série, séances par mois, ton jour le plus fort.'],
+  ['grid', 'Couleurs de l\'appli', 'Rouge, violet, bleu, vert ou or.'],
+]
+const WHY = {
+  coach: 'Tu as utilisé tes messages gratuits du jour.',
+  joker: 'Les jokers de série sont réservés à Grind+.',
+  stats: 'Tes stats détaillées sont réservées à Grind+.',
+  theme: 'Les couleurs de l\'appli sont réservées à Grind+.',
+}
+
+// Bloc parrainage : 1 pote = 1 semaine offerte, 2 potes = 1 mois en plus
+export function InviteCard() {
+  const [s] = useStore()
+  const m = s.member || {}
+  const n = Math.min(2, m.invites || 0)
+  const share = async () => {
+    if (!m.code) return toast('Connexion en cours, réessaie dans un instant')
+    const r = await shareInvite(m.code)
+    if (r === 'copied') toast('Lien copié, envoie-le à un pote')
+  }
+  return (
+    <div className="card invite">
+      <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+        <span className="inv-ico">🎁</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 17 }}>Invite tes potes, gagne Grind+</div>
+          <div className="mut" style={{ fontSize: 13, marginTop: 2, lineHeight: 1.45 }}>1er pote : <b style={{ color: 'var(--txt)' }}>1 semaine offerte</b>. 2e pote : <b style={{ color: 'var(--txt)' }}>1 mois offert</b>.</div>
+        </div>
+      </div>
+      <div className="inv-steps">
+        {[['1 semaine', 1], ['1 mois', 2]].map(([l, i]) => (
+          <div key={i} className={`inv-step ${n >= i ? 'on' : ''}`}><span>{n >= i ? '✓' : i}</span>{l}</div>
+        ))}
+      </div>
+      <div className="inv-code"><span className="mut" style={{ fontSize: 12 }}>Ton code</span><b className="mono">{m.code || '······'}</b></div>
+      <button className="btn block" onClick={share}><Icon n="send" s={18} /> Inviter un pote</button>
+    </div>
+  )
+}
+
+export default function Paywall() {
+  const [s] = useStore()
+  const [plan, setPlan] = useState('year')
+  const open = !!s.paywall
+  const close = () => setState((x) => ({ ...x, paywall: null }))
+  const prem = isPremium(s)
+  const until = prem ? new Date(s.member.premiumUntil).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null
+  const buy = () => toast('Le paiement arrive à la sortie de l\'appli. En attendant, invite des potes pour l\'avoir gratuit 🎁')
+  return (
+    <Sheet open={open} onClose={close}>
+      <div className="pw">
+        <div className="pw-head">
+          <Mascot size={92} mood="cheer" />
+          <div className="pw-title">Grind<span>+</span></div>
+          <div className="mut" style={{ fontSize: 14 }}>{prem ? `Actif jusqu'au ${until} 🔥` : (WHY[s.paywall] || 'Pour ceux qui y vont même quand ils ont pas envie.')}</div>
+        </div>
+        <div className="pw-list">
+          {FEATURES.map(([ic, t, d]) => (
+            <div key={t} className="pw-f"><span className="sico"><Icon n={ic} s={18} /></span><div><b>{t}</b><div className="mut" style={{ fontSize: 13 }}>{d}</div></div></div>
+          ))}
+        </div>
+        {!prem && (
+          <>
+            <div className="pw-plans">
+              <button className={`pw-plan ${plan === 'year' ? 'on' : ''}`} onClick={() => setPlan('year')}>
+                <span className="pw-badge">-37 %</span>
+                <div className="mut" style={{ fontSize: 13 }}>Annuel</div>
+                <div className="pw-price">{PRICES.year}<small>/an</small></div>
+                <div className="mut" style={{ fontSize: 12 }}>soit {PRICES.yearPerMonth}/mois</div>
+              </button>
+              <button className={`pw-plan ${plan === 'month' ? 'on' : ''}`} onClick={() => setPlan('month')}>
+                <div className="mut" style={{ fontSize: 13 }}>Mensuel</div>
+                <div className="pw-price">{PRICES.month}<small>/mois</small></div>
+                <div className="mut" style={{ fontSize: 12 }}>sans engagement</div>
+              </button>
+            </div>
+            <button className="btn white block" onClick={buy}>Passer à Grind+</button>
+            <div className="mut" style={{ fontSize: 12, textAlign: 'center', margin: '10px 0 18px' }}>Annulable à tout moment</div>
+            <div className="pw-or"><span>ou gratuitement</span></div>
+          </>
+        )}
+        <InviteCard />
+      </div>
+    </Sheet>
+  )
+}
+
+// Statistiques détaillées (Grind+)
+export function Stats() {
+  const [s] = useStore()
+  const keys = Object.keys(s.done).sort()
+  const total = keys.length
+  // meilleure série (jours consécutifs avec séance ou repos déclaré)
+  let best = 0, cur = 0, prev = null
+  const all = [...new Set([...keys, ...Object.entries(s.plan).filter(([, v]) => v.type === 'rest' && v.user).map(([k]) => k)])].sort()
+  for (const k of all) { const d = parseKey(k); if (prev && (d - prev) / 864e5 === 1) cur++; else cur = 1; if (s.done[k]) best = Math.max(best, cur); prev = d }
+  best = Math.max(best, streak(s))
+  const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], byDay = Array(7).fill(0)
+  keys.forEach((k) => byDay[parseKey(k).getDay()]++)
+  const fav = total ? days[byDay.indexOf(Math.max(...byDay))] : '—'
+  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setMonth(d.getMonth() - 5 + i); const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return [d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), keys.filter((k) => k.startsWith(m)).length] })
+  const mx = Math.max(1, ...months.map((m) => m[1]))
+  const labels = {}; keys.forEach((k) => { const l = s.done[k].label; labels[l] = (labels[l] || 0) + 1 })
+  const top = Object.entries(labels).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  return (
+    <>
+      <div className="card summary">
+        <div><b className="num">{total}</b><span>séances</span></div>
+        <div><b className="num">{best}</b><span>meilleure série</span></div>
+        <div><b className="num">{streak(s)}</b><span>série actuelle</span></div>
+      </div>
+      <div className="sec">6 derniers mois</div>
+      <div className="card">
+        <div className="bars">{months.map(([l, n], i) => <div key={i}><i className={n ? 'hit' : ''} style={{ height: `${(n / mx) * 100}%` }} /><span>{l}</span></div>)}</div>
+      </div>
+      <div className="sec">Ton profil d'athlète</div>
+      <div className="card list">
+        <div className="srow"><span className="sico"><Icon n="cal" s={18} /></span><span className="sl">Ton jour le plus fort</span><span className="sv" style={{ textTransform: 'capitalize' }}>{fav}</span></div>
+        {top.map(([l, n]) => <div key={l} className="srow"><span className="sico"><Icon n="dumb" s={18} /></span><span className="sl">{l}</span><span className="sv">{n} fois</span></div>)}
+      </div>
+    </>
+  )
+}

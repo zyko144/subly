@@ -3,7 +3,7 @@ import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPa
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
-import { setState } from '../store'
+import { setState, isPremium, jokersLeft, spendJoker, openPaywall } from '../store'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
@@ -101,6 +101,9 @@ export default function Home({ go, openTimer }) {
             <button className="btn sm" onClick={() => { moveMissed(s, missed, target); toast(`Décalée à ${dayName(target.k)}`) }}>La faire {dayName(target.k)}</button>
             <button className="btn ghost sm" onClick={() => skipMissed(missed)}>Laisser tomber</button>
           </div>
+          <button className="joker" onClick={() => { if (!isPremium(s)) return openPaywall('joker'); if (!jokersLeft(s)) return toast('Plus de joker ce mois-ci'); spendJoker(missed.k); toast('Joker utilisé, ta série tient 🃏') }}>
+            🃏 Utiliser un joker <span>{isPremium(s) ? `${jokersLeft(s)} restant${jokersLeft(s) > 1 ? 's' : ''}` : 'Grind+'}</span>
+          </button>
         </div>
       )}
 
