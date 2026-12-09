@@ -7,7 +7,8 @@ import Progress from './components/Progress'
 import Profile from './components/Profile'
 import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
-import { useStore, setState } from './store'
+import { useStore, setState, dkey } from './store'
+import { autoCheckGym } from './sensors'
 
 const TABS = [
   ['home', 'Accueil', 'home'],
@@ -24,6 +25,18 @@ export default function App() {
   const [arrive, setArrive] = useState(q.has('arrive'))
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
   useEffect(() => { window.scrollTo(0, 0) }, [nav])
+  // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
+  useEffect(() => {
+    if (!s.onboarded || !s.gym) return
+    const run = () => {
+      const k = dkey()
+      if (document.visibilityState !== 'visible' || s.done[k] || s.dismissed[k]) return
+      autoCheckGym(s.gym).then((inside) => inside && setArrive(true))
+    }
+    run()
+    document.addEventListener('visibilitychange', run)
+    return () => document.removeEventListener('visibilitychange', run)
+  }, [s.onboarded, s.gym, s.done, s.dismissed])
 
   const go = (tab, sub) => setNav({ tab, sub })
   const onArrive = () => setArrive(true)

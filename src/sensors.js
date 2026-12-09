@@ -72,15 +72,19 @@ export function getPosition() {
   })
 }
 
-export function watchGym(gym, onEnter, onPos) {
-  if (!navigator.geolocation || !gym) return () => {}
-  const id = navigator.geolocation.watchPosition((p) => {
-    const pos = { lat: p.coords.latitude, lng: p.coords.longitude }
-    const d = distance(pos, gym)
-    onPos?.(d)
-    if (d <= gym.radius) onEnter(d)
-  }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 })
-  return () => navigator.geolocation.clearWatch(id)
+// Vérification silencieuse : seulement si la localisation est déjà autorisée (pas de popup à chaque ouverture)
+let lastCheck = 0
+export async function autoCheckGym(gym) {
+  if (!gym || !navigator.geolocation || Date.now() - lastCheck < 5 * 60000) return false
+  try {
+    if (navigator.permissions) {
+      const st = await navigator.permissions.query({ name: 'geolocation' })
+      if (st.state !== 'granted') return false
+    }
+    lastCheck = Date.now()
+    const p = await getPosition()
+    return distance(p, gym) <= (gym.radius || 150)
+  } catch { return false }
 }
 
 export function notify(title, body) {
