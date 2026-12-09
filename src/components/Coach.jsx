@@ -131,7 +131,7 @@ export default function Coach({ onClose, tab, go }) {
       if (!vv) return
       root.style.setProperty('--vvh', `${vv.height}px`)
       root.style.setProperty('--vvt', `${vv.offsetTop}px`)
-      root.style.setProperty('--kbpad', vv.offsetTop > 20 ? '0px' : 'calc(env(safe-area-inset-top) + 26px)')
+      root.style.setProperty('--kbpad', vv.offsetTop > 20 ? '0px' : 'calc(env(safe-area-inset-top) + 30px)')
       if (kb) toEnd()
     }
     fit()
