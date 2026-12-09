@@ -30,3 +30,16 @@ export async function shareInvite(code) {
     await navigator.clipboard.writeText(`${text} ${url}`); return 'copied'
   } catch { return 'cancel' }
 }
+// Code de parrainage saisi à la main (inscription ou profil)
+export async function redeemCode(code) {
+  const ref = String(code || '').trim().toUpperCase()
+  if (!/^[A-Z0-9]{6}$/.test(ref)) return { ok: false, error: 'Le code fait 6 caractères' }
+  let s = getState()
+  if (!s.member?.id) { setState((st) => ({ ...st, member: { ...st.member, id: uid() } })); s = getState() }
+  try {
+    // pas encore inscrit : on s'inscrit directement avec ce code
+    if (!s.member.code) { const j = await call({ action: 'register', id: s.member.id, ref }); apply(j); return j.referred ? { ok: true } : { ok: false, error: "Ce code n'existe pas" } }
+    apply(await call({ action: 'redeem', id: s.member.id, ref }))
+    return { ok: true }
+  } catch (e) { return { ok: false, error: e.message === 'erreur' ? 'Pas de connexion, réessaie' : e.message } }
+}

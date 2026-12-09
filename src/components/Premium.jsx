@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore, setState, isPremium, PRICES, FREE_COACH, streak, parseKey, dkey } from '../store'
-import { shareInvite } from '../premium'
+import { shareInvite, redeemCode } from '../premium'
 import { Sheet, Icon, toast } from './ui'
 import Mascot from './Mascot'
 
@@ -44,6 +44,19 @@ export function InviteCard() {
       </div>
       <div className="inv-code"><span className="mut" style={{ fontSize: 12 }}>Ton code</span><b className="mono">{m.code || '······'}</b></div>
       <button className="btn block" onClick={share}><Icon n="send" s={18} /> Inviter un pote</button>
+      {!m.referred && <HaveCode />}
+    </div>
+  )
+}
+
+function HaveCode() {
+  const [open, setOpen] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false)
+  if (!open) return <button className="link" onClick={() => setOpen(true)}>Un pote t'a invité ? Entre son code</button>
+  const go = async () => { setBusy(true); const r = await redeemCode(v); setBusy(false); toast(r.ok ? 'Code validé, merci pour ton pote 🙌' : r.error); if (r.ok) setOpen(false) }
+  return (
+    <div className="row" style={{ marginTop: 12, gap: 8 }}>
+      <input className="mono" maxLength={6} placeholder="CODE" value={v} onChange={(e) => setV(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} style={{ letterSpacing: 4, textAlign: 'center' }} />
+      <button className="btn ghost sm" style={{ height: 46 }} disabled={v.length !== 6 || busy} onClick={go}>{busy ? '…' : 'Valider'}</button>
     </div>
   )
 }

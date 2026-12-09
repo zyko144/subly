@@ -1,3 +1,4 @@
+import { redeemCode } from '../premium'
 import { useState } from 'react'
 import { useStore, calcPlan, programFor, applyProfile, GOALS, LEVELS, SESSION_CHOICES } from '../store'
 import { StepRing, Icon, fmt } from './ui'
@@ -31,7 +32,11 @@ export default function Onboarding() {
   const [step, setStep] = useState(0)
   const [p, setP] = useState({ ...s.profile, name: s.profile.name || '' })
   const up = (patch) => setP((x) => ({ ...x, ...patch }))
-  const Q = 12 // nombre d'écrans de questions + récap
+  const Q = 13 // nombre d'écrans de questions + récap
+  const [ref, setRef] = useState((new URLSearchParams(location.search).get('ref') || '').toUpperCase())
+  const [refMsg, setRefMsg] = useState(null)
+  const [refBusy, setRefBusy] = useState(false)
+  const tryRef = async () => { setRefBusy(true); const r = await redeemCode(ref); setRefBusy(false); setRefMsg(r.ok ? { ok: true, t: 'Code validé ! Ton pote te remercie 🙌' } : { ok: false, t: r.error }) }
   const [custom, setCustom] = useState('')
   const qIndex = step - SLIDES.length
   const next = () => setStep((x) => x + 1)
@@ -122,6 +127,11 @@ export default function Onboarding() {
       <div className="label" style={{ textAlign: 'center', margin: '22px 0 8px' }}>Ou une heure précise</div>
       <input type="time" value={p.gymTime} onChange={(e) => e.target.value && up({ gymTime: e.target.value })} style={{ textAlign: 'center', fontSize: 22 }} />
     </Ask>,
+    <Ask key="ref" t="Tu as un code de parrainage ?" d="Si un pote t'a invité, tape son code : il gagne du Grind+ offert. Sinon, passe.">
+      <input className="big-input mono" maxLength={6} placeholder="ABC123" value={ref} onChange={(e) => { setRef(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setRefMsg(null) }} style={{ letterSpacing: 6, textTransform: 'uppercase' }} />
+      <button className="btn ghost block" style={{ marginTop: 12, opacity: ref.length === 6 && !refBusy && !refMsg?.ok ? 1 : 0.4 }} disabled={ref.length !== 6 || refBusy || refMsg?.ok} onClick={tryRef}>{refBusy ? 'Vérification…' : refMsg?.ok ? 'Code validé ✓' : 'Valider le code'}</button>
+      {refMsg && <p style={{ textAlign: 'center', fontSize: 14, marginTop: 12, color: refMsg.ok ? 'var(--o3)' : '#ff8a8a' }}>{refMsg.t}</p>}
+    </Ask>,
     <div key="r" className="onb-q">
       <h1 style={{ fontSize: 28 }}>Ton plan est prêt, {p.name} 🔥</h1>
       <p className="mut" style={{ marginTop: 6 }}>{GOALS[p.goal].label} · {LEVELS[p.level]} · {p.freq} séances de {p.duration} min</p>
@@ -153,7 +163,7 @@ export default function Onboarding() {
       <div className="onb-body" key={step}>{screens[qIndex]}</div>
       <button className="btn block" disabled={!canNext} style={{ opacity: canNext ? 1 : 0.4 }}
         onClick={() => (qIndex === Q - 1 ? applyProfile({ ...p, name: p.name.trim() }) : next())}>
-        {qIndex === Q - 1 ? "C'est parti" : 'Continuer'}
+        {qIndex === Q - 1 ? "C'est parti" : qIndex === Q - 2 && !refMsg?.ok ? 'Passer' : 'Continuer'}
       </button>
     </div>
   )
