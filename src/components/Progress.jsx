@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { useStore, dkey, addDays, countDone, badges, streak } from '../store'
-import { Icon, Seg, Header, BadgeIcon, toast } from './ui'
+import { Icon, Header, BadgeIcon, Sheet, toast } from './ui'
 
-export default function Progress({ initial = 'weight' }) {
-  const [tab, setTab] = useState(initial)
+// Progrès sur une seule page : résumé, régularité, poids, séances, succès
+export default function Progress() {
   return (
     <div className="screen">
-      <Header sub="Ton évolution" title="Progrès" />
-      <Seg v={tab} set={setTab} tabs={[['weight', 'Poids'], ['stats', 'Stats'], ['badges', 'Succès']]} />
-      {tab === 'weight' && <Weight />}
-      {tab === 'stats' && <Stats />}
-      {tab === 'badges' && <Badges />}
+      <Header title="Progrès" />
+      <Stats />
+      <div className="sec">Poids</div>
+      <Weight />
+      <div className="sec">Succès</div>
+      <Badges />
     </div>
   )
 }
@@ -18,6 +19,7 @@ export default function Progress({ initial = 'weight' }) {
 function Weight() {
   const [s, set] = useStore()
   const [kg, setKg] = useState(s.profile.weight)
+  const [open, setOpen] = useState(false)
   const list = s.weights.slice(-30)
   const cur = list.at(-1)?.kg ?? s.profile.weight
   const first = list[0]?.kg ?? cur
@@ -30,6 +32,7 @@ function Weight() {
     const k = dkey()
     set((st) => ({ ...st, profile: { ...st.profile, weight: kg }, weights: [...st.weights.filter((w) => w.date !== k), { date: k, kg }].sort((a, b) => a.date.localeCompare(b.date)) }))
     toast('Pesée enregistrée')
+    setOpen(false)
   }
 
   // courbe SVG
@@ -42,10 +45,10 @@ function Weight() {
 
   return (
     <>
-      <div className="card" style={{ '--d': '1s' }}>
+      <div className="card">
         <div className="row between">
           <div>
-            <div className="label">Poids actuel</div>
+            <div className="label">Actuel</div>
             <div className="num" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.1 }}>{cur}<small style={{ fontSize: 18 }} className="mut"> kg</small></div>
             <div style={{ fontSize: 13, color: cur - first <= 0 ? '#5be3a0' : 'var(--o3)' }}>{list.length < 2 ? 'Première pesée' : `${cur - first > 0 ? '+' : ''}${Math.round((cur - first) * 10) / 10} kg sur la période`}</div>
           </div>
@@ -63,17 +66,18 @@ function Weight() {
           {list.length > 0 && <circle cx={x(list.length - 1)} cy={y(cur)} r="4.5" fill="#fff" stroke="#ff6a00" strokeWidth="2" />}
         </svg>}
         <div className="mini-bar" style={{ height: 6 }}><i style={{ width: `${pct * 100}%` }} /></div>
-        <div className="mut" style={{ fontSize: 12, marginTop: 6 }}>{Math.round(pct * 100)}% du chemin vers ton objectif</div>
+        <div className="mut" style={{ fontSize: 12, marginTop: 6 }}>{Math.round(pct * 100)} % du chemin vers ton objectif</div>
+        <button className="btn ghost block" style={{ marginTop: 14 }} onClick={() => { setKg(cur); setOpen(true) }}><Icon n="plus" s={17} /> Nouvelle pesée</button>
       </div>
-      <div className="card">
-        <div className="label" style={{ marginBottom: 10 }}>Nouvelle pesée</div>
+      <Sheet open={open} onClose={() => setOpen(false)}>
+        <h2 style={{ fontSize: 22, marginBottom: 18 }}>Nouvelle pesée</h2>
         <div className="row">
           <button className="gbtn glass" onClick={() => setKg(Math.round((kg - 0.1) * 10) / 10)}>−</button>
           <div className="num" style={{ flex: 1, textAlign: 'center', fontSize: 30, fontWeight: 700 }}>{kg.toFixed(1)} <small className="mut" style={{ fontSize: 14 }}>kg</small></div>
           <button className="gbtn glass" onClick={() => setKg(Math.round((kg + 0.1) * 10) / 10)}>+</button>
         </div>
-        <button className="btn block" style={{ marginTop: 14 }} onClick={add}><Icon n="scale" s={18} /> Enregistrer</button>
-      </div>
+        <button className="btn block" style={{ marginTop: 18 }} onClick={add}>Enregistrer</button>
+      </Sheet>
     </>
   )
 }
@@ -93,14 +97,14 @@ function Stats() {
 
   return (
     <>
-      <div className="grid2" style={{ marginBottom: 14 }}>
-        <Tile v={countDone(s, `${y}-01-01`, `${y}-12-31`)} l={`Séances en ${y}`} />
-        <Tile v={`${hitWeeks}/12`} l="Semaines objectif atteint" />
-        <Tile v={month} l="Séances (30 j)" />
-        <Tile v={streak(s) + ' j'} l="Série en cours" />
+      <div className="card summary">
+        <div><b className="num">{streak(s)}</b><span>jours de série</span></div>
+        <div><b className="num">{month}</b><span>séances en 30 j</span></div>
+        <div><b className="num">{countDone(s, `${y}-01-01`, `${y}-12-31`)}</b><span>en {y}</span></div>
       </div>
+      <div className="sec">Régularité</div>
       <div className="card">
-        <div className="row between"><span className="label">Séances par semaine</span><span className="mut" style={{ fontSize: 12 }}>objectif {s.goals.sessionsPerWeek}</span></div>
+        <div className="row between"><span className="mut" style={{ fontSize: 13 }}>Séances par semaine</span><span className="mut" style={{ fontSize: 13 }}>{hitWeeks}/12 semaines réussies</span></div>
         <div className="bars" style={{ height: 130 }}>
           {weeks.map((w, i) => (
             <div key={i}><i className={w.n >= s.goals.sessionsPerWeek ? 'hit' : ''} style={{ height: `${(w.n / maxW) * 100}%` }} /><span style={{ fontSize: 9 }}>{i % 2 ? '' : w.l}</span></div>
@@ -109,7 +113,7 @@ function Stats() {
       </div>
       {fav.length > 0 && (
         <div className="card">
-          <div className="label" style={{ marginBottom: 10 }}>Tes séances</div>
+          <div className="mut" style={{ fontSize: 13, marginBottom: 12 }}>Tes séances les plus faites</div>
           {fav.slice(0, 6).map(([n, c]) => (
             <div key={n} style={{ marginBottom: 10 }}>
               <div className="row between" style={{ fontSize: 14 }}><span>{n}</span><b>{c}</b></div>
@@ -128,10 +132,7 @@ function Badges() {
   const got = list.filter((b) => b.got).length
   return (
     <>
-      <div className="card" style={{ '--d': '2s', textAlign: 'center' }}>
-        <div className="num" style={{ fontSize: 40, fontWeight: 700 }}><span className="o">{got}</span><span className="mut" style={{ fontSize: 22 }}> / {list.length}</span></div>
-        <div className="mut" style={{ fontSize: 13 }}>succès débloqués</div>
-      </div>
+      <div className="mut" style={{ fontSize: 13, margin: '-4px 2px 10px' }}>{got} sur {list.length} débloqués</div>
       <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
         {list.map((b) => (
           <div key={b.id} className={`badge glass ${b.got ? 'got' : ''}`}>
@@ -143,14 +144,5 @@ function Badges() {
         ))}
       </div>
     </>
-  )
-}
-
-function Tile({ v, l }) {
-  return (
-    <div className="card" style={{ marginBottom: 0, padding: 14 }}>
-      <div className="num" style={{ fontSize: 24, fontWeight: 700 }}>{v}</div>
-      <div className="mut" style={{ fontSize: 12 }}>{l}</div>
-    </div>
   )
 }
