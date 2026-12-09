@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SESSION_CHOICES, sessionsOf } from '../store'
 import { Icon, Seg, Header, toast, fmt } from './ui'
 import Gym from './Gym'
-import Health from './Health'
 
 function Num({ label, value, onChange, unit, step = 1 }) {
   return (
@@ -32,7 +31,7 @@ export default function Profile({ onArrive, initial = 'info' }) {
   return (
     <div className="screen">
       <Header sub="Ton compte" title="Profil" right={<div className="logo" style={{ borderRadius: '50%' }}>{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</div>} />
-      <Seg v={tab} set={setTab} tabs={[['info', 'Mes infos'], ['health', 'Pas'], ['gym', 'Ma salle'], ['settings', 'Réglages']]} />
+      <Seg v={tab} set={setTab} tabs={[['info', 'Mes infos'], ['gym', 'Ma salle'], ['settings', 'Réglages']]} />
 
       {tab === 'info' && (
         <>
@@ -78,7 +77,7 @@ export default function Profile({ onArrive, initial = 'info' }) {
               <div><b>{plan.carbs} g</b><div className="mut" style={{ fontSize: 11 }}>Glucides</div></div>
               <div><b>{plan.fat} g</b><div className="mut" style={{ fontSize: 11 }}>Lipides</div></div>
             </div>
-            <div className="mut" style={{ fontSize: 12, marginTop: 10 }}>IMC {plan.bmi} · eau {plan.water} L · {fmt(plan.steps)} pas</div>
+            <div className="mut" style={{ fontSize: 12, marginTop: 10 }}>IMC {plan.bmi} · eau {plan.water} L par jour</div>
             <button className="btn block" style={{ marginTop: 14 }} disabled={!changed || !p.sessions.length} onClick={() => { applyProfile(p); toast('Plan et programme mis à jour') }}>
               {changed ? 'Enregistrer et recalculer mon plan' : 'À jour'}
             </button>
@@ -86,16 +85,13 @@ export default function Profile({ onArrive, initial = 'info' }) {
         </>
       )}
 
-      {tab === 'health' && <Health />}
       {tab === 'gym' && <Gym embedded onArrive={onArrive} />}
 
       {tab === 'settings' && (
         <>
           <div className="card">
-            <div className="label" style={{ marginBottom: 12 }}>Objectifs du jour</div>
-            <Num label="Pas" value={g.steps} unit="pas" step={500} onChange={(v) => setGoal('steps', v)} />
-            <Num label="Calories actives" value={g.kcal} unit="kcal" step={50} onChange={(v) => setGoal('kcal', v)} />
-            <Num label="Minutes actives" value={g.minutes} unit="min" step={5} onChange={(v) => setGoal('minutes', v)} />
+            <div className="label" style={{ marginBottom: 12 }}>Objectifs</div>
+            <Num label="Séances / semaine" value={g.sessionsPerWeek} unit="" onChange={(v) => setGoal('sessionsPerWeek', v)} />
             <Num label="Eau" value={g.water} unit="L" step={0.25} onChange={(v) => setGoal('water', v)} />
           </div>
           <div className="card">
@@ -104,7 +100,6 @@ export default function Profile({ onArrive, initial = 'info' }) {
               {notif === 'granted' ? <span className="chip on">OK</span> : <button className="btn sm" onClick={() => Notification.requestPermission?.().then(() => toast('Mis à jour'))}>Activer</button>}
             </div>
             <div className="list-item"><div className="ico"><Icon n="pin" s={19} /></div><div style={{ flex: 1 }}>Localisation</div><span className="mut" style={{ fontSize: 12 }}>Dans « Ma salle »</span></div>
-            <div className="list-item"><div className="ico"><Icon n="walk" s={19} /></div><div style={{ flex: 1 }}>Mouvement (pas)</div><span className="mut" style={{ fontSize: 12 }}>{s.sync.connected ? 'Via Santé' : "Sur l'accueil"}</span></div>
           </div>
           <div className="card">
             <div className="label" style={{ marginBottom: 10 }}>Données</div>

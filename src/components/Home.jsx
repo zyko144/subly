@@ -1,10 +1,11 @@
-import { useStore, activity, dkey, addDays, streak, countDone, GOALS } from '../store'
-import { runShortcut, ago } from '../sync'
+import { useStore, dkey, addDays, streak, countDone, GOALS } from '../store'
 import { StepRing, Icon, fmt, toast } from './ui'
+
+// Liens vers les applis d'Apple (on ne peut pas lire leurs données depuis le web, mais on peut les ouvrir)
+const openApple = (url) => { location.href = url }
 
 export default function Home({ go }) {
   const [s, set] = useStore()
-  const a = activity(s)
   const g = s.goals
   const today = new Date()
   const k = dkey()
@@ -13,9 +14,10 @@ export default function Home({ go }) {
   const water = s.water[k] || 0
 
   const monday = addDays(today, -((today.getDay() + 6) % 7))
-  const week = [...Array(7)].map((_, i) => { const d = addDays(monday, i); return { k: dkey(d), steps: s.steps[dkey(d)] || 0 } })
-  const max = Math.max(g.steps, ...week.map((w) => w.steps))
+  const week = [...Array(7)].map((_, i) => { const d = addDays(monday, i), dk = dkey(d); return { k: dk, done: s.done[dk], plan: s.plan[dk] } })
   const weekDone = countDone(s, week[0].k, week[6].k)
+  const goal = g.sessionsPerWeek || 4
+  const monthDone = countDone(s, dkey(new Date(today.getFullYear(), today.getMonth(), 1)), k)
   const hour = today.getHours()
   const hello = hour < 6 ? 'Bonne nuit' : hour < 18 ? 'Salut' : 'Bonsoir'
 
@@ -34,25 +36,23 @@ export default function Home({ go }) {
       </div>
 
       <div className="hero">
-        <div className="k" style={{ marginBottom: 12 }}>{hello} {s.profile.name} · aujourd'hui</div>
+        <div className="k" style={{ marginBottom: 12 }}>{hello} {s.profile.name} · cette semaine</div>
         <div style={{ display: 'grid', placeItems: 'center' }}>
-          <StepRing ratio={a.steps / g.steps} size={236} stroke={20}>
+          <StepRing ratio={weekDone / goal} size={236} stroke={20}>
             <div>
-              <div className="num" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1, letterSpacing: '-.03em' }}>{fmt(a.steps)}</div>
-              <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>sur {fmt(g.steps)} pas</div>
-              <div className="num" style={{ fontSize: 15, fontWeight: 700, marginTop: 6, color: 'var(--o2)' }}>{Math.round((a.steps / g.steps) * 100)} %</div>
+              <div className="num" style={{ fontSize: 56, fontWeight: 700, lineHeight: 1, letterSpacing: '-.03em' }}>{weekDone}<span className="mut" style={{ fontSize: 26 }}>/{goal}</span></div>
+              <div className="mut" style={{ fontSize: 13, marginTop: 6 }}>séances</div>
             </div>
           </StepRing>
         </div>
-        <div className="row" style={{ justifyContent: 'center', gap: 18, marginTop: 14, fontSize: 14 }}>
-          <span><b>{a.km}</b> <span className="mut">km</span></span>
-          <span><b>{a.kcal}</b> <span className="mut">kcal</span></span>
-          <span><b>{a.minutes}</b> <span className="mut">min actives</span></span>
-          <span>🔥 <b className="o">{streak(s)} j</b></span>
+        <div className="row" style={{ justifyContent: 'center', gap: 22, marginTop: 14, fontSize: 14 }}>
+          <span>🔥 <b>{streak(s)} j</b> <span className="mut">de série</span></span>
+          <span><b>{monthDone}</b> <span className="mut">ce mois</span></span>
         </div>
-        {s.sync.connected
-          ? <button className="pill-btn glass" onClick={runShortcut}><Icon n="walk" s={16} /> Santé · {ago(s.sync.lastUpdate)}</button>
-          : <button className="pill-btn glass" onClick={() => go('profile', 'health')}>Connecter mes vrais pas</button>}
+        <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
+          <button className="pill-btn glass" onClick={() => openApple('activitytoday://')}><Icon n="walk" s={16} /> Mes pas dans Forme</button>
+          <button className="pill-btn glass" onClick={() => openApple('x-apple-health://')}>Santé</button>
+        </div>
       </div>
 
       <div className="qa">
@@ -64,15 +64,34 @@ export default function Home({ go }) {
       <div className={`card ${done ? '' : 'neon'}`} style={{ '--d': '4s' }}>
         <div className="label">Séance du jour</div>
         <h3 style={{ fontSize: 22, marginTop: 6 }}>
-          {done ? `✅ ${done.label} fait${done.time ? ' à ' + done.time : ''}` : plan?.type === 'rest' ? '🌙 Jour de repos' : plan?.label ? `${plan.label} prévu` : 'Rien de prévu'}
+          {done ? `✅ ${done.label}` : plan?.type === 'rest' ? '🌙 Jour de repos' : plan?.label ? plan.label : 'Rien de prévu'}
         </h3>
         <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>
-          {done ? (done.source === 'gps' ? 'Détectée à la salle' : 'Ajoutée manuellement') : plan?.type === 'rest' ? 'Récupère, tes muscles grandissent au repos' : s.gym ? `Détection auto à ${s.gym.name}` : 'Ajoute ta salle pour la détection auto'}
+          {done ? `Validée${done.time ? ' à ' + done.time : ''}` : plan?.type === 'rest' ? 'Récupère, tes muscles grandissent au repos' : s.gym ? `Détection auto à ${s.gym.name}` : 'Prévue dans ton programme'}
         </div>
-        {plan?.type !== 'rest' && (
-          <button className="btn white block" style={{ marginTop: 16, borderRadius: 99 }} onClick={() => go(done ? 'calendar' : 'train')}>{done ? 'Voir dans le planning' : 'Démarrer la séance'}</button>
+        {!done && plan?.type !== 'rest' && (
+          <button className="btn white block" style={{ marginTop: 16, borderRadius: 99 }} onClick={() => go('train')}>Valider ma séance</button>
         )}
       </div>
+
+      <button className="card" style={{ width: '100%', textAlign: 'left' }} onClick={() => go('calendar')}>
+        <div className="row between" style={{ marginBottom: 12 }}>
+          <span className="label">Ta semaine</span>
+          <span className="mut" style={{ fontSize: 13 }}>{weekDone}/{goal}</span>
+        </div>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          {week.map((w, i) => {
+            const isToday = w.k === k
+            const st = w.done ? 'done' : w.plan?.type === 'rest' ? 'rest' : w.plan?.type === 'workout' ? (w.k < k ? 'missed' : 'plan') : ''
+            return (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                <span className={`wd ${st} ${isToday ? 'td' : ''}`}>{w.done ? <Icon n="check" s={14} w={2.6} /> : st === 'rest' ? <Icon n="moon" s={13} /> : ''}</span>
+                <span className="mut" style={{ fontSize: 11, color: isToday ? '#fff' : undefined }}>{'LMMJVSD'[i]}</span>
+              </div>
+            )
+          })}
+        </div>
+      </button>
 
       <div className="grid2" style={{ marginBottom: 14 }}>
         <div className="card" style={{ marginBottom: 0 }}>
@@ -92,21 +111,6 @@ export default function Home({ go }) {
           <div className="mut" style={{ fontSize: 11, marginTop: 4 }}>{GOALS[s.profile.goal]?.emoji} {GOALS[s.profile.goal]?.label}</div>
         </div>
       </div>
-
-      <button className="card" style={{ width: '100%', textAlign: 'left' }} onClick={() => go('progress', 'stats')}>
-        <div className="row between">
-          <span className="label">Cette semaine</span>
-          <span className="mut" style={{ fontSize: 13 }}>{weekDone}/{g.sessionsPerWeek} séances</span>
-        </div>
-        <div className="bars">
-          {week.map((w, i) => (
-            <div key={i}>
-              <i className={`${w.steps >= g.steps ? 'hit' : ''} ${w.k === k ? 'cur' : ''}`} style={{ height: `${(w.steps / max) * 100}%` }} />
-              <span style={w.k === k ? { color: 'var(--o2)' } : null}>{'LMMJVSD'[i]}</span>
-            </div>
-          ))}
-        </div>
-      </button>
     </div>
   )
 }

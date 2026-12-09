@@ -8,7 +8,6 @@ import Profile from './components/Profile'
 import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
 import { useStore, setState } from './store'
-import { newToken, startAutoSync } from './sync'
 
 const TABS = [
   ['home', 'Accueil', 'home'],
@@ -25,11 +24,6 @@ export default function App() {
   const [arrive, setArrive] = useState(q.has('arrive'))
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
   useEffect(() => { window.scrollTo(0, 0) }, [nav])
-  // code secret de l'appareil + synchro des pas Santé
-  useEffect(() => {
-    if (!s.sync.token) setState((st) => ({ ...st, sync: { ...st.sync, token: newToken() } }))
-    return startAutoSync(() => s.sync.token || null)
-  }, [s.sync.token]) // eslint-disable-line
 
   const go = (tab, sub) => setNav({ tab, sub })
   const onArrive = () => setArrive(true)

@@ -1,5 +1,5 @@
-import { useStore, dkey, addDays, activity, streak, countDone, pad } from '../store'
-import { StepRing, MONTHS, fmt } from './ui'
+import { useStore, dkey, addDays, streak, countDone, pad } from '../store'
+import { StepRing, MONTHS } from './ui'
 
 export function MonthWidget({ s, compact }) {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth()
@@ -48,14 +48,12 @@ export function YearWidget({ s }) {
 }
 
 export function RingsWidget({ s }) {
-  const a = activity(s), g = s.goals
+  const today = new Date(), monday = addDays(today, -((today.getDay() + 6) % 7))
+  const n = countDone(s, dkey(monday), dkey(addDays(monday, 6))), goal = s.goals.sessionsPerWeek || 4
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-      <StepRing ratio={a.steps / g.steps} size={100} stroke={11}><span className="num" style={{ fontSize: 13, fontWeight: 700 }}>{Math.round((a.steps / g.steps) * 100)}%</span></StepRing>
-      <div style={{ textAlign: 'center' }}>
-        <div className="num" style={{ fontWeight: 700, fontSize: 17 }}>{fmt(a.steps)}</div>
-        <div className="mut" style={{ fontSize: 10 }}>pas aujourd'hui</div>
-      </div>
+      <StepRing ratio={n / goal} size={100} stroke={11}><span className="num" style={{ fontSize: 20, fontWeight: 700 }}>{n}<span className="mut" style={{ fontSize: 12 }}>/{goal}</span></span></StepRing>
+      <div className="mut" style={{ fontSize: 11 }}>séances cette semaine</div>
     </div>
   )
 }

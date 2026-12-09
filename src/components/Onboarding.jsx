@@ -6,13 +6,13 @@ const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'S
 const DOW_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 
 const SLIDES = [
-  { t: 'Bouge, on compte tout', d: 'Tes pas dans un cercle. Dépasse ton objectif et un nouveau tour d\'une autre couleur repart par-dessus.', art: 'rings' },
+  { t: 'Ferme ton cercle', d: 'Chaque séance remplit ton cercle de la semaine. Atteins ton objectif, garde ta série.', art: 'rings' },
   { t: 'La salle te reconnaît', d: 'Arrive à ta salle, Grind le détecte et te propose de noter ta séance en un tap.', art: 'pin' },
   { t: 'Planifie, progresse', d: 'Ton calendrier, tes repos, tes succès et tes widgets. Tout est rangé, rien à chercher.', art: 'cal' },
 ]
 
 function Art({ k }) {
-  if (k === 'rings') return <StepRing ratio={1.4} size={210} stroke={20}><div><div className="num" style={{ fontSize: 34, fontWeight: 700 }}>14 000</div><div className="mut" style={{ fontSize: 12 }}>pas · 140 %</div></div></StepRing>
+  if (k === 'rings') return <StepRing ratio={0.75} size={210} stroke={20}><div><div className="num" style={{ fontSize: 46, fontWeight: 700 }}>3<span className="mut" style={{ fontSize: 22 }}>/4</span></div><div className="mut" style={{ fontSize: 12 }}>séances</div></div></StepRing>
   if (k === 'pin') return (
     <div style={{ position: 'relative', width: 190, height: 190, display: 'grid', placeItems: 'center' }}>
       {[0, 1, 2].map((i) => <span key={i} className="ripple" style={{ animationDelay: `${i * 0.8}s` }} />)}
@@ -122,7 +122,7 @@ export default function Onboarding() {
         <Tile v={fmt(plan.kcal)} u="kcal / jour" l="Calories" />
         <Tile v={plan.protein + ' g'} u={`G ${plan.carbs} g · L ${plan.fat} g`} l="Protéines" />
         <Tile v={plan.water + ' L'} u="par jour" l="Eau" />
-        <Tile v={fmt(plan.steps)} u="par jour" l="Pas" />
+        <Tile v={`${p.freq}×`} u={`${p.duration} min`} l="Séances / sem." />
       </div>
       <div className="card" style={{ marginTop: 12 }}>
         <div className="label" style={{ marginBottom: 8 }}>Ton programme de la semaine</div>
