@@ -27,7 +27,7 @@ export default function App() {
   const [arrive, setArrive] = useState(q.has('arrive'))
   const [timerOpen, setTimerOpen] = useState(false)
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
-  useEffect(() => { window.scrollTo(0, 0); document.getElementById('root')?.scrollTo(0, 0) }, [nav])
+  useEffect(() => { window.scrollTo(0, 0); document.getElementById('root')?.scrollTo(0, 0); const p = document.querySelector('.page'); if (p) { p.style.transform = ''; p.style.opacity = ''; p.style.transition = ''; p.style.animation = '' } }, [nav])
   // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
   useEffect(() => {
     if (!s.onboarded || !s.gym) return
@@ -115,15 +115,21 @@ export default function App() {
         if (p) { p.style.transition = 'transform .28s cubic-bezier(.4,0,.2,1), opacity .28s'; p.style.transform = `translateX(${st.dx > 0 ? 120 : -120}px)`; p.style.opacity = '0' }
         navigator.vibrate?.(8)
         setTimeout(() => go(ORDER[j]), 200)
-      } else if (p) {
-        p.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1), opacity .45s'
-        p.style.transform = 'translateX(0)'; p.style.opacity = '1'
-      }
+      } else snapBack()
     }
+    // Remet la page bien en place (et nettoie les styles) si le geste est annulé ou trop court
+    const snapBack = () => {
+      const p = page(); if (!p) return
+      p.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1), opacity .45s'
+      p.style.transform = 'translateX(0)'; p.style.opacity = '1'
+      setTimeout(() => { if (!touch.current) { p.style.transition = ''; p.style.transform = ''; p.style.opacity = '' } }, 480)
+    }
+    const cancel = () => { const st = touch.current; touch.current = null; if (st && st.lock === 'x') snapBack() }
     addEventListener('touchstart', start, { passive: true })
     addEventListener('touchmove', move, { passive: true })
     addEventListener('touchend', end, { passive: true })
-    return () => { removeEventListener('touchstart', start); removeEventListener('touchmove', move); removeEventListener('touchend', end) }
+    addEventListener('touchcancel', cancel, { passive: true })
+    return () => { removeEventListener('touchstart', start); removeEventListener('touchmove', move); removeEventListener('touchend', end); removeEventListener('touchcancel', cancel) }
   })
 
   const onArrive = () => setArrive(true)
