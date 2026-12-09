@@ -79,7 +79,7 @@ export default function App() {
   const screens = {
     home: <Home go={go} openTimer={() => setTimerOpen(true)} openCoach={() => go('coach')} />,
     calendar: <Calendar />,
-    coach: <Coach tab />,
+    coach: <Coach tab go={go} />,
     profile: <Profile initial={nav.sub} onArrive={onArrive} />,
   }
 

@@ -57,14 +57,14 @@ const defaults = () => ({
   dismissed: {}, demo: false,
   push: { enabled: false, endpoint: null, reminder: false },
   pause: { on: false, until: null },
-  chat: [],
+  chats: [], chatId: null,
   timer: { endAt: null, total: 90, left: null, last: 90 },
 })
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v.type !== 'rest' || v.user)); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer } } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v.type !== 'rest' || v.user)); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer } } }
   } catch { /* stockage indisponible */ }
   // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
   const fresh = defaults()

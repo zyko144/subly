@@ -493,3 +493,23 @@ select option { background: #151518; }
 .coach-av.m { background: rgba(255, 94, 0, .12); box-shadow: none; overflow: visible; border: 1px solid rgba(255, 120, 30, .35); }
 .bubble-row { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; max-width: 92%; }
 .bubble-row .bubble { max-width: 100%; }
+
+/* ---- Réponses du coach mises en forme ---- */
+.rich { display: flex; flex-direction: column; gap: 7px; white-space: normal; }
+.r-p { margin: 0; }
+.r-h { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--o2); text-transform: uppercase; margin-top: 8px; }
+.r-h:first-child { margin-top: 0; }
+.r-li { display: flex; gap: 10px; align-items: flex-start; }
+.r-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--o1); box-shadow: 0 0 6px rgba(255, 94, 0, .6); flex: none; margin-top: 8px; }
+.r-num { min-width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 94, 0, .18); color: var(--o3); font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: none; margin-top: 1px; }
+.rich b { color: #fff; font-weight: 700; }
+.bubble.assistant { white-space: normal; }
+.embed { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 94, 0, .1); border: 1px solid rgba(255, 120, 30, .4); color: var(--txt); text-decoration: none; text-align: left; margin-top: 2px; width: 100%; }
+.embed:active { transform: scale(.98); }
+.embed-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--o1), var(--o2)); color: #160800; flex: none; }
+.embed-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.embed-txt b { font-size: 14.5px; }
+.embed-txt small { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.embed > svg:last-child { color: var(--mut); flex: none; }
+.gbtn.sm { width: 38px; height: 38px; }
+.srow.cur { background: rgba(255, 94, 0, .08); }

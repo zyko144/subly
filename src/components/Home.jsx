@@ -132,7 +132,7 @@ export default function Home({ go, openTimer, openCoach }) {
         <Mascot size={58} />
         <div style={{ flex: 1, textAlign: 'left' }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>Coach Grind</div>
-          <div className="mut" style={{ fontSize: 13 }}>{s.chat?.length ? 'Reprendre la discussion' : 'Pose-lui tes questions, il suit ta progression'}</div>
+          <div className="mut" style={{ fontSize: 13 }}>{s.chats?.length ? 'Reprendre la discussion' : 'Pose-lui tes questions, il suit ta progression'}</div>
         </div>
         <Icon n="chevR" s={16} />
       </button>

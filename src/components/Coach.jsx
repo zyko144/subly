@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore, setState, dkey, addDays, streak, countDone, calcPlan, sessionsOf, GOALS, LEVELS } from '../store'
-import { Icon } from './ui'
+import { useStore, setState, getState, dkey, addDays, streak, countDone, calcPlan, sessionsOf, GOALS, LEVELS } from '../store'
+import { startTimer } from '../timer'
+import { Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
 
 // Tout ce que le coach doit savoir, envoyé avec chaque question
-function buildContext(s) {
+function buildContext(s, currentId) {
   const today = new Date()
   const monday = addDays(today, -((today.getDay() + 6) % 7))
   const p = s.profile
@@ -12,6 +13,11 @@ function buildContext(s) {
   const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
   const history = Object.entries(s.done).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 60).map(([d, v]) => `${d} ${v.label}`)
   const next = [...Array(7)].map((_, i) => { const d = addDays(today, i), k = dkey(d), pl = s.plan[k]; return `${dkey(d)} ${days[d.getDay()]} : ${s.done[k] ? 'fait (' + s.done[k].label + ')' : pl?.type === 'workout' ? pl.label : pl?.type === 'rest' ? 'repos' : pl?.type === 'pause' ? 'pause' : 'rien'}` })
+  // mémoire : ce qui s'est dit dans les conversations précédentes
+  const memory = (s.chats || []).filter((c) => c.id !== currentId && c.messages.length).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6).map((c) => ({
+    date: new Date(c.updatedAt).toISOString().slice(0, 10), sujet: c.title,
+    resume: c.messages.filter((m) => m.role === 'assistant' && !m.error).slice(-1)[0]?.content.replace(/\[\[[^\]]+\]\]/g, '').slice(0, 280) || '',
+  }))
   return {
     prenom: p.name, sexe: p.sex === 'f' ? 'femme' : 'homme', age: p.age, taille_cm: p.height, poids_kg: p.weight, poids_vise_kg: p.targetWeight,
     objectif: GOALS[p.goal]?.label, niveau: LEVELS[p.level], seances_par_semaine: p.freq, duree_seance_min: p.duration, heure_salle: p.gymTime,
@@ -28,29 +34,106 @@ function buildContext(s) {
     historique_seances: history,
     prochains_jours: next,
     chrono_repos_habituel_s: s.timer?.last,
+    conversations_precedentes: memory,
   }
 }
 
-const IDEAS = ['Comment je progresse ?', "Je suis crevé, j'y vais quand même ?", 'Que manger avant la salle ?', 'Améliore mon programme', "J'ai mal au dos après le squat"]
+const IDEAS = ['Comment je progresse ?', "Je suis crevé, j'y vais quand même ?", 'Que manger avant la salle ?', 'Améliore mon programme', 'Comment bien faire un squat ?']
 
-export default function Coach({ onClose, tab }) {
+/* ---------- Mise en forme des réponses ---------- */
+function inline(text, key) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => part.startsWith('**') && part.endsWith('**') ? <b key={key + '-' + i}>{part.slice(2, -2)}</b> : part.replace(/\*/g, ''))
+}
+
+const APP_LINKS = {
+  planning: ['cal', 'Ouvrir mon planning', 'calendar'],
+  salle: ['pin', 'Ma salle et mon rappel', 'profile', 'gym'],
+  seances: ['dumb', 'Mes séances', 'profile'],
+  infos: ['user', 'Mes infos', 'profile'],
+}
+
+function Card({ kind, value, go }) {
+  const [s] = useStore()
+  if (kind === 'video') {
+    const q = value.trim()
+    return (
+      <a className="embed" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`} target="_blank" rel="noreferrer">
+        <span className="embed-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+        <span className="embed-txt"><b>Voir en vidéo</b><small>{q}</small></span>
+        <Icon n="chevR" s={16} />
+      </a>
+    )
+  }
+  if (kind === 'timer') {
+    const secs = Math.min(300, Math.max(30, parseInt(value, 10) || 90))
+    return (
+      <button className="embed" onClick={() => { startTimer(s, secs); toast(`Repos de ${secs} s lancé`) }}>
+        <span className="embed-ico"><Icon n="timer" s={18} /></span>
+        <span className="embed-txt"><b>Lancer un repos</b><small>{Math.floor(secs / 60) ? `${Math.floor(secs / 60)} min ${secs % 60 ? secs % 60 + ' s' : ''}` : `${secs} s`}</small></span>
+        <Icon n="chevR" s={16} />
+      </button>
+    )
+  }
+  const link = APP_LINKS[value.trim().toLowerCase()]
+  if (kind === 'app' && link) {
+    return (
+      <button className="embed" onClick={() => go?.(link[2], link[3])}>
+        <span className="embed-ico"><Icon n={link[0]} s={18} /></span>
+        <span className="embed-txt"><b>{link[1]}</b><small>Dans Grind</small></span>
+        <Icon n="chevR" s={16} />
+      </button>
+    )
+  }
+  return null
+}
+
+function Rich({ text, go }) {
+  const out = []
+  text.replace(/\r/g, '').split('\n').forEach((raw, i) => {
+    const line = raw.trim()
+    if (!line) return
+    const card = line.match(/^\[\[\s*(video|app|timer)\s*:\s*([^\]]+)\]\]$/i)
+    if (card) { out.push(<Card key={i} kind={card[1].toLowerCase()} value={card[2]} go={go} />); return }
+    const clean = line.replace(/\[\[[^\]]*\]\]/g, '').trim()
+    if (!clean) return
+    if (/^#{1,4}\s+/.test(clean)) { out.push(<div key={i} className="r-h">{inline(clean.replace(/^#{1,4}\s+/, ''), i)}</div>); return }
+    const num = clean.match(/^(\d+)[.)]\s+(.*)$/)
+    if (num) { out.push(<div key={i} className="r-li"><span className="r-num">{num[1]}</span><span>{inline(num[2], i)}</span></div>); return }
+    if (/^[-•*]\s+/.test(clean)) { out.push(<div key={i} className="r-li"><span className="r-dot" /><span>{inline(clean.replace(/^[-•*]\s+/, ''), i)}</span></div>); return }
+    out.push(<p key={i} className="r-p">{inline(clean, i)}</p>)
+  })
+  return <div className="rich">{out}</div>
+}
+
+/* ---------- Écran du coach ---------- */
+export default function Coach({ onClose, tab, go }) {
   const [s] = useStore()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [hist, setHist] = useState(false)
   const end = useRef(null)
-  const chat = s.chat || []
+  const chats = s.chats || []
+  const current = chats.find((c) => c.id === s.chatId)
+  const chat = current?.messages || []
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [chat.length, chat.at(-1)?.content])
+
+  const write = (id, fn) => setState((st) => ({ ...st, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: fn(c.messages), updatedAt: Date.now() } : c)) }))
 
   const ask = async (q) => {
     const question = (q ?? text).trim()
     if (!question || busy) return
     setText('')
     setBusy(true)
+    let id = getState().chatId
+    if (!current) {
+      id = 'c' + Date.now()
+      setState((st) => ({ ...st, chatId: id, chats: [{ id, title: question.slice(0, 60), updatedAt: Date.now(), messages: [] }, ...(st.chats || [])].slice(0, 30) }))
+    }
     const history = [...chat, { role: 'user', content: question }]
-    setState((st) => ({ ...st, chat: [...history, { role: 'assistant', content: '' }].slice(-40) }))
+    write(id, () => [...history, { role: 'assistant', content: '' }].slice(-60))
     try {
-      const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(s) }) })
+      const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(getState(), id) }) })
       if (r.status === 503 && (await r.clone().text()).includes('activé')) throw new Error('off')
       if (!r.ok || !r.body) throw new Error()
       const reader = r.body.getReader(), dec = new TextDecoder()
@@ -59,25 +142,33 @@ export default function Coach({ onClose, tab }) {
         const { done, value } = await reader.read()
         if (done) break
         answer += dec.decode(value, { stream: true })
-        setState((st) => { const c = [...(st.chat || [])]; c[c.length - 1] = { role: 'assistant', content: answer }; return { ...st, chat: c } })
+        write(id, (m) => { const c = [...m]; c[c.length - 1] = { role: 'assistant', content: answer }; return c })
       }
       if (!answer.trim()) throw new Error()
     } catch (e) {
       const msg = e?.message === 'off' ? "Le coach arrive très bientôt, il n'est pas encore activé." : "Je n'arrive pas à répondre là, réessaie dans un instant."
-      setState((st) => { const c = [...(st.chat || [])]; c[c.length - 1] = { role: 'assistant', content: msg, error: true }; return { ...st, chat: c } })
+      write(id, (m) => { const c = [...m]; c[c.length - 1] = { role: 'assistant', content: msg, error: true }; return c })
     }
     setBusy(false)
   }
+
+  const newChat = () => { setState((st) => ({ ...st, chatId: null })); setHist(false) }
+  const openChat = (id) => { setState((st) => ({ ...st, chatId: id })); setHist(false) }
+  const delChat = (id) => setState((st) => ({ ...st, chats: st.chats.filter((c) => c.id !== id), chatId: st.chatId === id ? null : st.chatId }))
+  const when = (t) => { const d = new Date(t), k = dkey(d); return k === dkey() ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : k === dkey(addDays(new Date(), -1)) ? 'Hier' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) }
 
   return (
     <div className={`coach ${tab ? 'tab' : ''}`}>
       <div className="coach-top">
         {!tab && <button className="back" onClick={onClose}><Icon n="chevL" s={18} /> Retour</button>}
-        <div className="row" style={{ gap: 10 }}>
+        <div className="row" style={{ gap: 10, minWidth: 0 }}>
           <span className="coach-av m"><Mascot size={38} still={!busy} mood={busy ? 'think' : 'happy'} /></span>
-          <div><div style={{ fontWeight: 700 }}>Coach Grind</div><div className="mut" style={{ fontSize: 12 }}>Connaît ton programme et tes séances</div></div>
+          <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700 }}>Coach Grind</div><div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{current ? current.title : 'Connaît ton programme et tes séances'}</div></div>
         </div>
-        {chat.length ? <button className="mut" style={{ fontSize: 13 }} onClick={() => setState((st) => ({ ...st, chat: [] }))}>Effacer</button> : <span style={{ width: 44 }} />}
+        <div className="row" style={{ gap: 6 }}>
+          <button className="gbtn glass sm" onClick={() => setHist(true)} aria-label="Historique"><Icon n="hist" s={18} /></button>
+          <button className="gbtn glass sm" onClick={newChat} aria-label="Nouvelle conversation"><Icon n="edit" s={18} /></button>
+        </div>
       </div>
 
       <div className="coach-msgs">
@@ -92,7 +183,7 @@ export default function Coach({ onClose, tab }) {
         {chat.map((m, i) => m.role === 'assistant' ? (
           <div key={i} className="bubble-row">
             <Mascot size={30} still mood={m.content ? 'happy' : 'think'} />
-            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content || <span className="typing"><i /><i /><i /></span>}</div>
+            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content ? <Rich text={m.content} go={go} /> : <span className="typing"><i /><i /><i /></span>}</div>
           </div>
         ) : (
           <div key={i} className="bubble user">{m.content}</div>
@@ -105,6 +196,27 @@ export default function Coach({ onClose, tab }) {
         <button type="submit" className="send" disabled={!text.trim() || busy} aria-label="Envoyer"><Icon n="send" s={18} w={2.4} /></button>
       </form>
       <p className="mut coach-note">Conseils généraux, pas un avis médical.</p>
+
+      <Sheet open={hist} onClose={() => setHist(false)}>
+        <div className="row between" style={{ marginBottom: 14 }}>
+          <h2 style={{ fontSize: 22 }}>Conversations</h2>
+          <button className="btn sm" onClick={newChat}><Icon n="edit" s={16} /> Nouvelle</button>
+        </div>
+        {!chats.length && <p className="mut">Aucune conversation pour l'instant.</p>}
+        {chats.length > 0 && (
+          <div className="card list" style={{ marginBottom: 0 }}>
+            {[...chats].sort((a, b) => b.updatedAt - a.updatedAt).map((c) => (
+              <div key={c.id} className={`srow ${c.id === s.chatId ? 'cur' : ''}`}>
+                <button className="sl" style={{ textAlign: 'left' }} onClick={() => openChat(c.id)}>
+                  <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.title}</div>
+                  <div className="mut" style={{ fontSize: 12, fontWeight: 400 }}>{when(c.updatedAt)} · {Math.ceil(c.messages.length / 2)} échange{c.messages.length > 2 ? 's' : ''}</div>
+                </button>
+                <button className="mut" onClick={() => { if (window.confirm('Supprimer cette conversation ?')) delChat(c.id) }} aria-label="Supprimer"><Icon n="trash" s={17} /></button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Sheet>
     </div>
   )
 }
