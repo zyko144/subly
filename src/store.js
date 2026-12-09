@@ -63,7 +63,7 @@ const defaults = () => ({
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer } } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v.type !== 'rest' || v.user)); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer } } }
   } catch { /* stockage indisponible */ }
   // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
   const fresh = defaults()
@@ -106,7 +106,7 @@ export function applyProfile(profile) {
     for (let i = 0; i < 8 * 7; i++) {
       const d = addDays(new Date(), i), k = dkey(d)
       if (s.done[k]) continue
-      p[k] = t[d.getDay()] === 'rest' ? { type: 'rest' } : { type: 'workout', label: t[d.getDay()] }
+      if (t[d.getDay()] === 'rest') { if (!p[k]?.user) delete p[k] } else p[k] = { type: 'workout', label: t[d.getDay()] }
     }
     const weights = [...s.weights.filter((w) => w.date !== dkey()), { date: dkey(), kg: profile.weight }].sort((a, b) => a.date.localeCompare(b.date))
     return {
@@ -173,7 +173,7 @@ export function endPause() {
     const plan = { ...s.plan }
     for (let i = 0; i < 70; i++) {
       const d = addDays(new Date(), i), k = dkey(d)
-      if (plan[k]?.type === 'pause') { const t = s.weekTemplate[d.getDay()]; plan[k] = t === 'rest' ? { type: 'rest' } : { type: 'workout', label: t } }
+      if (plan[k]?.type === 'pause') { const t = s.weekTemplate[d.getDay()]; if (t === 'rest') delete plan[k]; else plan[k] = { type: 'workout', label: t } }
     }
     return { ...s, plan, pause: { on: false, until: null } }
   })
@@ -200,4 +200,9 @@ export function moveMissed(s, missed, target) {
 }
 export function skipMissed(missed) {
   setState((st) => ({ ...st, plan: { ...st.plan, [missed.k]: { ...st.plan[missed.k], skipped: true } } }))
+}
+
+// Jour de repos déclaré par l'utilisateur (bleu + lune)
+export function markRest(k) {
+  setState((st) => { const d = { ...st.done }; delete d[k]; return { ...st, done: d, plan: { ...st.plan, [k]: { type: 'rest', user: true } } } })
 }

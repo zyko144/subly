@@ -35,7 +35,7 @@ export default function Calendar() {
         {cells.slice(0, cells[35].getMonth() === m ? 42 : 35).map((d) => {
           const k = dkey(d)
           const done = s.done[k], plan = s.plan[k]
-          const st = done ? 'done' : plan?.type === 'rest' || plan?.type === 'pause' || plan?.skipped ? 'rest' : plan?.type === 'workout' && k < todayK ? 'missed' : ''
+          const st = done ? 'done' : plan?.type === 'rest' ? 'rest' : plan?.type === 'pause' || plan?.skipped ? '' : plan?.type === 'workout' && k < todayK ? 'missed' : ''
           return (
             <button key={k} className={`pill ${st} ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
               {d.getDate()}
@@ -56,15 +56,15 @@ export default function Calendar() {
         {[...Array(7)].map((_, i) => {
           const d = addDays(now, i), k = dkey(d)
           const done = s.done[k], plan = s.plan[k]
-          const label = done ? done.label : plan?.type === 'workout' ? plan.label : plan?.type === 'pause' ? 'Pause' : 'Repos'
+          const label = done ? done.label : plan?.type === 'workout' ? plan.label : plan?.type === 'pause' ? 'Pause' : plan?.type === 'rest' ? 'Repos' : '—'
           return (
             <button key={k} className="list-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSel(k)}>
               <div style={{ width: 54 }}>
                 <div style={{ fontWeight: 700, fontSize: 15, textTransform: 'capitalize' }}>{i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</div>
                 <div className="mut" style={{ fontSize: 12 }}>{d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
               </div>
-              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' || label === 'Pause' ? 'var(--rest2)' : '#fff' }}>{label}</div>
-              {done ? <span className="lg done" /> : label === 'Repos' || label === 'Pause' ? <span className="moonbadge"><Icon n="moon" s={15} w={2.2} /></span> : null}
+              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' ? 'var(--rest2)' : label === 'Pause' || label === '—' ? 'var(--mut)' : '#fff' }}>{label}</div>
+              {done ? <span className="lg done" /> : label === 'Repos' ? <span className="moonbadge"><Icon n="moon" s={15} w={2.2} /></span> : null}
             </button>
           )
         })}
@@ -87,7 +87,7 @@ function DaySheet({ k, onClose, s, set }) {
   const upd = (fn, msg) => { set(fn); toast(msg); onClose() }
   const markDone = () => upd((st) => ({ ...st, done: { ...st.done, [k]: { label: plan?.label || label, note, time: '', source: 'manuel' } } }), 'Séance ajoutée ✅')
   const planIt = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'workout', label } } }), `${label} planifié`)
-  const rest = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest' } } }), 'Jour de repos 🌙')
+  const rest = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest', user: true } } }), 'Jour de repos')
   const clear = () => upd((st) => {
     const p = { ...st.plan }, dn = { ...st.done }; delete p[k]; delete dn[k]
     return { ...st, plan: p, done: dn }
@@ -132,7 +132,7 @@ function TemplateSheet({ open, onClose, s, set }) {
         const d = addDays(new Date(), i), k = dkey(d)
         if (st.done[k]) continue
         const v = t[d.getDay()]
-        plan[k] = v === 'rest' ? { type: 'rest' } : { type: 'workout', label: v }
+        if (v === 'rest') { if (!plan[k]?.user) delete plan[k] } else plan[k] = { type: 'workout', label: v }
       }
       return { ...st, weekTemplate: t, plan }
     })

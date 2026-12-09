@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed } from '../store'
+import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed, markRest } from '../store'
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
 
@@ -92,7 +92,16 @@ export default function Home({ go, openTimer }) {
 
       <div className="sec">Aujourd'hui</div>
       <div className="card">
-        {done ? (
+        {plan?.type === 'rest' && !done ? (
+          <div className="row" style={{ gap: 14 }}>
+            <span className="moonbadge" style={{ width: 40, height: 40 }}><Icon n="moon" s={19} w={2.2} /></span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 700, fontSize: 19, color: 'var(--rest2)' }}>Jour de repos</div>
+              <div className="mut" style={{ fontSize: 13 }}>Ta série est protégée</div>
+            </div>
+            <button className="mut" style={{ fontSize: 13 }} onClick={() => set((x) => { const p = { ...x.plan }; delete p[k]; return { ...x, plan: p } })}>Annuler</button>
+          </div>
+        ) : done ? (
           <div className="row" style={{ gap: 14 }}>
             <span className="okdot"><Icon n="check" s={20} w={2.6} /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -103,12 +112,15 @@ export default function Home({ go, openTimer }) {
           </div>
         ) : (
           <>
-            <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'rest' ? 'Jour de repos' : plan?.type === 'pause' ? 'Mode pause' : 'Rien de prévu'}</div>
-            <div className="row" style={{ gap: 10, fontWeight: 700, fontSize: 24, marginTop: 2, color: planned ? undefined : 'var(--rest2)' }}>{!planned && <span className="moonbadge"><Icon n="moon" s={16} w={2.2} /></span>}{planned || (plan?.type === 'pause' ? 'En pause' : 'Repos')}</div>
+            <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'pause' ? 'Mode pause' : 'Rien de prévu'}</div>
+            <div style={{ fontWeight: 700, fontSize: 24, marginTop: 2 }}>{planned || (plan?.type === 'pause' ? 'En pause' : 'Séance libre')}</div>
             <button className="btn white block" style={{ marginTop: 16 }} onClick={() => (planned ? validate(planned) : setOther(true))}>
               {planned ? "J'y suis allé" : "J'y suis allé quand même"}
             </button>
-            {planned && <button className="link" onClick={() => setOther(true)}>Une autre séance</button>}
+            <div className="row" style={{ justifyContent: 'center', gap: 22 }}>
+              {planned && <button className="link" style={{ width: 'auto' }} onClick={() => setOther(true)}>Une autre séance</button>}
+              <button className="link" style={{ width: 'auto', color: 'var(--rest2)' }} onClick={() => { markRest(k); toast('Jour de repos') }}>Je me repose aujourd'hui</button>
+            </div>
           </>
         )}
       </div>
