@@ -131,12 +131,17 @@ export default function Coach({ onClose, tab, go }) {
       if (!vv) return
       root.style.setProperty('--vvh', `${vv.height}px`)
       root.style.setProperty('--vvt', `${vv.offsetTop}px`)
+      root.style.setProperty('--kbpad', vv.offsetTop > 20 ? '0px' : 'env(safe-area-inset-top)')
       if (kb) toEnd()
     }
     fit()
+    // iOS ouvre le clavier en plusieurs étapes : on recale pendant 1 s pour ne laisser aucun trou
+    let n = 0
+    const iv = setInterval(() => { fit(); if (++n > 20) clearInterval(iv) }, 50)
+    window.addEventListener('scroll', fit)
     vv?.addEventListener('resize', fit)
     vv?.addEventListener('scroll', fit)
-    return () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); root.classList.remove('kb') }
+    return () => { clearInterval(iv); window.removeEventListener('scroll', fit); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); root.classList.remove('kb') }
   }, [kb])
   // Clavier fermé : on remet la page tout en haut pour que la barre reprenne sa place
   useEffect(() => { if (!kb) { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 300) } }, [kb])

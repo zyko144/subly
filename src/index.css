@@ -546,3 +546,7 @@ html, body { overscroll-behavior: none; }
 /* ---- La page ne rebondit plus : seul le contenu défile, la barre ne bouge jamais ---- */
 html, body { height: 100%; overflow: hidden; }
 #root { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+
+/* ---- Clavier : le chat colle pile au clavier, sans trou noir ---- */
+.coach.kbon { top: var(--vvt, 0px) !important; height: var(--vvh, 100dvh) !important; bottom: auto !important; padding: var(--kbpad, 0px) 0 0 !important; }
+.coach.kbon .coach-msgs { min-height: 0; }
