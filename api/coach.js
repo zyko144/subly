@@ -8,7 +8,9 @@ export const config = { maxDuration: 60 }
 
 // Plusieurs clés possibles, séparées par « ; » : si une atteint sa limite gratuite, on passe à la suivante
 const KEYS = (process.env.GEMINI_API_KEY || '').split(/[;,\s]+/).map((k) => k.trim()).filter(Boolean)
-const MODEL_ID = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+// Modèles gratuits essayés dans l'ordre (le premier dispo répond)
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite;gemini-3-flash;gemini-3.1-flash-lite').split(/[;,\s]+/).filter(Boolean)
+const MODEL_ID = MODELS[0]
 const providers = KEYS.map((apiKey) => createGoogleGenerativeAI({ apiKey }))
 const google = providers.length ? true : null
 let next = 0
@@ -45,9 +47,9 @@ export async function POST(request) {
   const context = JSON.stringify(body.context || {}).slice(0, 12000)
 
   const system = `${SYSTEM}\n\nDate du jour : ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\nDonnées de l'utilisateur (JSON) :\n${context}`
-  for (const provider of order()) {
+  for (const provider of order()) for (const modelId of MODELS) {
     try {
-      const result = streamText({ model: provider(MODEL_ID), system, messages, maxOutputTokens: 700, temperature: 0.7, maxRetries: 0 })
+      const result = streamText({ model: provider(modelId), system, messages, maxOutputTokens: 700, temperature: 0.7, maxRetries: 0 })
       const it = result.textStream[Symbol.asyncIterator]()
       const first = await it.next() // une erreur de quota arrive ici : on essaie alors la clé suivante
       const enc = new TextEncoder()
@@ -62,7 +64,7 @@ export async function POST(request) {
       })
       return new Response(stream, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
     } catch (e) {
-      console.error('clé en échec, suivante', String(e?.message || e).slice(0, 200))
+      console.error(`échec ${modelId}, on essaie la suite :`, String(e?.message || e).slice(0, 200))
     }
   }
   return new Response('Le coach est indisponible', { status: 503 })
@@ -73,13 +75,13 @@ export async function GET(request) {
   if (!new URL(request.url).searchParams.has('check')) return Response.json({ ok: true, active: !!google })
   if (!google) return Response.json({ ok: false, error: 'GEMINI_API_KEY manquante' }, { status: 503 })
   const results = []
-  for (const [i, provider] of providers.entries()) {
+  for (const [i, provider] of providers.entries()) for (const modelId of MODELS) {
     try {
-      const { text } = await generateText({ model: provider(MODEL_ID), prompt: 'Réponds uniquement : OK', maxOutputTokens: 20, maxRetries: 0 })
-      results.push({ key: i + 1, ok: true, reply: text.trim().slice(0, 20) })
+      const { text } = await generateText({ model: provider(modelId), prompt: 'Réponds uniquement : OK', maxOutputTokens: 20, maxRetries: 0 })
+      results.push({ key: i + 1, model: modelId, ok: true, reply: text.trim().slice(0, 20) })
     } catch (e) {
-      results.push({ key: i + 1, ok: false, error: String(e?.message || e).slice(0, 160) })
+      results.push({ key: i + 1, model: modelId, ok: false, error: String(e?.message || e).slice(0, 160) })
     }
   }
-  return Response.json({ ok: results.some((r) => r.ok), model: MODEL_ID, keys: results })
+  return Response.json({ ok: results.some((r) => r.ok), keys: results })
 }
