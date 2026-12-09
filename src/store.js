@@ -48,13 +48,13 @@ export function programFor(freq, days, sessions = DEFAULT_SESSIONS) {
 
 const defaults = () => ({
   onboarded: false,
-  profile: { name: '', sex: 'm', age: 25, height: 178, weight: 78, targetWeight: 74, goal: 'muscle', level: 'inter', freq: 4, duration: 60, days: [1, 2, 4, 5], sessions: DEFAULT_SESSIONS },
+  profile: { name: '', sex: 'm', age: 25, height: 178, weight: 78, targetWeight: 74, goal: 'muscle', level: 'inter', freq: 4, duration: 60, days: [1, 2, 4, 5], sessions: DEFAULT_SESSIONS, gymTime: '18:00' },
   goals: { steps: 10000, kcal: 500, minutes: 45, sessionsPerWeek: 4, water: 2.8, kcalFood: 2600, protein: 156 },
   steps: {}, plan: {}, done: {}, workouts: [], water: {}, weights: [],
   gym: null,
   weekTemplate: { 1: 'Pecs épaules triceps', 2: 'Dos biceps', 3: 'rest', 4: 'Jambes', 5: 'Haut du corps', 6: 'rest', 0: 'rest' },
   dismissed: {}, demo: false,
-  sync: { token: '', connected: false, lastPull: 0, lastUpdate: null, todayFromHealth: false },
+  push: { enabled: false, endpoint: null },
 })
 
 // Données de démo pour voir l'appli vivante
@@ -87,7 +87,7 @@ export function seedDemo(s) {
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, sync: { ...d.sync, ...p.sync } } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push } } }
   } catch { /* stockage indisponible */ }
   const seeded = seedDemo(defaults())
   try { localStorage.setItem(KEY, JSON.stringify(seeded)) } catch { /* ignore */ }
@@ -104,7 +104,7 @@ export function setState(fn) {
 }
 export function resetAll(demo) {
   const d = defaults()
-  setState(demo ? { ...seedDemo(d), onboarded: true, profile: { ...d.profile, name: state.profile.name }, sync: state.sync } : { ...d, sync: state.sync })
+  setState(demo ? { ...seedDemo(d), onboarded: true, profile: { ...d.profile, name: state.profile.name }, push: state.push } : { ...d, push: state.push })
 }
 
 export function useStore() {

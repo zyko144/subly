@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, dkey, parseKey, sessionsOf } from '../store'
 import { getPosition, distance } from '../sensors'
 import { Icon, Sheet, toast } from './ui'
+import { enablePush, disablePush, testPush, notifyTime, needsInstall } from '../push'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const fmtDist = (d) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`)
@@ -55,6 +56,49 @@ async function searchPlaces(q, near) {
     const j = await r.json()
     return j.map((p) => ({ name: p.display_name.split(',')[0], address: p.display_name.split(',').slice(1, 4).join(',').trim(), lat: Number(p.lat), lng: Number(p.lon) }))
   }
+}
+
+// Heure de salle + notif « T'es allé à la salle ? »
+function Reminder() {
+  const [s, set] = useStore()
+  const [busy, setBusy] = useState(false)
+  const [help, setHelp] = useState(false)
+  const on = s.push?.enabled
+  const toggle = async () => {
+    if (on) { await disablePush(s); return toast('Rappel coupé') }
+    if (needsInstall()) return setHelp(true)
+    setBusy(true)
+    const r = await enablePush(s).catch(() => ({ ok: false, error: 'Erreur' }))
+    setBusy(false)
+    if (r.ok) toast('Rappel activé 🔔')
+    else if (r.error === 'install') setHelp(true)
+    else toast(r.error)
+  }
+  return (
+    <div className="card">
+      <div className="label" style={{ marginBottom: 12 }}>Rappel</div>
+      <div className="row between" style={{ marginBottom: 14 }}>
+        <span style={{ fontWeight: 500 }}>Je vais à la salle vers</span>
+        <input type="time" value={s.profile.gymTime || '18:00'} onChange={(e) => e.target.value && set((st) => ({ ...st, profile: { ...st.profile, gymTime: e.target.value } }))} style={{ width: 132, textAlign: 'center' }} />
+      </div>
+      <div className="row between">
+        <div>
+          <div style={{ fontWeight: 600 }}>Me demander si j'y suis allé</div>
+          <div className="mut" style={{ fontSize: 12 }}>Notif à {notifyTime(s.profile)}, les jours de séance</div>
+        </div>
+        <button className={`toggle ${on ? 'on' : ''}`} onClick={toggle} disabled={busy} />
+      </div>
+      {on && <button className="btn ghost sm" style={{ marginTop: 12 }} onClick={async () => { const r = await testPush(s); toast(r?.ok ? 'Notif envoyée' : 'Échec, réactive le rappel') }}>Envoyer une notif test</button>}
+      <Sheet open={help} onClose={() => setHelp(false)}>
+        <h2 style={{ fontSize: 22 }}>Une étape avant</h2>
+        <p className="mut" style={{ fontSize: 15, lineHeight: 1.5 }}>Sur iPhone, Apple n'envoie les notifs qu'aux applis sur l'écran d'accueil.</p>
+        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>1</div><div>Touche <b>Partager</b> en bas de Safari</div></div>
+        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>2</div><div><b>Sur l'écran d'accueil</b> › Ajouter</div></div>
+        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>3</div><div>Ouvre Grind depuis l'icône et réactive le rappel</div></div>
+        <button className="btn block" style={{ marginTop: 16 }} onClick={() => setHelp(false)}>Compris</button>
+      </Sheet>
+    </div>
+  )
 }
 
 export default function Gym({ onArrive, embedded }) {
@@ -121,6 +165,8 @@ export default function Gym({ onArrive, embedded }) {
           <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>Cherche-la par son nom, pas besoin d'y être.</div>
         </div>
       )}
+
+      <Reminder />
 
       <div className="card">
         <div className="label" style={{ marginBottom: 10 }}>{s.gym ? 'Changer de salle' : 'Chercher ma salle'}</div>

@@ -1,18 +1,16 @@
 import { useState } from 'react'
 import { useStore, dkey, addDays, countDone, badges, streak } from '../store'
-import { Icon, Seg, Header, BadgeIcon, fmt, toast } from './ui'
-import Widgets from './Widgets'
+import { Icon, Seg, Header, BadgeIcon, toast } from './ui'
 
 export default function Progress({ initial = 'weight' }) {
   const [tab, setTab] = useState(initial)
   return (
     <div className="screen">
       <Header sub="Ton évolution" title="Progrès" />
-      <Seg v={tab} set={setTab} tabs={[['weight', 'Poids'], ['stats', 'Stats'], ['badges', 'Succès'], ['widgets', 'Widgets']]} />
+      <Seg v={tab} set={setTab} tabs={[['weight', 'Poids'], ['stats', 'Stats'], ['badges', 'Succès']]} />
       {tab === 'weight' && <Weight />}
       {tab === 'stats' && <Stats />}
       {tab === 'badges' && <Badges />}
-      {tab === 'widgets' && <Widgets embedded />}
     </div>
   )
 }

@@ -25,7 +25,6 @@ export default function Profile({ onArrive, initial = 'info' }) {
   const plan = calcPlan(p)
   const g = s.goals
   const setGoal = (k, v) => set((st) => ({ ...st, goals: { ...st.goals, [k]: v } }))
-  const notif = typeof Notification !== 'undefined' ? Notification.permission : 'indispo'
   const changed = JSON.stringify(p) !== JSON.stringify({ ...s.profile, sessions: sessionsOf(s) })
 
   return (
@@ -90,16 +89,8 @@ export default function Profile({ onArrive, initial = 'info' }) {
       {tab === 'settings' && (
         <>
           <div className="card">
-            <div className="label" style={{ marginBottom: 12 }}>Objectifs</div>
+            <div className="label" style={{ marginBottom: 12 }}>Objectif</div>
             <Num label="Séances / semaine" value={g.sessionsPerWeek} unit="" onChange={(v) => setGoal('sessionsPerWeek', v)} />
-            <Num label="Eau" value={g.water} unit="L" step={0.25} onChange={(v) => setGoal('water', v)} />
-          </div>
-          <div className="card">
-            <div className="label" style={{ marginBottom: 8 }}>Autorisations</div>
-            <div className="list-item"><div className="ico"><Icon n="bell" s={19} /></div><div style={{ flex: 1 }}>Notifications</div>
-              {notif === 'granted' ? <span className="chip on">OK</span> : <button className="btn sm" onClick={() => Notification.requestPermission?.().then(() => toast('Mis à jour'))}>Activer</button>}
-            </div>
-            <div className="list-item"><div className="ico"><Icon n="pin" s={19} /></div><div style={{ flex: 1 }}>Localisation</div><span className="mut" style={{ fontSize: 12 }}>Dans « Ma salle »</span></div>
           </div>
           <div className="card">
             <div className="label" style={{ marginBottom: 10 }}>Données</div>
@@ -112,7 +103,7 @@ export default function Profile({ onArrive, initial = 'info' }) {
               </div>
             </div>
           </div>
-          <p className="mut" style={{ textAlign: 'center', fontSize: 12 }}>Grind · v0.3</p>
+          <p className="mut" style={{ textAlign: 'center', fontSize: 12 }}>Grind · v0.4</p>
         </>
       )}
     </div>
