@@ -539,3 +539,10 @@ html, body { overscroll-behavior: none; }
 .fab { width: 66px !important; height: 72px !important; margin: -36px 0 0 !important; }
 .app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 .coach.tab { padding-bottom: calc(78px + max(6px, calc(env(safe-area-inset-bottom) - 14px))); }
+
+/* ---- Le chrono garde sa taille ---- */
+.nav button.fab svg, .nav .fab svg { width: 100% !important; height: 100% !important; }
+
+/* ---- La page ne rebondit plus : seul le contenu défile, la barre ne bouge jamais ---- */
+html, body { height: 100%; overflow: hidden; }
+#root { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }

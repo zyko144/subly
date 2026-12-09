@@ -26,7 +26,7 @@ export default function App() {
   const [arrive, setArrive] = useState(q.has('arrive'))
   const [timerOpen, setTimerOpen] = useState(false)
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
-  useEffect(() => { window.scrollTo(0, 0) }, [nav])
+  useEffect(() => { window.scrollTo(0, 0); document.getElementById('root')?.scrollTo(0, 0) }, [nav])
   // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
   useEffect(() => {
     if (!s.onboarded || !s.gym) return

@@ -46,7 +46,7 @@ export default function Profile({ onArrive, initial }) {
   const toggleS = (t) => setP((x) => ({ ...x, sessions: x.sessions.includes(t) ? x.sessions.filter((y) => y !== t) : [...x.sessions, t] }))
   const changed = JSON.stringify(p) !== JSON.stringify({ ...s.profile, sessions: sessionsOf(s) })
   const save = () => { applyProfile(p); toast('Enregistré, programme mis à jour'); setPage(null) }
-  const open = (pg) => { setP({ ...s.profile, sessions: sessionsOf(s) }); setPage(pg); window.scrollTo(0, 0) }
+  const open = (pg) => { setP({ ...s.profile, sessions: sessionsOf(s) }); setPage(pg); document.getElementById('root')?.scrollTo(0, 0) }
   const plan = calcPlan(s.profile)
 
   if (page === 'info') return (
