@@ -27,37 +27,50 @@ export default function Calendar() {
         <button className="btn ghost sm" onClick={() => setTpl(true)}>Semaine type</button>
       </div>
 
-      <div className="card" style={{ padding: '16px 12px' }}>
-        <div className="row between" style={{ marginBottom: 6, padding: '0 4px' }}>
-          <button className="gbtn" onClick={() => setCur(new Date(y, m - 1, 1))} aria-label="Mois précédent"><Icon n="chevL" s={20} /></button>
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontSize: 19, textTransform: 'capitalize' }}>{MONTHS[m]} {y}</h2>
-            <div className="mut" style={{ fontSize: 12, marginTop: 2 }}>{monthDone} séance{monthDone > 1 ? 's' : ''} · {monthPlanned} à venir</div>
-          </div>
-          <button className="gbtn" onClick={() => setCur(new Date(y, m + 1, 1))} aria-label="Mois suivant"><Icon n="chevR" s={20} /></button>
-        </div>
-        <div className="cal2">
-          {DOW.map((d, i) => <div key={i} className="h">{d}</div>)}
-          {cells.map((d) => {
-            const k = dkey(d)
-            const done = s.done[k], plan = s.plan[k]
-            const st = done ? 'done' : plan?.type === 'rest' ? 'rest' : plan?.type === 'workout' ? (k < todayK ? 'missed' : 'plan') : ''
-            return (
-              <button key={k} className={`cd ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
-                <span className="n">{d.getDate()}</span>
-                <i className={`pt ${st}`} />
-              </button>
-            )
-          })}
-        </div>
-        <div className="row mut" style={{ justifyContent: 'center', gap: 16, fontSize: 12, marginTop: 10 }}>
-          <span className="row" style={{ gap: 6 }}><i className="pt done" />Fait</span>
-          <span className="row" style={{ gap: 6 }}><i className="pt plan" />Prévu</span>
-          <span className="row" style={{ gap: 6 }}><i className="pt rest" />Repos</span>
-          <span className="row" style={{ gap: 6 }}><i className="pt missed" />Raté</span>
-        </div>
+      <div className="row between" style={{ margin: '4px 0 10px' }}>
+        <button className="gbtn glass" onClick={() => setCur(new Date(y, m - 1, 1))} aria-label="Mois précédent"><Icon n="chevL" s={20} /></button>
+        <h2 style={{ fontSize: 22, textTransform: 'capitalize' }}>{MONTHS[m]} {y}</h2>
+        <button className="gbtn glass" onClick={() => setCur(new Date(y, m + 1, 1))} aria-label="Mois suivant"><Icon n="chevR" s={20} /></button>
       </div>
-      <p className="mut" style={{ fontSize: 12, textAlign: 'center' }}>Touche un jour pour le modifier.</p>
+
+      <div className="cal3">
+        {DOW.map((d, i) => <div key={i} className="h">{d}</div>)}
+        {cells.slice(0, cells[35].getMonth() === m ? 42 : 35).map((d) => {
+          const k = dkey(d)
+          const done = s.done[k], plan = s.plan[k]
+          const st = done ? 'done' : plan?.type === 'rest' ? 'rest' : plan?.type === 'workout' ? (k < todayK ? 'missed' : 'plan') : ''
+          return (
+            <button key={k} className={`pill ${st} ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
+              {d.getDate()}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="row mut" style={{ justifyContent: 'center', gap: 16, fontSize: 13, margin: '14px 0 18px' }}>
+        <span className="row" style={{ gap: 6 }}><i className="lg done" />Fait</span>
+        <span className="row" style={{ gap: 6 }}><i className="lg plan" />Prévu</span>
+        <span className="row" style={{ gap: 6 }}><i className="lg missed" />Raté</span>
+      </div>
+
+      <div className="card">
+        <div className="label" style={{ marginBottom: 4 }}>Les 7 prochains jours</div>
+        {[...Array(7)].map((_, i) => {
+          const d = addDays(now, i), k = dkey(d)
+          const done = s.done[k], plan = s.plan[k]
+          const label = done ? done.label : plan?.type === 'workout' ? plan.label : 'Repos'
+          return (
+            <button key={k} className="list-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSel(k)}>
+              <div style={{ width: 54 }}>
+                <div style={{ fontWeight: 700, fontSize: 15, textTransform: 'capitalize' }}>{i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</div>
+                <div className="mut" style={{ fontSize: 12 }}>{d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
+              </div>
+              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' ? 'var(--mut)' : '#fff' }}>{label}</div>
+              {done ? <span className="lg done" /> : label === 'Repos' ? <Icon n="moon" s={16} /> : <span className="lg plan" />}
+            </button>
+          )
+        })}
+      </div>
 
       <DaySheet k={sel} onClose={() => setSel(null)} s={s} set={set} />
       <TemplateSheet open={tpl} onClose={() => setTpl(false)} s={s} set={set} />
