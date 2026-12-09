@@ -599,3 +599,9 @@ html, body { height: auto !important; min-height: 100%; }
 /* ---- Barre vraiment tout en bas (compense la zone morte de l'iPhone) ---- */
 html, body { overflow: visible !important; }
 .nav { bottom: calc(-1 * var(--gap, 0px)) !important; padding-bottom: max(4px, calc(var(--gap, 0px) > 0 ? 0px : 0px)) !important; padding-bottom: calc(env(safe-area-inset-bottom) * 0.25 + 4px) !important; }
+
+/* ---- Fin de la zone noire : plus de conteneur qui coupe la barre ---- */
+html, body { height: auto !important; min-height: 100% !important; overflow: visible !important; }
+html { overscroll-behavior: none; background: #060607; }
+#root { position: static !important; inset: auto !important; height: auto !important; min-height: 100vh; overflow: visible !important; }
+.nav { bottom: calc(-1 * var(--gap, 0px)) !important; padding-bottom: 4px !important; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Home from './components/Home'
 import { ArrivalSheet } from './components/Gym'
 import Calendar from './components/Calendar'
@@ -102,7 +103,7 @@ export default function App() {
           </div>
         </div>
       )}
-      <nav className="nav">
+      {createPortal(<nav className="nav">
         <div className="nav-in">
           {TABS.slice(0, 2).map(([id, label, ic]) => (
             <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}><Icon n={ic} s={22} />{label}</button>
@@ -112,7 +113,7 @@ export default function App() {
             <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}><Icon n={ic} s={22} />{label}</button>
           ))}
         </div>
-      </nav>
+      </nav>, document.body)}
     </div>
   )
 }
