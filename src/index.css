@@ -651,3 +651,4 @@ html.navhide .nav { transform: translate(-50%, 140%) !important; opacity: 0; poi
 .card:active { transform: scale(.985); }
 .sheet { animation: up .42s cubic-bezier(.22,1,.36,1) !important; }
 .backdrop { animation: fade .3s ease !important; }
+.card:active { transform: none; }
