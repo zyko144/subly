@@ -412,3 +412,19 @@ select option { background: #151518; }
 @keyframes flash { from { filter: brightness(1) } to { filter: brightness(1.25) } }
 .btn.dark { background: #160800; color: #ffb36b; box-shadow: none; }
 .btn.dark.ghosty { background: rgba(22, 8, 0, .18); color: #160800; }
+
+/* ---- Bouton chrono : version designée ---- */
+.fab { position: relative; width: 74px !important; height: 74px !important; margin: -34px 2px 0 !important; background: none !important; box-shadow: none !important; }
+.fab-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fab-core { position: absolute; inset: 7px; border-radius: 50%; display: grid; place-items: center; color: #1a0800;
+  background: radial-gradient(circle at 32% 26%, #ffc27a 0%, #ff8a1f 34%, #ff5e00 62%, #d94400 100%);
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .55), inset 0 -4px 8px rgba(120, 30, 0, .45), 0 10px 24px rgba(255, 94, 0, .55), 0 0 0 4px #0c0c0e;
+  transition: transform .15s; }
+.fab-core::after { content: ''; position: absolute; top: 5px; left: 12px; right: 12px; height: 38%; border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); pointer-events: none; }
+.fab:active .fab-core { transform: scale(.92); }
+.fab:not(.run) .fab-core { animation: fabGlow 3.2s ease-in-out infinite; }
+@keyframes fabGlow { 0%, 100% { box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 -4px 8px rgba(120,30,0,.45), 0 10px 24px rgba(255,94,0,.45), 0 0 0 4px #0c0c0e }
+  50% { box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 -4px 8px rgba(120,30,0,.45), 0 10px 34px rgba(255,94,0,.8), 0 0 0 4px #0c0c0e } }
+.fab-time { position: relative; z-index: 1; font-size: 15px; font-weight: 800; letter-spacing: -.02em; color: #1a0800; }
+.fab.run .fab-core { background: radial-gradient(circle at 32% 26%, #ffb064 0%, #ff7a12 45%, #e04a00 100%); }

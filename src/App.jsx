@@ -107,14 +107,33 @@ export default function App() {
           {TABS.slice(0, 2).map(([id, label, ic]) => (
             <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}><Icon n={ic} s={22} />{label}</button>
           ))}
-          <button className={`fab ${running ? 'run' : ''}`} onClick={() => setTimerOpen(true)} aria-label="Chrono de repos">
-            {running ? <span className="num">{fmtSec(remaining(s.timer))}</span> : <Icon n="timer" s={26} w={2.2} />}
-          </button>
+          <Fab running={running} left={remaining(s.timer)} total={s.timer.total || s.timer.last} onClick={() => setTimerOpen(true)} />
           {TABS.slice(2).map(([id, label, ic]) => (
             <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}><Icon n={ic} s={22} />{label}</button>
           ))}
         </div>
       </nav>
     </div>
+  )
+}
+
+// Bouton chrono au centre : pastille orange en relief, anneau de progression pendant le repos
+function Fab({ running, left, total, onClick }) {
+  const R = 33, L = 2 * Math.PI * R
+  return (
+    <button className={`fab ${running ? 'run' : ''}`} onClick={onClick} aria-label="Chrono de repos">
+      <svg className="fab-ring" viewBox="0 0 74 74">
+        <circle cx="37" cy="37" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" />
+        {running && <circle cx="37" cy="37" r={R} fill="none" stroke="#ffb26b" strokeWidth="4" strokeLinecap="round"
+          strokeDasharray={L} strokeDashoffset={L * (1 - Math.max(0, Math.min(1, left / total)))} transform="rotate(-90 37 37)" style={{ transition: 'stroke-dashoffset .3s linear' }} />}
+      </svg>
+      <span className="fab-core">
+        {running ? <span className="num fab-time">{fmtSec(left)}</span> : (
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1a0800" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 2.5h4M12 2.5v2.2" /><circle cx="12" cy="13.5" r="7.8" /><path d="M12 13.5V9.6M18.2 7.3l1.3-1.3" />
+          </svg>
+        )}
+      </span>
+    </button>
   )
 }
