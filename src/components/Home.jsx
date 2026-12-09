@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed, markRest } from '../store'
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
-import Mascot from './Mascot'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-export default function Home({ go, openTimer, openCoach }) {
+export default function Home({ go, openTimer }) {
   const [s, set] = useStore()
   const [other, setOther] = useState(false)
   const today = new Date()
@@ -127,15 +126,6 @@ export default function Home({ go, openTimer, openCoach }) {
           </>
         )}
       </div>
-
-      <button className="card coach-card" onClick={openCoach}>
-        <Mascot size={58} />
-        <div style={{ flex: 1, textAlign: 'left' }}>
-          <div style={{ fontWeight: 700, fontSize: 17 }}>Coach Grind</div>
-          <div className="mut" style={{ fontSize: 13 }}>{s.chats?.length ? 'Reprendre la discussion' : 'Pose-lui tes questions, il suit ta progression'}</div>
-        </div>
-        <Icon n="chevR" s={16} />
-      </button>
 
       <div className="sec">Activité Apple</div>
       <div className="card list">

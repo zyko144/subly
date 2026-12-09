@@ -77,7 +77,7 @@ export default function App() {
   if (!s.onboarded && !q.has('skip')) return <>{bg}<Onboarding /></>
 
   const screens = {
-    home: <Home go={go} openTimer={() => setTimerOpen(true)} openCoach={() => go('coach')} />,
+    home: <Home go={go} openTimer={() => setTimerOpen(true)} />,
     calendar: <Calendar />,
     coach: <Coach tab go={go} />,
     profile: <Profile initial={nav.sub} onArrive={onArrive} />,
