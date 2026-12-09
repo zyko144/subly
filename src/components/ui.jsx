@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const P = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
@@ -76,11 +76,50 @@ export const RING_COLORS = [
 ]
 
 export function Sheet({ open, onClose, children }) {
-  if (!open) return null
+  // Fenêtre du bas : s'ouvre et se ferme en glissant, et se ferme en la tirant vers le bas
+  const [show, setShow] = useState(open)
+  const [leaving, setLeaving] = useState(false)
+  const kept = useRef(children)
+  if (open) kept.current = children
+  const ref = useRef(null)
+  const drag = useRef(null)
+  useEffect(() => {
+    if (open) { setShow(true); setLeaving(false); return }
+    if (!show) return
+    setLeaving(true)
+    const t = setTimeout(() => { setShow(false); setLeaving(false) }, 420)
+    return () => clearTimeout(t)
+  }, [open]) // eslint-disable-line
+  if (!show) return null
+  const el = () => ref.current
+  const onStart = (e) => {
+    if (leaving) return
+    const sc = el()
+    const inScroll = e.target.closest('.sheet') && sc.scrollTop > 0
+    if (inScroll || e.target.closest('input, textarea, .rng')) { drag.current = null; return }
+    drag.current = { y: e.touches[0].clientY, t: Date.now(), dy: 0 }
+    sc.style.transition = 'none'
+  }
+  const onMove = (e) => {
+    const d = drag.current; if (!d) return
+    const dy = e.touches[0].clientY - d.y
+    d.dy = dy > 0 ? dy : dy / 6
+    el().style.transform = `translate(-50%, ${d.dy}px)`
+  }
+  const onEnd = () => {
+    const d = drag.current; drag.current = null; if (!d) return
+    const sc = el()
+    const fast = d.dy > 60 && (d.dy / (Date.now() - d.t)) > 0.6
+    sc.style.transition = 'transform .42s cubic-bezier(.22,1,.36,1)'
+    if (d.dy > 130 || fast) { sc.style.transform = 'translate(-50%, 110%)'; setLeaving(true); setTimeout(() => onClose?.(), 220) }
+    else sc.style.transform = 'translate(-50%, 0)'
+  }
   return (
     <>
-      <div className="backdrop" onClick={onClose} />
-      <div className="sheet"><div className="grab" />{children}</div>
+      <div className={`backdrop ${leaving ? 'out' : ''}`} onClick={onClose} />
+      <div ref={ref} className={`sheet ${leaving ? 'out' : ''}`} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd}>
+        <div className="grab" />{open ? children : kept.current}
+      </div>
     </>
   )
 }

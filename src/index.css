@@ -652,3 +652,18 @@ html.navhide .nav { transform: translate(-50%, 140%) !important; opacity: 0; poi
 .sheet { animation: up .42s cubic-bezier(.22,1,.36,1) !important; }
 .backdrop { animation: fade .3s ease !important; }
 .card:active { transform: none; }
+
+/* ---- Plus doux, moins direct ---- */
+.page { animation: pageFade .5s cubic-bezier(.22,1,.36,1); }
+.page.from-right { animation: pageRight .55s cubic-bezier(.22,1,.36,1); }
+.page.from-left { animation: pageLeft .55s cubic-bezier(.22,1,.36,1); }
+@keyframes pageRight { from { opacity: 0; transform: translateX(70px) } to { opacity: 1; transform: none } }
+@keyframes pageLeft { from { opacity: 0; transform: translateX(-70px) } to { opacity: 1; transform: none } }
+.sheet { animation: up .5s cubic-bezier(.22,1,.36,1) !important; touch-action: pan-y; }
+.sheet.out { animation: sheetDown .42s cubic-bezier(.4,0,.2,1) forwards !important; }
+.backdrop { animation: fade .4s ease !important; }
+.backdrop.out { animation: bdOut .4s ease forwards !important; }
+@keyframes sheetDown { from { transform: translate(-50%, 0) } to { transform: translate(-50%, 110%) } }
+@keyframes bdOut { to { opacity: 0 } }
+.sheet .grab { width: 44px; height: 5px; margin-bottom: 16px; background: rgba(255,255,255,.28); }
+.nav { transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .4s ease !important; }

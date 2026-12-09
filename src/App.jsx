@@ -80,30 +80,52 @@ export default function App() {
   }
   // Barre du bas cachée (glisse vers le bas) quand le chrono est ouvert
   useEffect(() => { document.documentElement.classList.toggle('navhide', timerOpen) }, [timerOpen])
-  // Glisser le doigt : vers la droite = page de gauche, vers la gauche = page de droite
+  // Glisser le doigt : la page suit le doigt, puis glisse vers la page de gauche/droite
   const touch = useRef(null)
   useEffect(() => {
+    const page = () => document.querySelector('.page')
     const start = (e) => {
       const t = e.touches[0]
       const el = e.target
-      if (timerOpen || arrive || document.documentElement.classList.contains('kb') || el.closest('input, textarea, select, .sheet, .seg, .rng, .noswipe')) { touch.current = null; return }
-      touch.current = { x: t.clientX, y: t.clientY, t: Date.now() }
+      if (timerOpen || arrive || document.documentElement.classList.contains('kb') || el.closest('input, textarea, select, .sheet, .backdrop, .seg, .rng, .noswipe') || t.clientX < 20 || t.clientX > innerWidth - 20) { touch.current = null; return }
+      touch.current = { x: t.clientX, y: t.clientY, t: Date.now(), lock: null, dx: 0 }
     }
-    const end = (e) => {
-      const st = touch.current; touch.current = null
-      if (!st) return
-      const t = e.changedTouches[0]
+    const move = (e) => {
+      const st = touch.current; if (!st) return
+      const t = e.touches[0]
       const dx = t.clientX - st.x, dy = t.clientY - st.y
-      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st.t > 700) return
-      if (st.x < 24 || st.x > innerWidth - 24) return // bords : laissés au système
+      if (!st.lock) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; st.lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y' }
+      if (st.lock !== 'x') return
       const i = ORDER.indexOf(nav.tab)
-      const j = dx > 0 ? i - 1 : i + 1
-      if (j >= 0 && j < ORDER.length) { navigator.vibrate?.(8); go(ORDER[j]) }
+      const edge = (dx > 0 && i === 0) || (dx < 0 && i === ORDER.length - 1)
+      st.dx = edge ? dx / 5 : dx * 0.55
+      const p = page(); if (!p) return
+      p.style.animation = 'none'; p.style.transition = 'none'
+      p.style.transform = `translateX(${st.dx}px)`
+      p.style.opacity = String(1 - Math.min(Math.abs(st.dx) / 500, 0.35))
+    }
+    const end = () => {
+      const st = touch.current; touch.current = null
+      if (!st || st.lock !== 'x') return
+      const p = page()
+      const i = ORDER.indexOf(nav.tab)
+      const fast = Math.abs(st.dx) > 30 && Math.abs(st.dx) / (Date.now() - st.t) > 0.35
+      const j = st.dx > 0 ? i - 1 : i + 1
+      if ((Math.abs(st.dx) > 70 || fast) && j >= 0 && j < ORDER.length) {
+        if (p) { p.style.transition = 'transform .28s cubic-bezier(.4,0,.2,1), opacity .28s'; p.style.transform = `translateX(${st.dx > 0 ? 120 : -120}px)`; p.style.opacity = '0' }
+        navigator.vibrate?.(8)
+        setTimeout(() => go(ORDER[j]), 200)
+      } else if (p) {
+        p.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1), opacity .45s'
+        p.style.transform = 'translateX(0)'; p.style.opacity = '1'
+      }
     }
     addEventListener('touchstart', start, { passive: true })
+    addEventListener('touchmove', move, { passive: true })
     addEventListener('touchend', end, { passive: true })
-    return () => { removeEventListener('touchstart', start); removeEventListener('touchend', end) }
+    return () => { removeEventListener('touchstart', start); removeEventListener('touchmove', move); removeEventListener('touchend', end) }
   })
+
   const onArrive = () => setArrive(true)
   const bg = <div className="bg"><i /><i /><i /><i /></div>
 
