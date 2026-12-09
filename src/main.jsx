@@ -22,7 +22,8 @@ const fitBottom = () => {
   p.remove()
   const portrait = screen.height > screen.width
   const full = portrait ? screen.height : screen.width
-  const gap = Math.max(0, Math.min(90, Math.round(full - h)))
+  const standalone = window.navigator.standalone === true
+  const gap = standalone ? Math.max(0, Math.min(90, Math.round(full - h))) : 0
   if (!document.documentElement.classList.contains('kb')) document.documentElement.style.setProperty('--gap', `${gap}px`)
 }
 fitBottom()
