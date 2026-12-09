@@ -6,9 +6,14 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google'
 
 export const config = { maxDuration: 60 }
 
-const key = process.env.GEMINI_API_KEY
-const google = key ? createGoogleGenerativeAI({ apiKey: key }) : null
-const model = () => google(process.env.GEMINI_MODEL || 'gemini-2.5-flash')
+// Plusieurs clés possibles, séparées par « ; » : si une atteint sa limite gratuite, on passe à la suivante
+const KEYS = (process.env.GEMINI_API_KEY || '').split(/[;,\s]+/).map((k) => k.trim()).filter(Boolean)
+const MODEL_ID = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+const providers = KEYS.map((apiKey) => createGoogleGenerativeAI({ apiKey }))
+const google = providers.length ? true : null
+let next = 0
+// Ordre d'essai : on tourne entre les clés pour répartir l'usage
+const order = () => { const start = next++ % providers.length; return providers.map((_, i) => providers[(start + i) % providers.length]) }
 
 const SYSTEM = `Tu es Coach Grind, le coach sportif intégré à l'appli Grind.
 
@@ -39,29 +44,42 @@ export async function POST(request) {
   if (!messages.length || messages.at(-1).role !== 'user') return new Response('Message manquant', { status: 400 })
   const context = JSON.stringify(body.context || {}).slice(0, 12000)
 
-  try {
-    const result = streamText({
-      model: model(),
-      system: `${SYSTEM}\n\nDate du jour : ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\nDonnées de l'utilisateur (JSON) :\n${context}`,
-      messages,
-      maxOutputTokens: 700,
-      temperature: 0.7,
-    })
-    return result.toTextStreamResponse({ headers: { 'Cache-Control': 'no-store' } })
-  } catch (e) {
-    console.error(e)
-    return new Response('Le coach est indisponible', { status: 500 })
+  const system = `${SYSTEM}\n\nDate du jour : ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\nDonnées de l'utilisateur (JSON) :\n${context}`
+  for (const provider of order()) {
+    try {
+      const result = streamText({ model: provider(MODEL_ID), system, messages, maxOutputTokens: 700, temperature: 0.7, maxRetries: 0 })
+      const it = result.textStream[Symbol.asyncIterator]()
+      const first = await it.next() // une erreur de quota arrive ici : on essaie alors la clé suivante
+      const enc = new TextEncoder()
+      const stream = new ReadableStream({
+        async start(ctrl) {
+          try {
+            if (!first.done) ctrl.enqueue(enc.encode(first.value))
+            for (let r = await it.next(); !r.done; r = await it.next()) ctrl.enqueue(enc.encode(r.value))
+          } catch (e) { console.error(e) }
+          ctrl.close()
+        },
+      })
+      return new Response(stream, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
+    } catch (e) {
+      console.error('clé en échec, suivante', String(e?.message || e).slice(0, 200))
+    }
   }
+  return new Response('Le coach est indisponible', { status: 503 })
 }
 
 // Vérification rapide que le coach répond (GET /api/coach?check=1)
 export async function GET(request) {
   if (!new URL(request.url).searchParams.has('check')) return Response.json({ ok: true, active: !!google })
   if (!google) return Response.json({ ok: false, error: 'GEMINI_API_KEY manquante' }, { status: 503 })
-  try {
-    const { text } = await generateText({ model: model(), prompt: 'Réponds uniquement : OK', maxOutputTokens: 20 })
-    return Response.json({ ok: true, reply: text.trim().slice(0, 40) })
-  } catch (e) {
-    return Response.json({ ok: false, error: String(e?.message || e).slice(0, 300) }, { status: 500 })
+  const results = []
+  for (const [i, provider] of providers.entries()) {
+    try {
+      const { text } = await generateText({ model: provider(MODEL_ID), prompt: 'Réponds uniquement : OK', maxOutputTokens: 20, maxRetries: 0 })
+      results.push({ key: i + 1, ok: true, reply: text.trim().slice(0, 20) })
+    } catch (e) {
+      results.push({ key: i + 1, ok: false, error: String(e?.message || e).slice(0, 160) })
+    }
   }
+  return Response.json({ ok: results.some((r) => r.ok), model: MODEL_ID, keys: results })
 }

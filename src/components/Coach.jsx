@@ -50,7 +50,7 @@ export default function Coach({ onClose }) {
     setState((st) => ({ ...st, chat: [...history, { role: 'assistant', content: '' }].slice(-40) }))
     try {
       const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(s) }) })
-      if (r.status === 503) throw new Error('off')
+      if (r.status === 503 && (await r.clone().text()).includes('activé')) throw new Error('off')
       if (!r.ok || !r.body) throw new Error()
       const reader = r.body.getReader(), dec = new TextDecoder()
       let answer = ''
