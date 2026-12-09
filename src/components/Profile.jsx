@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SESSION_CHOICES, sessionsOf } from '../store'
+import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SESSION_CHOICES, sessionsOf, startPause, endPause, addDays, dkey, parseKey } from '../store'
 import { notifyTime } from '../push'
 import { Icon, Header, toast, fmt } from './ui'
 import Gym from './Gym'
@@ -106,6 +106,32 @@ export default function Profile({ onArrive, initial }) {
     </Sub>
   )
 
+  if (page === 'pause') {
+    const opts = [[7, '1 semaine'], [14, '2 semaines'], [30, '1 mois'], [null, 'Sans date']]
+    return (
+      <Sub title="Mode pause" back={() => setPage(null)}>
+        <p className="mut" style={{ fontSize: 14, marginTop: -6, lineHeight: 1.5 }}>Vacances, blessure, malade : tes séances sont mises en pause, ta série ne se casse pas et tu ne reçois plus de rappel. Ton programme reprend tout seul.</p>
+        {s.pause.on ? (
+          <div className="card">
+            <div style={{ fontWeight: 700, fontSize: 18 }}>En pause</div>
+            <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{s.pause.until ? `Reprise le ${parseKey(s.pause.until).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}` : 'Sans date de reprise'}</div>
+            <button className="btn block" style={{ marginTop: 14 }} onClick={() => { endPause(); toast("C'est reparti") }}>Reprendre maintenant</button>
+          </div>
+        ) : (
+          <div className="card list">
+            {opts.map(([n, l]) => (
+              <button key={l} className="srow" onClick={() => { startPause(n ? dkey(addDays(new Date(), n - 1)) : null); toast('Pause activée'); setPage(null) }}>
+                <span className="sl">{l}</span>
+                <span className="sv">{n ? `jusqu'au ${addDays(new Date(), n - 1).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}</span>
+                <Icon n="chevR" s={16} />
+              </button>
+            ))}
+          </div>
+        )}
+      </Sub>
+    )
+  }
+
   if (page === 'plan') return (
     <Sub title="Mes besoins" back={() => setPage(null)}>
       <div className="card">
@@ -140,7 +166,8 @@ export default function Profile({ onArrive, initial }) {
       <div className="sec">Entraînement</div>
       <div className="card list">
         <Row icon="dumb" label="Mes séances" value={`${sessionsOf(s).length}`} onClick={() => open('sessions')} />
-        <Row icon="pin" label="Ma salle et rappel" value={s.gym ? (s.push?.enabled ? notifyTime(s.profile) : 'Rappel coupé') : 'À ajouter'} onClick={() => open('gym')} />
+        <Row icon="pin" label="Ma salle et rappel" value={s.gym ? (s.push?.enabled && s.push.reminder !== false ? notifyTime(s.profile) : 'Rappel coupé') : 'À ajouter'} onClick={() => open('gym')} />
+        <Row icon="moon" label="Mode pause" value={s.pause.on ? 'Activé' : ''} onClick={() => open('pause')} />
       </div>
 
       <div className="sec">Moi</div>

@@ -55,13 +55,15 @@ const defaults = () => ({
   gym: null,
   weekTemplate: { 1: 'Pecs épaules triceps', 2: 'Dos biceps', 3: 'rest', 4: 'Jambes', 5: 'Haut du corps', 6: 'rest', 0: 'rest' },
   dismissed: {}, demo: false,
-  push: { enabled: false, endpoint: null },
+  push: { enabled: false, endpoint: null, reminder: false },
+  pause: { on: false, until: null },
+  timer: { endAt: null, total: 90, left: null, last: 90, useIOS: false },
 })
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push } } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer } } }
   } catch { /* stockage indisponible */ }
   // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
   const fresh = defaults()
@@ -127,7 +129,7 @@ export function streak(s) {
   for (let guard = 0; guard < 1000; guard++) {
     const k = dkey(d)
     if (s.done[k]) n++
-    else if (!(s.plan[k]?.type === 'rest' || (!s.plan[k] && s.weekTemplate[d.getDay()] === 'rest'))) break
+    else if (!(s.plan[k]?.type === 'rest' || s.plan[k]?.type === 'pause' || (!s.plan[k] && s.weekTemplate[d.getDay()] === 'rest'))) break
     d = addDays(d, -1)
   }
   return n
@@ -153,4 +155,47 @@ export function badges(s) {
     { id: 'gps', icon: 'pin', name: 'Pilier de salle', desc: '20 arrivées détectées', got: gps >= 20, p: Math.min(gps / 20, 1) },
     { id: 'var', icon: 'weight', name: 'Complet', desc: '4 séances différentes', got: kinds >= 4, p: Math.min(kinds / 4, 1) },
   ]
+}
+
+/* ---------- Mode pause ---------- */
+export function startPause(until) {
+  const end = until ? parseKey(until) : addDays(new Date(), 60)
+  setState((s) => {
+    const plan = { ...s.plan }
+    for (let d = new Date(); dkey(d) <= dkey(end); d = addDays(d, 1)) { const k = dkey(d); if (!s.done[k]) plan[k] = { type: 'pause' } }
+    return { ...s, plan, pause: { on: true, until: until || null } }
+  })
+}
+export function endPause() {
+  setState((s) => {
+    const plan = { ...s.plan }
+    for (let i = 0; i < 70; i++) {
+      const d = addDays(new Date(), i), k = dkey(d)
+      if (plan[k]?.type === 'pause') { const t = s.weekTemplate[d.getDay()]; plan[k] = t === 'rest' ? { type: 'rest' } : { type: 'workout', label: t } }
+    }
+    return { ...s, plan, pause: { on: false, until: null } }
+  })
+}
+
+/* ---------- Séance ratée à décaler ---------- */
+export function missedSession(s) {
+  if (s.pause?.on) return null
+  for (let i = 1; i <= 3; i++) {
+    const k = dkey(addDays(new Date(), -i)), p = s.plan[k]
+    if (p?.type === 'workout' && !s.done[k] && !p.skipped) return { k, label: p.label, ago: i }
+  }
+  return null
+}
+export function freeDay(s) {
+  for (let i = 0; i < 7; i++) {
+    const k = dkey(addDays(new Date(), i)), p = s.plan[k]
+    if (!s.done[k] && (!p || p.type === 'rest')) return { k, i }
+  }
+  return null
+}
+export function moveMissed(s, missed, target) {
+  setState((st) => ({ ...st, plan: { ...st.plan, [missed.k]: { ...st.plan[missed.k], skipped: true, movedTo: target.k }, [target.k]: { type: 'workout', label: missed.label } } }))
+}
+export function skipMissed(missed) {
+  setState((st) => ({ ...st, plan: { ...st.plan, [missed.k]: { ...st.plan[missed.k], skipped: true } } }))
 }

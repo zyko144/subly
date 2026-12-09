@@ -35,7 +35,7 @@ export default function Calendar() {
         {cells.slice(0, cells[35].getMonth() === m ? 42 : 35).map((d) => {
           const k = dkey(d)
           const done = s.done[k], plan = s.plan[k]
-          const st = done ? 'done' : plan?.type === 'rest' ? 'rest' : plan?.type === 'workout' ? (k < todayK ? 'missed' : 'plan') : ''
+          const st = done ? 'done' : plan?.type === 'rest' || plan?.type === 'pause' || plan?.skipped ? 'rest' : plan?.type === 'workout' ? (k < todayK ? 'missed' : 'plan') : ''
           return (
             <button key={k} className={`pill ${st} ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
               {d.getDate()}
@@ -55,15 +55,15 @@ export default function Calendar() {
         {[...Array(7)].map((_, i) => {
           const d = addDays(now, i), k = dkey(d)
           const done = s.done[k], plan = s.plan[k]
-          const label = done ? done.label : plan?.type === 'workout' ? plan.label : 'Repos'
+          const label = done ? done.label : plan?.type === 'workout' ? plan.label : plan?.type === 'pause' ? 'Pause' : 'Repos'
           return (
             <button key={k} className="list-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSel(k)}>
               <div style={{ width: 54 }}>
                 <div style={{ fontWeight: 700, fontSize: 15, textTransform: 'capitalize' }}>{i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</div>
                 <div className="mut" style={{ fontSize: 12 }}>{d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
               </div>
-              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' ? 'var(--mut)' : '#fff' }}>{label}</div>
-              {done ? <span className="lg done" /> : label === 'Repos' ? <Icon n="moon" s={16} /> : <span className="lg plan" />}
+              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' || label === 'Pause' ? 'var(--mut)' : '#fff' }}>{label}</div>
+              {done ? <span className="lg done" /> : label === 'Repos' || label === 'Pause' ? <Icon n="moon" s={16} /> : <span className="lg plan" />}
             </button>
           )
         })}

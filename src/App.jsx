@@ -6,7 +6,9 @@ import Progress from './components/Progress'
 import Profile from './components/Profile'
 import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
-import { useStore, setState, dkey } from './store'
+import { useStore, setState, dkey, endPause } from './store'
+import TimerSheet, { useTick } from './components/Timer'
+import { finishTimer, remaining, fmtSec } from './timer'
 import { autoCheckGym } from './sensors'
 import { syncPush } from './push'
 
@@ -22,6 +24,7 @@ export default function App() {
   const [s] = useStore()
   const [nav, setNav] = useState({ tab: q.get('tab') || 'home', sub: q.get('sub') || undefined })
   const [arrive, setArrive] = useState(q.has('arrive'))
+  const [timerOpen, setTimerOpen] = useState(false)
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
   useEffect(() => { window.scrollTo(0, 0) }, [nav])
   // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
@@ -37,8 +40,18 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', run)
   }, [s.onboarded, s.gym, s.done, s.dismissed])
 
-  // Heure ou programme modifiés : on prévient le serveur des notifs
-  useEffect(() => { syncPush(s) }, [s.profile.gymTime, s.profile.duration, JSON.stringify(s.weekTemplate)]) // eslint-disable-line
+  // Heure, programme ou pause modifiés : on prévient le serveur des notifs
+  useEffect(() => { syncPush(s) }, [s.profile.gymTime, s.profile.duration, JSON.stringify(s.weekTemplate), s.pause.on]) // eslint-disable-line
+  // Pause terminée (date de reprise passée) : on reprend le programme
+  useEffect(() => { if (s.pause.on && s.pause.until && s.pause.until < dkey()) endPause() }, []) // eslint-disable-line
+  // Chrono de repos : fin détectée quand l'appli est ouverte
+  const running = !!s.timer.endAt
+  useTick(running)
+  useEffect(() => {
+    if (!running) return
+    const id = setInterval(() => { if (Date.now() >= s.timer.endAt) finishTimer() }, 250)
+    return () => clearInterval(id)
+  }, [running, s.timer.endAt])
 
   const go = (tab, sub) => setNav({ tab, sub })
   const onArrive = () => setArrive(true)
@@ -47,7 +60,7 @@ export default function App() {
   if (!s.onboarded && !q.has('skip')) return <>{bg}<Onboarding /></>
 
   const screens = {
-    home: <Home go={go} />,
+    home: <Home go={go} openTimer={() => setTimerOpen(true)} />,
     calendar: <Calendar />,
     progress: <Progress />,
     profile: <Profile initial={nav.sub} onArrive={onArrive} />,
@@ -59,12 +72,17 @@ export default function App() {
       <Toaster />
       <div key={nav.tab + (nav.sub || '')}>{screens[nav.tab] || screens.home}</div>
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
+      <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />
       <nav className="nav">
         <div className="nav-in">
-          {TABS.map(([id, label, ic]) => (
-            <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}>
-              <Icon n={ic} s={22} />{label}
-            </button>
+          {TABS.slice(0, 2).map(([id, label, ic]) => (
+            <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}><Icon n={ic} s={22} />{label}</button>
+          ))}
+          <button className={`fab ${running ? 'run' : ''}`} onClick={() => setTimerOpen(true)} aria-label="Chrono de repos">
+            {running ? <span className="num">{fmtSec(remaining(s.timer))}</span> : <Icon n="timer" s={26} w={2.2} />}
+          </button>
+          {TABS.slice(2).map(([id, label, ic]) => (
+            <button key={id} className={nav.tab === id ? 'on' : ''} onClick={() => go(id)}><Icon n={ic} s={22} />{label}</button>
           ))}
         </div>
       </nav>

@@ -368,3 +368,39 @@ select option { background: #151518; }
 .field:first-of-type { border-top: 0; }
 .field > span { font-weight: 500; }
 .field input { width: 92px; text-align: right; padding: 9px 10px; }
+
+/* ================= Touches d'orange ================= */
+.btn { background: linear-gradient(135deg, var(--o1), var(--o2)); color: #160800; box-shadow: 0 8px 22px rgba(255, 94, 0, .28); }
+.btn.white { background: linear-gradient(135deg, var(--o1), var(--o2)); color: #160800; }
+.btn.ghost { background: rgba(255, 255, 255, .08); color: var(--txt); box-shadow: var(--hi); }
+.chip.on { background: rgba(255, 94, 0, .16); border-color: rgba(255, 120, 30, .8); color: var(--o3); }
+.opt.on { background: rgba(255, 94, 0, .12); border-color: rgba(255, 120, 30, .8); }
+.opt.on .ck { background: var(--o1); border-color: var(--o1); color: #160800; }
+.toggle.on { background: rgba(255, 94, 0, .3); border-color: var(--o1); }
+.toggle.on::after { background: var(--o2); }
+.progress i, .mini-bar i { background: linear-gradient(90deg, var(--o1), var(--o3)); }
+.dots i.on { background: var(--o2); }
+.bars i.hit { background: linear-gradient(180deg, var(--o3), var(--o1)); }
+.pill.today { outline-color: var(--o2); }
+.pill.plan { border-color: rgba(255, 138, 31, .55); }
+.lg.plan { border-color: rgba(255, 138, 31, .7); }
+.sico { background: rgba(255, 94, 0, .14); color: var(--o2); }
+.sec { color: rgba(255, 160, 80, .85); }
+.brand { color: var(--o2); }
+.seg button.on { background: rgba(255, 94, 0, .2); color: var(--o3); }
+.avatar { border-color: rgba(255, 120, 30, .55); }
+.okdot { box-shadow: 0 0 16px rgba(255, 94, 0, .45); }
+.bico.on { border-color: rgba(255, 138, 31, .55); }
+.rng { accent-color: var(--o1); }
+
+/* ---- Bouton chrono au centre de la barre ---- */
+.nav-in { align-items: center; }
+.fab { flex: none !important; width: 60px; height: 60px; border-radius: 50% !important; margin: -26px 4px 0; display: grid !important; place-items: center; padding: 0 !important;
+  background: linear-gradient(135deg, var(--o1), var(--o2)) !important; color: #160800 !important; box-shadow: 0 10px 26px rgba(255, 94, 0, .5), 0 0 0 5px #0b0b0d; }
+.fab svg { color: #160800 !important; filter: none !important; }
+.fab.run .num { font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
+.fab:active { transform: scale(.94); }
+
+/* ---- Carte repos sur l'accueil ---- */
+.timer-card { width: 100%; display: flex; align-items: center; gap: 14px; margin-bottom: 12px !important; border-color: rgba(255, 120, 30, .5); background: linear-gradient(135deg, rgba(255, 94, 0, .16), rgba(255, 255, 255, .04)); }
+.tc-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--o1); color: #160800; flex: none; }

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useStore, dkey, addDays, streak, countDone, sessionsOf } from '../store'
+import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed } from '../store'
+import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-export default function Home({ go }) {
+export default function Home({ go, openTimer }) {
   const [s, set] = useStore()
   const [other, setOther] = useState(false)
   const today = new Date()
@@ -19,6 +20,11 @@ export default function Home({ go }) {
   const hour = today.getHours()
   const hello = hour < 6 ? 'Bonne nuit' : hour < 18 ? 'Salut' : 'Bonsoir'
   const left = Math.max(0, goal - weekDone)
+  const tm = s.timer
+  const timerOn = !!tm.endAt || tm.left != null
+  const missed = missedSession(s)
+  const target = missed ? freeDay(s) : null
+  const dayName = (k) => (k === dkey() ? "aujourd'hui" : k === dkey(addDays(today, 1)) ? 'demain' : parseKey(k).toLocaleDateString('fr-FR', { weekday: 'long' }))
 
   const validate = (label) => {
     set((x) => ({ ...x, done: { ...x.done, [k]: { label, note: '', time: nowTime(), source: 'manuel' } } }))
@@ -37,6 +43,39 @@ export default function Home({ go }) {
         </div>
         <button className="avatar sm" onClick={() => go('profile')} aria-label="Profil">{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</button>
       </div>
+
+      {timerOn && (
+        <button className="card timer-card" onClick={openTimer}>
+          <span className="tc-ico"><Icon n="timer" s={20} /></span>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div className="mut" style={{ fontSize: 13 }}>Repos {tm.endAt ? 'en cours' : 'en pause'}</div>
+            <div className="num" style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{fmtSec(remaining(tm))}</div>
+          </div>
+          <span className="btn sm" onClick={(e) => { e.stopPropagation(); if (tm.endAt) pauseTimer(s); else startTimer(s, tm.left) }}>{tm.endAt ? 'Pause' : 'Reprendre'}</span>
+        </button>
+      )}
+
+      {s.pause.on && (
+        <div className="card row" style={{ gap: 14, marginBottom: 12 }}>
+          <span className="sico"><Icon n="moon" s={18} /></span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 700 }}>Mode pause</div>
+            <div className="mut" style={{ fontSize: 13 }}>{s.pause.until ? `Jusqu'au ${parseKey(s.pause.until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Ta série est protégée'}</div>
+          </div>
+          <button className="btn sm" onClick={endPause}>Reprendre</button>
+        </div>
+      )}
+
+      {missed && target && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div className="mut" style={{ fontSize: 13 }}>Séance ratée {missed.ago === 1 ? 'hier' : `il y a ${missed.ago} jours`}</div>
+          <div style={{ fontWeight: 700, fontSize: 19, marginTop: 2 }}>{missed.label}</div>
+          <div className="grid2" style={{ marginTop: 12 }}>
+            <button className="btn sm" onClick={() => { moveMissed(s, missed, target); toast(`Décalée à ${dayName(target.k)}`) }}>La faire {dayName(target.k)}</button>
+            <button className="btn ghost sm" onClick={() => skipMissed(missed)}>Laisser tomber</button>
+          </div>
+        </div>
+      )}
 
       <div className="card" style={{ padding: '22px 18px' }}>
         <div className="row" style={{ gap: 20 }}>
@@ -64,8 +103,8 @@ export default function Home({ go }) {
           </div>
         ) : (
           <>
-            <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'rest' ? 'Jour de repos' : 'Rien de prévu'}</div>
-            <div style={{ fontWeight: 700, fontSize: 24, marginTop: 2 }}>{planned || 'Repos'}</div>
+            <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'rest' ? 'Jour de repos' : plan?.type === 'pause' ? 'Mode pause' : 'Rien de prévu'}</div>
+            <div style={{ fontWeight: 700, fontSize: 24, marginTop: 2 }}>{planned || (plan?.type === 'pause' ? 'En pause' : 'Repos')}</div>
             <button className="btn white block" style={{ marginTop: 16 }} onClick={() => (planned ? validate(planned) : setOther(true))}>
               {planned ? "J'y suis allé" : "J'y suis allé quand même"}
             </button>

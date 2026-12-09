@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, dkey, parseKey, sessionsOf } from '../store'
 import { getPosition, distance } from '../sensors'
 import { Icon, Sheet, toast } from './ui'
-import { enablePush, disablePush, testPush, notifyTime, needsInstall } from '../push'
+import { setReminder, testPush, notifyTime, needsInstall } from '../push'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const fmtDist = (d) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`)
@@ -63,12 +63,12 @@ function Reminder() {
   const [s, set] = useStore()
   const [busy, setBusy] = useState(false)
   const [help, setHelp] = useState(false)
-  const on = s.push?.enabled
+  const on = s.push?.enabled && s.push.reminder !== false
   const toggle = async () => {
-    if (on) { await disablePush(s); return toast('Rappel coupé') }
+    if (on) { await setReminder(s, false); return toast('Rappel coupé') }
     if (needsInstall()) return setHelp(true)
     setBusy(true)
-    const r = await enablePush(s).catch(() => ({ ok: false, error: 'Erreur' }))
+    const r = await setReminder(s, true).catch(() => ({ ok: false, error: 'Erreur' }))
     setBusy(false)
     if (r.ok) toast('Rappel activé 🔔')
     else if (r.error === 'install') setHelp(true)
@@ -88,7 +88,7 @@ function Reminder() {
         </div>
         <button className={`toggle ${on ? 'on' : ''}`} onClick={toggle} disabled={busy} />
       </div>
-      {on && <button className="btn ghost sm" style={{ marginTop: 12 }} onClick={async () => { const r = await testPush(s); toast(r?.ok ? 'Notif envoyée' : 'Échec, réactive le rappel') }}>Envoyer une notif test</button>}
+      {s.push?.enabled && <button className="btn ghost sm" style={{ marginTop: 12 }} onClick={async () => { const r = await testPush(s); toast(r?.ok ? 'Notif envoyée' : 'Échec, réactive le rappel') }}>Envoyer une notif test</button>}
       <Sheet open={help} onClose={() => setHelp(false)}>
         <h2 style={{ fontSize: 22 }}>Une étape avant</h2>
         <p className="mut" style={{ fontSize: 15, lineHeight: 1.5 }}>Sur iPhone, Apple n'envoie les notifs qu'aux applis sur l'écran d'accueil.</p>
