@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Grind — Tu y vas. Tu valides. C'est tout.</title>
+<meta name="description" content="Grind, l'appli de salle sans blabla : tu valides ta séance en un geste, ton planning se remplit, ton coach te suit." />
+<meta name="theme-color" content="#060606" />
+<link rel="icon" href="/site/logo.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --o: #ff6a00; --o2: #ff9a2e; --o3: #ffb24a; --bg: #060606; --ink: #f3efe9; --mut: #8d877f; --line: #1d1b19; --blue: #5b74ff; }
+  * { box-sizing: border-box; margin: 0; }
+  html { overflow-x: clip; background: var(--bg); color: var(--ink); scroll-behavior: smooth; }
+  body { font-family: 'Space Grotesk', system-ui, sans-serif; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  ::selection { background: var(--o); color: #120600; }
+  .mono { font-family: 'JetBrains Mono', monospace; letter-spacing: .02em; }
+  .anton { font-family: 'Anton', Impact, sans-serif; font-weight: 400; text-transform: uppercase; line-height: .86; }
+
+  /* Grain papier + lignes de cahier de muscu */
+  body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  /* Barre du haut */
+  .top { background: linear-gradient(#060606 30%, rgba(6,6,6,0)); position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 16px clamp(16px, 4vw, 40px); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .14em; font-size: 14px; }
+  .brand img { width: 34px; height: 34px; border-radius: 10px; }
+  .open { padding: 10px 16px; border-radius: 99px; background: var(--ink); color: #0b0b0b; font-weight: 700; font-size: 14px; transition: transform .2s; }
+  .open:hover { transform: translateY(-2px); }
+
+  /* Chrono de séance : suit le défilement */
+  .watch { position: fixed; right: clamp(14px, 3vw, 34px); bottom: clamp(14px, 3vw, 34px); z-index: 60; width: 92px; height: 104px; display: grid; place-items: center; }
+  .watch svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 24px rgba(255, 94, 0, .35)); }
+  .watch .lbl { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; color: var(--o2); }
+
+  section { position: relative; padding: clamp(90px, 14vh, 150px) clamp(18px, 5vw, 64px); }
+  .tag { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; color: var(--o2); text-transform: uppercase; }
+  .tag::before { content: ''; width: 26px; height: 2px; background: var(--o); }
+  .h2 { font-size: clamp(54px, 10vw, 150px); margin-top: 18px; }
+  .lead { max-width: 520px; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: #c9c3bb; margin-top: 22px; }
+  .out { -webkit-text-stroke: 2px var(--ink); color: transparent; }
+  .o { color: var(--o); }
+
+  /* HERO */
+  .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 120px; overflow: hidden; }
+  .hero h1 { font-size: clamp(76px, 17vw, 270px); }
+  .hero h1 span { display: block; opacity: 0; transform: translateY(40px); animation: rise .9s cubic-bezier(.2, .9, .2, 1) forwards; }
+  .hero h1 span:nth-child(2) { animation-delay: .12s; }
+  .hero h1 span:nth-child(3) { animation-delay: .24s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .flame { position: absolute; right: -6vw; top: 12vh; width: min(58vw, 640px); opacity: .9; filter: drop-shadow(0 0 80px rgba(255, 90, 0, .35)); animation: flick 3.2s ease-in-out infinite; pointer-events: none; }
+  @keyframes flick { 0%, 100% { transform: rotate(-2deg) scale(1); } 50% { transform: rotate(2deg) scale(1.03); } }
+  .hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 40px; }
+  .press { position: relative; padding: 22px 34px; border-radius: 99px; font-size: 20px; font-weight: 700; color: #160800;
+    background: linear-gradient(135deg, var(--o3), var(--o)); box-shadow: 0 14px 40px rgba(255, 94, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .45); transition: transform .15s; }
+  .press:active { transform: scale(.95); }
+  .week { display: flex; gap: 8px; }
+  .week i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; color: var(--mut); border: 1.5px solid #2a2724; transition: all .45s cubic-bezier(.2, .9, .2, 1); }
+  .week i.on { background: var(--o); color: #150700; border-color: var(--o); box-shadow: 0 0 22px rgba(255, 94, 0, .55); transform: scale(1.08); }
+  .week i.td { outline: 2px solid var(--o2); outline-offset: 3px; }
+  .count { font-size: 14px; color: var(--mut); }
+  .count b { color: var(--ink); font-size: 22px; }
+  .spark { position: fixed; width: 8px; height: 8px; border-radius: 50%; background: var(--o2); pointer-events: none; z-index: 70; }
+
+  /* Bandeau défilant */
+  .ticker { border-block: 1px solid var(--line); overflow: hidden; padding: 18px 0; background: #0a0908; }
+  .ticker div { display: flex; gap: 48px; width: max-content; animation: tick 28s linear infinite; font-size: 28px; }
+  .ticker span { white-space: nowrap; color: #3a3632; }
+  .ticker span b { color: var(--o); font-weight: 400; }
+  @keyframes tick { to { transform: translateX(-50%); } }
+
+  /* Série 1 : le planning qui se remplit */
+  .split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(30px, 6vw, 90px); align-items: center; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: clamp(6px, 1vw, 12px); max-width: 520px; width: 100%; justify-self: end; }
+  .cal b { text-align: center; font-size: 12px; color: var(--mut); font-weight: 500; }
+  .cal i { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: clamp(12px, 1.3vw, 16px); font-weight: 600; color: #6a645d; background: #121110; transition: all .5s cubic-bezier(.2, .9, .2, 1); position: relative; }
+  .cal i.done { background: var(--o); color: #150700; box-shadow: 0 0 16px rgba(255, 94, 0, .4); }
+  .cal i.rp { background: rgba(91, 116, 255, .18); color: #a9b6ff; }
+  .cal i.rp::after { content: '☾'; position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 10px; display: grid; place-items: center; }
+  .legend { display: flex; gap: 18px; margin-top: 26px; font-size: 14px; color: var(--mut); }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; background: var(--o); }
+  .legend span.r::before { background: var(--blue); }
+
+  /* Repos : interstitiel */
+  .rest { padding-block: clamp(70px, 12vh, 120px); text-align: center; background: repeating-linear-gradient(135deg, #0b0a09 0 18px, #080706 18px 36px); border-block: 1px solid var(--line); }
+  .ring { width: 190px; height: 190px; margin: 0 auto 22px; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .t { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; }
+  .rest p { color: var(--mut); font-size: 17px; }
+
+  /* Série 2 : la salle */
+  .radar { position: relative; width: min(440px, 80vw); aspect-ratio: 1; justify-self: center; display: grid; place-items: center; }
+  .radar .w { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 106, 0, .5); animation: wave 3s ease-out infinite; }
+  .radar .w:nth-child(2) { animation-delay: 1s; } .radar .w:nth-child(3) { animation-delay: 2s; }
+  @keyframes wave { from { transform: scale(.15); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+  .pin { width: 64px; height: 64px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: linear-gradient(135deg, var(--o3), var(--o)); box-shadow: 0 0 40px rgba(255, 94, 0, .6); }
+  .notif { position: absolute; left: 50%; bottom: -10px; transform: translate(-50%, 40px); opacity: 0; width: min(360px, 86vw); padding: 14px 16px; border-radius: 22px; display: flex; gap: 12px; align-items: center;
+    background: rgba(40, 40, 46, .55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, .14); transition: all .8s cubic-bezier(.2, .9, .2, 1); }
+  .notif.in { transform: translate(-50%, 0); opacity: 1; }
+  .notif img { width: 40px; height: 40px; border-radius: 10px; }
+  .notif b { display: block; font-size: 15px; } .notif small { color: #bdb6ad; font-size: 14px; }
+
+  /* Série 3 : coach */
+  .chat { max-width: 470px; width: 100%; justify-self: end; display: flex; flex-direction: column; gap: 12px; min-height: 420px; }
+  .msg { padding: 14px 16px; border-radius: 22px; font-size: 16px; line-height: 1.45; opacity: 0; transform: translateY(14px); transition: all .6s cubic-bezier(.2, .9, .2, 1); }
+  .msg.in { opacity: 1; transform: none; }
+  .msg.u { align-self: flex-end; background: linear-gradient(135deg, var(--o), var(--o2)); color: #160800; font-weight: 600; border-bottom-right-radius: 6px; }
+  .msg.a { background: #131211; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .msg h4 { font-size: 12px; letter-spacing: .06em; color: var(--o2); text-transform: uppercase; margin: 2px 0 8px; }
+  .msg ul { padding: 0; } .msg li { list-style: none; display: flex; gap: 10px; margin: 6px 0; } .msg li > span { flex: 1; }
+  .msg li::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--o); margin-top: 8px; box-shadow: 0 0 8px var(--o); }
+  .who { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--mut); }
+  .who img { width: 30px; height: 30px; border-radius: 9px; }
+
+  /* Série 4 : chrono à tester */
+  .stop { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .stop button { width: 220px; height: 250px; position: relative; }
+  .stop svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 40px rgba(255, 94, 0, .35)); transition: transform .15s; }
+  .stop button:active svg { transform: scale(.95); }
+  .stop .hint { color: var(--mut); font-size: 14px; }
+  .flash { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: linear-gradient(160deg, var(--o), var(--o2)); color: #160800; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .flash.on { opacity: 1; pointer-events: auto; }
+  .flash div { text-align: center; } .flash h3 { font-size: clamp(60px, 12vw, 140px); }
+
+  /* Récup : installer */
+  .install { text-align: center; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; max-width: 980px; margin: 50px auto 0; text-align: left; }
+  .step { padding: 24px; border-radius: 26px; border: 1px solid var(--line); background: #0d0c0b; position: relative; overflow: hidden; }
+  .step .n { font-size: 90px; position: absolute; right: 14px; top: -6px; color: #1c1a18; }
+  .step b { display: block; font-size: 19px; margin-bottom: 8px; position: relative; } .step p { color: var(--mut); line-height: 1.5; position: relative; }
+  .big-cta { display: inline-flex; margin-top: 48px; padding: 24px 40px; border-radius: 99px; font-size: 22px; font-weight: 700; color: #160800; background: linear-gradient(135deg, var(--o3), var(--o)); box-shadow: 0 16px 50px rgba(255, 94, 0, .45); transition: transform .2s; }
+  .big-cta:hover { transform: translateY(-3px) rotate(-1deg); }
+  .facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 26px; margin-top: 30px; color: var(--mut); font-size: 14px; }
+  .facts span::before { content: '✓ '; color: var(--o); }
+  footer { padding: 40px clamp(18px, 5vw, 64px) 60px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; color: #5a554f; font-size: 13px; border-top: 1px solid var(--line); }
+  .giant { font-size: clamp(90px, 26vw, 420px); text-align: center; color: #0f0e0d; -webkit-text-stroke: 1px #1f1c1a; padding: 10px 0 0; user-select: none; overflow: hidden; }
+
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s cubic-bezier(.2, .9, .2, 1), transform 1s cubic-bezier(.2, .9, .2, 1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 820px) {
+    .split { grid-template-columns: minmax(0,1fr); }
+    .cal, .chat { justify-self: stretch; max-width: none; }
+    .steps { grid-template-columns: 1fr; }
+    .flame { right: -24vw; top: 8vh; width: 90vw; opacity: .35; }
+    .watch { width: 56px; height: 64px; right: 10px; bottom: 26px; } .watch .lbl { display: none; }
+    .week i { width: 34px; height: 34px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal, .hero h1 span { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#"><img src="/site/logo.svg" alt="" />GRIND</a>
+  <a class="open" href="/">Ouvrir l'appli</a>
+</header>
+
+<!-- Chrono de séance : se remplit avec le défilement -->
+<div class="watch" aria-hidden="true">
+  <svg viewBox="0 0 100 112">
+    <rect x="41" y="0" width="18" height="9" rx="3" fill="#ff8a1f" />
+    <rect x="46" y="8" width="8" height="8" fill="#ff6a00" />
+    <circle cx="50" cy="62" r="44" fill="#120a05" stroke="#ff6a00" stroke-width="7" />
+    <circle id="wArc" cx="50" cy="62" r="34" fill="none" stroke="#ff9a2e" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" transform="rotate(-90 50 62)" />
+    <text id="wTxt" x="50" y="68" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="17" fill="#fff">0%</text>
+  </svg>
+  <div class="lbl mono" id="wLbl">ÉCHAUFFEMENT</div>
+</div>
+
+<!-- ÉCHAUFFEMENT -->
+<section class="hero" data-step="ÉCHAUFFEMENT">
+  <img class="flame" src="/site/flame.svg" alt="" />
+  <span class="tag mono">Échauffement · 00:00</span>
+  <h1 class="anton" style="margin-top:22px">
+    <span>Tu y vas.</span>
+    <span class="out">Tu valides.</span>
+    <span class="o">C'est tout.</span>
+  </h1>
+  <p class="lead">Grind, c'est l'appli de salle qui ne te fait pas remplir de tableaux. Un geste après ta séance, et ta semaine se remplit. Essaie :</p>
+  <div class="hero-row">
+    <button class="press" id="press">J'y suis allé 🔥</button>
+    <div>
+      <div class="week" id="week"></div>
+      <div class="count" style="margin-top:10px"><b id="cnt">0</b> / 5 séances cette semaine</div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker anton"><div id="tick"></div></div>
+
+<!-- SÉRIE 1 -->
+<section data-step="SÉRIE 1 / 4">
+  <div class="split">
+    <div class="reveal">
+      <span class="tag mono">Série 1 / 4 · Le planning</span>
+      <h2 class="h2 anton">Ton mois<br /><span class="o">en orange.</span></h2>
+      <p class="lead">Chaque séance validée allume un jour. Tu te reposes ? Une lune bleue, et ta série ne casse pas. Pas de jours « prévus » qui te culpabilisent : juste ce que tu as vraiment fait.</p>
+      <div class="legend"><span>Fait</span><span class="r">Repos</span></div>
+    </div>
+    <div class="cal reveal" id="cal"></div>
+  </div>
+</section>
+
+<!-- REPOS -->
+<div class="rest" data-step="REPOS">
+  <div class="ring">
+    <svg width="190" height="190" viewBox="0 0 190 190">
+      <circle cx="95" cy="95" r="82" fill="none" stroke="#1d1a17" stroke-width="12" />
+      <circle id="rArc" cx="95" cy="95" r="82" fill="none" stroke="#5b74ff" stroke-width="12" stroke-linecap="round" stroke-dasharray="515" stroke-dashoffset="0" />
+    </svg>
+    <div class="t mono" id="rT">60</div>
+  </div>
+  <span class="tag mono" style="color:#a9b6ff">Repos</span>
+  <p style="margin-top:12px">Respire. Bois un coup. La série suivante arrive.</p>
+</div>
+
+<!-- SÉRIE 2 -->
+<section data-step="SÉRIE 2 / 4">
+  <div class="split">
+    <div class="radar reveal" id="radar">
+      <div class="w"></div><div class="w"></div><div class="w"></div>
+      <div class="pin"></div>
+      <div class="notif" id="notif"><img src="/site/logo.svg" alt="" /><div><b>T'es allé à la salle ?</b><small>Valide ta séance en un geste 💪</small></div></div>
+    </div>
+    <div class="reveal">
+      <span class="tag mono">Série 2 / 4 · La salle</span>
+      <h2 class="h2 anton">Elle sait<br /><span class="out">où tu t'entraînes.</span></h2>
+      <p class="lead">Tu choisis ta salle une fois. Quand tu ouvres l'appli sur place, Grind te propose de valider. Et à ton heure habituelle, une seule notif : « T'es allé à la salle ? ». Pas dix. Une.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SÉRIE 3 -->
+<section data-step="SÉRIE 3 / 4">
+  <div class="split">
+    <div class="reveal">
+      <span class="tag mono">Série 3 / 4 · Coach Grind</span>
+      <h2 class="h2 anton">Un coach<br /><span class="o">qui a lu</span><br />ton planning.</h2>
+      <p class="lead">Coach Grind voit tes séances, tes jours de repos et ton objectif. Tu lui demandes quoi manger avant la salle ou si tu peux y aller crevé : il répond court, clair, rangé.</p>
+    </div>
+    <div class="chat" id="chat">
+      <div class="who"><img src="/site/logo.svg" alt="" />Coach Grind</div>
+      <div class="msg u">Je suis crevé, j'y vais quand même ?</div>
+      <div class="msg a">
+        <h4>Ton état</h4>
+        <ul><li><span>3 séances cette semaine, pas de repos depuis mardi.</span></li></ul>
+        <h4>Mon conseil</h4>
+        <ul><li><span>Fais une séance légère : 40 min, charges à 70 %.</span></li><li><span>Si ça tire encore à l'échauffement, déclare un jour de <b>repos</b>, ta série reste intacte.</span></li></ul>
+      </div>
+      <div class="msg u">Ok, séance légère alors 👊</div>
+    </div>
+  </div>
+</section>
+
+<!-- SÉRIE 4 -->
+<section data-step="SÉRIE 4 / 4">
+  <div class="split">
+    <div class="stop reveal">
+      <button id="stopBtn" aria-label="Lancer un chrono de 10 secondes">
+        <svg viewBox="0 0 100 112">
+          <rect x="40" y="0" width="20" height="10" rx="3" fill="#ff9a2e" />
+          <rect x="46" y="9" width="8" height="8" fill="#ff6a00" />
+          <rect x="13" y="20" width="12" height="7" rx="3" fill="#ff8a1f" transform="rotate(-40 19 23)" />
+          <rect x="75" y="20" width="12" height="7" rx="3" fill="#ff8a1f" transform="rotate(40 81 23)" />
+          <circle cx="50" cy="63" r="44" fill="url(#sg)" />
+          <circle cx="50" cy="63" r="35" fill="#120a05" />
+          <circle id="sArc" cx="50" cy="63" r="30" fill="none" stroke="#ff9a2e" stroke-width="5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="0" transform="rotate(-90 50 63)" />
+          <text id="sTxt" x="50" y="70" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="18" fill="#fff">0:10</text>
+          <defs><radialGradient id="sg" cx=".32" cy=".26"><stop offset="0" stop-color="#ffc27a" /><stop offset=".45" stop-color="#ff7a12" /><stop offset="1" stop-color="#d94400" /></radialGradient></defs>
+        </svg>
+      </button>
+      <span class="hint mono">Appuie. 10 secondes de repos.</span>
+    </div>
+    <div class="reveal">
+      <span class="tag mono">Série 4 / 4 · Le chrono</span>
+      <h2 class="h2 anton">Repos<br /><span class="out">chronométré.</span></h2>
+      <p class="lead">Le chrono vit au milieu de la barre, toujours à un pouce. Tu choisis 30 s, 90 s, 3 min. Quand c'est fini, ton téléphone vibre, même appli fermée.</p>
+    </div>
+  </div>
+</section>
+
+<!-- RÉCUP -->
+<section class="install" data-step="RÉCUP">
+  <span class="tag mono reveal">Récup · Installe-la</span>
+  <h2 class="h2 anton reveal">Sur ton écran<br /><span class="o">en 20 secondes.</span></h2>
+  <div class="steps">
+    <div class="step reveal"><span class="n anton">1</span><b>Ouvre Grind dans Safari</b><p>Pas d'App Store, pas de téléchargement. Juste le lien.</p></div>
+    <div class="step reveal"><span class="n anton">2</span><b>Touche Partager</b><p>Le carré avec la flèche, en bas de l'écran.</p></div>
+    <div class="step reveal"><span class="n anton">3</span><b>« Sur l'écran d'accueil »</b><p>La flamme apparaît à côté de tes applis. C'est parti.</p></div>
+  </div>
+  <a class="big-cta reveal" href="/">Ouvrir Grind →</a>
+  <div class="facts reveal"><span>Gratuit</span><span>Sans pub</span><span>Sans compte</span><span>Tes données restent sur ton téléphone</span></div>
+</section>
+
+<div class="giant anton">Grind</div>
+<footer><span>© 2026 Grind</span><span class="mono">Fait pour ceux qui y vont, même crevés.</span></footer>
+
+<div class="flash" id="flash"><div><span class="tag mono" style="color:#160800">Repos terminé</span><h3 class="anton">C'est reparti</h3></div></div>
+
+<script>
+  // Semaine du hero
+  const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+  const today = (new Date().getDay() + 6) % 7
+  const week = document.getElementById('week')
+  days.forEach((d, i) => { const el = document.createElement('i'); el.textContent = d; if (i === today) el.className = 'td'; week.appendChild(el) })
+  let n = 0
+  const order = [today, ...[0, 1, 2, 3, 4, 5, 6].filter((i) => i !== today)]
+  document.getElementById('press').addEventListener('click', (e) => {
+    if (n < 5) { week.children[order[n]].classList.add('on'); n++; document.getElementById('cnt').textContent = n }
+    navigator.vibrate?.(20)
+    const r = e.currentTarget.getBoundingClientRect()
+    for (let k = 0; k < 14; k++) {
+      const s = document.createElement('i'); s.className = 'spark'
+      const x = r.left + r.width / 2, y = r.top + r.height / 2
+      s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.appendChild(s)
+      const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90
+      s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d - 40}px) scale(0)`, opacity: 0 }], { duration: 700 + Math.random() * 300, easing: 'cubic-bezier(.2,.9,.2,1)' }).onfinish = () => s.remove()
+    }
+    if (n === 5) e.currentTarget.textContent = 'Semaine bouclée 🏆'
+  })
+
+  // Bandeau
+  const words = ['Pecs', 'Dos', 'Jambes', 'Épaules', 'Bras', 'Repos', 'Full body', 'Cardio']
+  const t = words.map((w) => `<span>${w} <b>●</b></span>`).join('')
+  document.getElementById('tick').innerHTML = t + t
+
+  // Calendrier
+  const cal = document.getElementById('cal')
+  days.forEach((d) => { const b = document.createElement('b'); b.textContent = d; cal.appendChild(b) })
+  const pattern = 'dxdrdxx' + 'ddrdxdx' + 'dxdrddx' + 'drdxdxd' + 'dd'
+  const cells = []
+  for (let i = 0; i < 30; i++) { const c = document.createElement('i'); c.textContent = i + 1; cal.appendChild(c); cells.push([c, pattern[i]]) }
+  let calDone = false
+  const fillCal = () => { if (calDone) return; calDone = true; cells.forEach(([c, p], i) => setTimeout(() => { if (p === 'd') c.classList.add('done'); if (p === 'r') c.classList.add('rp') }, 60 * i)) }
+
+  // Repos 60 → 0 (accéléré)
+  let restRun = false
+  const runRest = () => {
+    if (restRun) return; restRun = true
+    const arc = document.getElementById('rArc'), tx = document.getElementById('rT'), t0 = performance.now(), dur = 6000
+    const f = (now) => { const p = Math.min(1, (now - t0) / dur); arc.style.strokeDashoffset = 515 * p; tx.textContent = Math.ceil(60 * (1 - p)); if (p < 1) requestAnimationFrame(f); else { tx.textContent = 'GO'; setTimeout(() => { restRun = false; arc.style.strokeDashoffset = 0; tx.textContent = '60' }, 2500) } }
+    requestAnimationFrame(f)
+  }
+
+  // Chat
+  let chatDone = false
+  const playChat = () => { if (chatDone) return; chatDone = true; document.querySelectorAll('#chat .msg').forEach((m, i) => setTimeout(() => m.classList.add('in'), 500 + i * 1100)) }
+
+  // Apparitions au défilement
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return
+    e.target.classList.add('in')
+    if (e.target.id === 'cal') fillCal()
+    if (e.target.id === 'radar') setTimeout(() => document.getElementById('notif').classList.add('in'), 900)
+    if (e.target.classList.contains('rest')) runRest()
+  }), { threshold: .3 })
+  document.querySelectorAll('.reveal, .rest').forEach((el) => io.observe(el))
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && playChat()), { threshold: .3 }).observe(document.getElementById('chat'))
+
+  // Chrono de séance
+  const wArc = document.getElementById('wArc'), wTxt = document.getElementById('wTxt'), wLbl = document.getElementById('wLbl')
+  const steps = [...document.querySelectorAll('[data-step]')]
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight
+    const p = max > 0 ? Math.min(1, scrollY / max) : 0
+    wArc.style.strokeDashoffset = 213.6 * (1 - p)
+    wTxt.textContent = Math.round(p * 100) + '%'
+    let cur = steps[0]
+    steps.forEach((s) => { if (s.getBoundingClientRect().top < innerHeight * .5) cur = s })
+    wLbl.textContent = cur.dataset.step
+  }
+  addEventListener('scroll', onScroll, { passive: true }); onScroll()
+
+  // Chrono 10 s
+  let sRun = false
+  document.getElementById('stopBtn').addEventListener('click', () => {
+    if (sRun) return; sRun = true
+    const arc = document.getElementById('sArc'), tx = document.getElementById('sTxt'), t0 = performance.now()
+    const f = (now) => {
+      const p = Math.min(1, (now - t0) / 10000)
+      arc.style.strokeDashoffset = 188.5 * p
+      tx.textContent = '0:' + String(Math.ceil(10 * (1 - p))).padStart(2, '0')
+      if (p < 1) return requestAnimationFrame(f)
+      navigator.vibrate?.([400, 150, 400])
+      const fl = document.getElementById('flash'); fl.classList.add('on')
+      setTimeout(() => { fl.classList.remove('on'); arc.style.strokeDashoffset = 0; tx.textContent = '0:10'; sRun = false }, 1800)
+    }
+    requestAnimationFrame(f)
+  })
+</script>
+</body>
+</html>
