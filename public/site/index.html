@@ -149,6 +149,37 @@
     .watch { width: 56px; height: 64px; right: 10px; bottom: 26px; } .watch .lbl { display: none; }
     .week i { width: 34px; height: 34px; font-size: 12px; }
   }
+
+  /* ---- Version aérée ---- */
+  section { padding: clamp(110px, 18vh, 200px) clamp(22px, 6vw, 80px); }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .h2 { font-size: clamp(46px, 7.2vw, 108px); line-height: .98; margin-top: 22px; }
+  .lead { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.65; margin-top: 26px; max-width: 480px; }
+  .split { gap: clamp(48px, 8vw, 120px); }
+  .points { list-style: none; padding: 0; margin-top: 34px; display: grid; gap: 16px; max-width: 480px; }
+  .points li { display: flex; gap: 14px; align-items: flex-start; font-size: 16px; line-height: 1.5; color: #d8d2ca; }
+  .points .ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 106, 0, .12); border: 1px solid rgba(255, 106, 0, .3); color: var(--o2); font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; }
+  .points b { color: var(--ink); }
+  .hero h1 { font-size: clamp(68px, 13vw, 210px); }
+  .hero .lead { max-width: 560px; }
+
+  /* ---- La carte ---- */
+  .map { position: relative; width: 100%; max-width: 560px; aspect-ratio: 1 / 1.05; justify-self: center; border-radius: 34px; overflow: hidden;
+    background: #0c0b0a; border: 1px solid #221f1c; box-shadow: 0 40px 100px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .05); }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map .chip { position: absolute; left: 18px; top: 18px; padding: 8px 12px; border-radius: 99px; font-size: 12px; background: rgba(20, 18, 16, .8); border: 1px solid #2a2622; color: #cfc8bf; backdrop-filter: blur(10px); display: flex; gap: 8px; align-items: center; }
+  .map .chip i { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+  .map .notif { position: absolute; left: 50%; top: 18px; bottom: auto; transform: translate(-50%, -140%); opacity: 0; width: calc(100% - 36px); max-width: 380px; }
+  .map .notif.in { transform: translate(-50%, 0); opacity: 1; }
+  .map .notif.in ~ .chip { opacity: 0; }
+  .map .status { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 18px;
+    background: rgba(20, 18, 16, .85); border: 1px solid #2a2622; backdrop-filter: blur(10px); font-size: 13px; }
+  .map .status b { color: var(--o2); font-family: 'JetBrains Mono', monospace; }
+  @media (max-width: 820px) {
+    .map { order: 2; }
+    section { padding-block: 96px; }
+    .points li { font-size: 15px; }
+  }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal, .hero h1 span { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -194,12 +225,16 @@
 
 <!-- SÉRIE 1 -->
 <section data-step="SÉRIE 1 / 4">
-  <div class="split">
+  <div class="split wrap">
     <div class="reveal">
       <span class="tag mono">Série 1 / 4 · Le planning</span>
       <h2 class="h2 anton">Ton mois<br /><span class="o">en orange.</span></h2>
       <p class="lead">Chaque séance validée allume un jour. Tu te reposes ? Une lune bleue, et ta série ne casse pas. Pas de jours « prévus » qui te culpabilisent : juste ce que tu as vraiment fait.</p>
-      <div class="legend"><span>Fait</span><span class="r">Repos</span></div>
+      <ul class="points">
+        <li><span class="ic">01</span><span><b>Orange</b> = une séance faite. Un geste et c'est validé.</span></li>
+        <li><span class="ic">02</span><span><b>Bleu avec une lune</b> = un jour de repos que tu as choisi.</span></li>
+        <li><span class="ic">03</span><span><b>Ta série continue</b> tant que tu t'entraînes ou que tu te reposes.</span></li>
+      </ul>
     </div>
     <div class="cal reveal" id="cal"></div>
   </div>
@@ -220,27 +255,76 @@
 
 <!-- SÉRIE 2 -->
 <section data-step="SÉRIE 2 / 4">
-  <div class="split">
-    <div class="radar reveal" id="radar">
-      <div class="w"></div><div class="w"></div><div class="w"></div>
-      <div class="pin"></div>
-      <div class="notif" id="notif"><img src="/site/logo.svg" alt="" /><div><b>T'es allé à la salle ?</b><small>Valide ta séance en un geste 💪</small></div></div>
+  <div class="split wrap">
+    <div class="map reveal" id="radar">
+      <svg viewBox="0 0 500 525" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#141210" stroke-width="1"/></pattern>
+          <radialGradient id="fence"><stop offset="0" stop-color="#ff6a00" stop-opacity=".22"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>
+          <linearGradient id="pinG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb24a"/><stop offset="1" stop-color="#ff5a00"/></linearGradient>
+        </defs>
+        <rect width="500" height="525" fill="#0c0b0a"/>
+        <rect width="500" height="525" fill="url(#grid)"/>
+        <!-- parc + rivière -->
+        <path d="M0 360 C 90 330 140 400 230 380 S 380 300 500 330 V 372 C 390 345 330 420 230 425 S 80 380 0 405 Z" fill="#0f1620"/>
+        <rect x="300" y="60" width="150" height="110" rx="22" fill="#0e1510"/>
+        <!-- îlots -->
+        <g fill="#151311">
+          <rect x="30" y="40" width="110" height="80" rx="10"/><rect x="160" y="40" width="110" height="80" rx="10"/>
+          <rect x="30" y="140" width="80" height="90" rx="10"/><rect x="130" y="140" width="60" height="90" rx="10"/>
+          <rect x="300" y="190" width="70" height="80" rx="10"/><rect x="390" y="190" width="80" height="80" rx="10"/>
+          <rect x="30" y="250" width="160" height="70" rx="10"/><rect x="300" y="290" width="170" height="20" rx="8"/>
+          <rect x="40" y="440" width="120" height="60" rx="10"/><rect x="180" y="450" width="100" height="55" rx="10"/><rect x="300" y="440" width="170" height="65" rx="10"/>
+        </g>
+        <!-- routes -->
+        <g fill="none" stroke="#24201c" stroke-linecap="round">
+          <path d="M0 130 H500" stroke-width="10"/><path d="M285 0 V525" stroke-width="12"/>
+          <path d="M150 0 V340" stroke-width="7"/><path d="M0 240 H285" stroke-width="7"/><path d="M285 180 H500" stroke-width="7"/>
+          <path d="M0 430 C 120 420 200 470 285 432 S 420 420 500 430" stroke-width="8"/>
+        </g>
+        <!-- trajet -->
+        <path id="route" d="M70 485 C 120 470 200 470 285 432 L285 330 L 285 230 L 330 190 L 352 172" fill="none" stroke="#ff6a00" stroke-opacity=".35" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <!-- zone de la salle -->
+        <circle cx="375" cy="132" r="70" fill="url(#fence)"/>
+        <circle id="fenceRing" cx="375" cy="132" r="70" fill="none" stroke="#ff6a00" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 6"/>
+        <!-- salle -->
+        <g transform="translate(375 132)">
+          <path d="M0 -6 C -18 -6 -26 -24 -26 -36 A26 26 0 0 1 26 -36 C 26 -24 18 -6 0 -6 Z" fill="url(#pinG)" transform="translate(0 6)"/>
+          <circle cy="-30" r="9" fill="#120600"/>
+          <rect x="22" y="-46" width="74" height="26" rx="13" fill="#1a1714" stroke="#3a332c"/><text x="59" y="-28" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="13" fill="#f3efe9">Ta salle</text>
+        </g>
+        <!-- toi -->
+        <g id="me"><circle r="16" fill="#5b8cff" opacity=".2"/><circle r="8" fill="#5b8cff" stroke="#fff" stroke-width="3"/></g>
+      </svg>
+      <div class="notif" id="notif"><img src="/site/logo.svg" alt="" /><div><b>T'es à la salle 👀</b><small>Touche pour valider ta séance</small></div></div>
+      <div class="chip"><i></i>Localisation : seulement quand l'appli est ouverte</div>
+      <div class="status"><span id="stTxt">En route…</span><b id="stDist">420 m</b></div>
     </div>
     <div class="reveal">
       <span class="tag mono">Série 2 / 4 · La salle</span>
-      <h2 class="h2 anton">Elle sait<br /><span class="out">où tu t'entraînes.</span></h2>
-      <p class="lead">Tu choisis ta salle une fois. Quand tu ouvres l'appli sur place, Grind te propose de valider. Et à ton heure habituelle, une seule notif : « T'es allé à la salle ? ». Pas dix. Une.</p>
+      <h2 class="h2 anton">Elle sait<br /><span class="o">où tu t'entraînes.</span></h2>
+      <p class="lead">Tu indiques ta salle une seule fois. Ensuite, Grind s'occupe de te rappeler d'y aller et de valider.</p>
+      <ul class="points">
+        <li><span class="ic">01</span><span><b>Tu choisis ta salle</b> en tapant son nom. C'est tout.</span></li>
+        <li><span class="ic">02</span><span><b>Tu ouvres l'appli sur place</b> : elle voit que t'es à la salle et te propose de valider.</span></li>
+        <li><span class="ic">03</span><span><b>Une seule notif</b> à ton heure habituelle : « T'es allé à la salle ? ». Jamais de spam.</span></li>
+      </ul>
     </div>
   </div>
 </section>
 
 <!-- SÉRIE 3 -->
 <section data-step="SÉRIE 3 / 4">
-  <div class="split">
+  <div class="split wrap">
     <div class="reveal">
       <span class="tag mono">Série 3 / 4 · Coach Grind</span>
       <h2 class="h2 anton">Un coach<br /><span class="o">qui a lu</span><br />ton planning.</h2>
-      <p class="lead">Coach Grind voit tes séances, tes jours de repos et ton objectif. Tu lui demandes quoi manger avant la salle ou si tu peux y aller crevé : il répond court, clair, rangé.</p>
+      <p class="lead">Coach Grind connaît tes séances, tes jours de repos et ton objectif. Pose-lui n'importe quelle question sur le sport.</p>
+      <ul class="points">
+        <li><span class="ic">01</span><span><b>Il voit ta progression</b> : pas besoin de tout lui réexpliquer.</span></li>
+        <li><span class="ic">02</span><span><b>Réponses rangées</b> en petits points, faciles à lire entre deux séries.</span></li>
+        <li><span class="ic">03</span><span><b>Il garde vos conversations</b> pour retrouver un conseil plus tard.</span></li>
+      </ul>
     </div>
     <div class="chat" id="chat">
       <div class="who"><img src="/site/logo.svg" alt="" />Coach Grind</div>
@@ -258,7 +342,7 @@
 
 <!-- SÉRIE 4 -->
 <section data-step="SÉRIE 4 / 4">
-  <div class="split">
+  <div class="split wrap">
     <div class="stop reveal">
       <button id="stopBtn" aria-label="Lancer un chrono de 10 secondes">
         <svg viewBox="0 0 100 112">
@@ -278,7 +362,12 @@
     <div class="reveal">
       <span class="tag mono">Série 4 / 4 · Le chrono</span>
       <h2 class="h2 anton">Repos<br /><span class="out">chronométré.</span></h2>
-      <p class="lead">Le chrono vit au milieu de la barre, toujours à un pouce. Tu choisis 30 s, 90 s, 3 min. Quand c'est fini, ton téléphone vibre, même appli fermée.</p>
+      <p class="lead">Ton temps de repos entre deux séries, toujours au milieu de la barre, à un pouce.</p>
+      <ul class="points">
+        <li><span class="ic">01</span><span><b>Tu choisis la durée</b> : 30 s, 90 s, 3 min…</span></li>
+        <li><span class="ic">02</span><span><b>Ton tel vibre</b> à la fin, même si l'appli est fermée.</span></li>
+        <li><span class="ic">03</span><span><b>Relance en un geste</b> pour la série suivante.</span></li>
+      </ul>
     </div>
   </div>
 </section>
@@ -350,12 +439,35 @@
   let chatDone = false
   const playChat = () => { if (chatDone) return; chatDone = true; document.querySelectorAll('#chat .msg').forEach((m, i) => setTimeout(() => m.classList.add('in'), 500 + i * 1100)) }
 
+
+  // Carte : tu marches vers la salle, la notif arrive quand tu entres dans la zone
+  let mapOn = false
+  const runMap = () => {
+    if (mapOn) return; mapOn = true
+    const route = document.getElementById('route'), me = document.getElementById('me'), notif = document.getElementById('notif')
+    const stT = document.getElementById('stTxt'), stD = document.getElementById('stDist'), L = route.getTotalLength(), dur = 6500
+    let t0 = performance.now()
+    const loop = (now) => {
+      let p = (now - t0) / dur
+      if (p > 1.45) { t0 = now; p = 0; notif.classList.remove('in') }
+      const k = Math.min(1, p), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2
+      const pt = route.getPointAtLength(L * e)
+      me.setAttribute('transform', `translate(${pt.x} ${pt.y})`)
+      const d = Math.hypot(pt.x - 375, pt.y - 132)
+      const m = Math.max(0, Math.round((d - 10) * 1.6))
+      if (d < 70) { stT.textContent = 'Arrivé à la salle'; stD.textContent = '✓'; notif.classList.add('in') }
+      else { stT.textContent = 'En route vers ta salle'; stD.textContent = m + ' m' }
+      requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
+
   // Apparitions au défilement
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return
     e.target.classList.add('in')
     if (e.target.id === 'cal') fillCal()
-    if (e.target.id === 'radar') setTimeout(() => document.getElementById('notif').classList.add('in'), 900)
+    if (e.target.id === 'radar') runMap()
     if (e.target.classList.contains('rest')) runRest()
   }), { threshold: .3 })
   document.querySelectorAll('.reveal, .rest').forEach((el) => io.observe(el))
