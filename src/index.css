@@ -437,3 +437,13 @@ select option { background: #151518; }
 .fab-svg { transition: transform .15s; }
 .fab:not(.run) .fab-svg { animation: fabPulse 3.2s ease-in-out infinite; }
 @keyframes fabPulse { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255,94,0,0)) } 50% { filter: drop-shadow(0 0 10px rgba(255,94,0,.6)) } }
+
+/* ---- Jours de repos : bleu + lune ---- */
+:root { --rest: #5b74ff; --rest2: #a9b6ff; }
+.pill { position: relative; }
+.pill.rest { background: rgba(91, 116, 255, .16); border-color: rgba(91, 116, 255, .55); color: var(--rest2) !important; }
+.pill .moon { position: absolute; top: -3px; right: -3px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: var(--rest); color: #fff; box-shadow: 0 0 0 2px #0b0b0d; }
+.pill.rest.out .moon { display: none; }
+.lg.rest { background: rgba(91, 116, 255, .3); border-color: var(--rest); }
+.moonbadge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(91, 116, 255, .2); color: var(--rest2); flex: none; }
+.wd.rest { background: rgba(91, 116, 255, .18); border-color: rgba(91, 116, 255, .5); color: var(--rest2); }

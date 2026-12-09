@@ -39,6 +39,7 @@ export default function Calendar() {
           return (
             <button key={k} className={`pill ${st} ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
               {d.getDate()}
+              {st === 'rest' && <span className="moon"><Icon n="moon" s={10} w={2.4} /></span>}
             </button>
           )
         })}
@@ -46,6 +47,7 @@ export default function Calendar() {
 
       <div className="row mut" style={{ justifyContent: 'center', gap: 16, fontSize: 13, margin: '14px 0 18px' }}>
         <span className="row" style={{ gap: 6 }}><i className="lg done" />Fait</span>
+        <span className="row" style={{ gap: 6 }}><i className="lg rest" />Repos</span>
         <span className="row" style={{ gap: 6 }}><i className="lg missed" />Raté</span>
       </div>
 
@@ -61,8 +63,8 @@ export default function Calendar() {
                 <div style={{ fontWeight: 700, fontSize: 15, textTransform: 'capitalize' }}>{i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</div>
                 <div className="mut" style={{ fontSize: 12 }}>{d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
               </div>
-              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' || label === 'Pause' ? 'var(--mut)' : '#fff' }}>{label}</div>
-              {done ? <span className="lg done" /> : label === 'Repos' || label === 'Pause' ? <Icon n="moon" s={16} /> : null}
+              <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' || label === 'Pause' ? 'var(--rest2)' : '#fff' }}>{label}</div>
+              {done ? <span className="lg done" /> : label === 'Repos' || label === 'Pause' ? <span className="moonbadge"><Icon n="moon" s={15} w={2.2} /></span> : null}
             </button>
           )
         })}

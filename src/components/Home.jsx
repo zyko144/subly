@@ -104,7 +104,7 @@ export default function Home({ go, openTimer }) {
         ) : (
           <>
             <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'rest' ? 'Jour de repos' : plan?.type === 'pause' ? 'Mode pause' : 'Rien de prévu'}</div>
-            <div style={{ fontWeight: 700, fontSize: 24, marginTop: 2 }}>{planned || (plan?.type === 'pause' ? 'En pause' : 'Repos')}</div>
+            <div className="row" style={{ gap: 10, fontWeight: 700, fontSize: 24, marginTop: 2, color: planned ? undefined : 'var(--rest2)' }}>{!planned && <span className="moonbadge"><Icon n="moon" s={16} w={2.2} /></span>}{planned || (plan?.type === 'pause' ? 'En pause' : 'Repos')}</div>
             <button className="btn white block" style={{ marginTop: 16 }} onClick={() => (planned ? validate(planned) : setOther(true))}>
               {planned ? "J'y suis allé" : "J'y suis allé quand même"}
             </button>
