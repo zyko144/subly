@@ -117,23 +117,43 @@ export default function App() {
   )
 }
 
-// Bouton chrono au centre : pastille orange en relief, anneau de progression pendant le repos
+// Bouton chrono au centre, en forme de chronomètre : boîtier orange, couronne, cadran gradué
 function Fab({ running, left, total, onClick }) {
-  const R = 33, L = 2 * Math.PI * R
+  const frac = running ? Math.max(0, Math.min(1, left / total)) : 0
+  const R = 21, L = 2 * Math.PI * R
+  const ang = running ? 360 * (1 - frac) : 0 // l'aiguille avance pendant le repos
   return (
     <button className={`fab ${running ? 'run' : ''}`} onClick={onClick} aria-label="Chrono de repos">
-      <svg className="fab-ring" viewBox="0 0 74 74">
-        <circle cx="37" cy="37" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" />
-        {running && <circle cx="37" cy="37" r={R} fill="none" stroke="#ffb26b" strokeWidth="4" strokeLinecap="round"
-          strokeDasharray={L} strokeDashoffset={L * (1 - Math.max(0, Math.min(1, left / total)))} transform="rotate(-90 37 37)" style={{ transition: 'stroke-dashoffset .3s linear' }} />}
+      <svg viewBox="0 0 80 86" className="fab-svg">
+        <defs>
+          <radialGradient id="fabBody" cx="35%" cy="30%" r="75%">
+            <stop offset="0" stopColor="#ffc27a" /><stop offset=".38" stopColor="#ff8a1f" /><stop offset=".7" stopColor="#ff5e00" /><stop offset="1" stopColor="#c93d00" />
+          </radialGradient>
+          <linearGradient id="fabMetal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ffd2a1" /><stop offset="1" stopColor="#e05a00" /></linearGradient>
+          <filter id="fabGlow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#ff5e00" floodOpacity=".55" /></filter>
+        </defs>
+        {/* couronne et poussoirs */}
+        <rect x="33" y="3" width="14" height="7" rx="2.5" fill="url(#fabMetal)" />
+        <rect x="37.5" y="9" width="5" height="6" fill="#b84000" />
+        <rect x="60" y="15" width="9" height="6" rx="2" fill="url(#fabMetal)" transform="rotate(45 64.5 18)" />
+        <rect x="11" y="15" width="9" height="6" rx="2" fill="url(#fabMetal)" transform="rotate(-45 15.5 18)" />
+        {/* boîtier */}
+        <circle cx="40" cy="49" r="33" fill="#0c0c0e" />
+        <circle cx="40" cy="49" r="30" fill="url(#fabBody)" filter="url(#fabGlow)" />
+        <ellipse cx="40" cy="31" rx="17" ry="7" fill="rgba(255,255,255,.35)" />
+        {/* cadran */}
+        <circle cx="40" cy="49" r="23.5" fill="#1a0b03" />
+        {[...Array(12)].map((_, i) => {
+          const a = (i * 30 * Math.PI) / 180, r1 = i % 3 ? 20.5 : 18.5
+          return <line key={i} x1={40 + Math.sin(a) * r1} y1={49 - Math.cos(a) * r1} x2={40 + Math.sin(a) * 22} y2={49 - Math.cos(a) * 22} stroke={i % 3 ? 'rgba(255,170,90,.55)' : '#ffb26b'} strokeWidth={i % 3 ? 1.2 : 2} strokeLinecap="round" />
+        })}
+        {running && <circle cx="40" cy="49" r={R} fill="none" stroke="#ff7a12" strokeWidth="2.6" strokeLinecap="round" strokeDasharray={L} strokeDashoffset={L * (1 - frac)} transform="rotate(-90 40 49)" opacity=".9" />}
+        {!running && <>
+          <line x1="40" y1="49" x2={40 + Math.sin((ang * Math.PI) / 180) * 15} y2={49 - Math.cos((ang * Math.PI) / 180) * 15} stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="40" cy="49" r="2.6" fill="#ff8a1f" stroke="#fff" strokeWidth="1.2" />
+        </>}
+        {running && <text x="40" y="53.5" textAnchor="middle" className="fab-time">{fmtSec(left)}</text>}
       </svg>
-      <span className="fab-core">
-        {running ? <span className="num fab-time">{fmtSec(left)}</span> : (
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1a0800" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 2.5h4M12 2.5v2.2" /><circle cx="12" cy="13.5" r="7.8" /><path d="M12 13.5V9.6M18.2 7.3l1.3-1.3" />
-          </svg>
-        )}
-      </span>
     </button>
   )
 }
