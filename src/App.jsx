@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Home from './components/Home'
 import { ArrivalSheet } from './components/Gym'
@@ -71,7 +71,39 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', run)
   }, [])
 
-  const go = (tab, sub) => setNav({ tab, sub })
+  const ORDER = ['home', 'calendar', 'coach', 'profile']
+  const [dir, setDir] = useState('')
+  const go = (tab, sub) => {
+    const a = ORDER.indexOf(nav.tab), b = ORDER.indexOf(tab)
+    setDir(b > a ? 'right' : b < a ? 'left' : '')
+    setNav({ tab, sub })
+  }
+  // Barre du bas cachée (glisse vers le bas) quand le chrono est ouvert
+  useEffect(() => { document.documentElement.classList.toggle('navhide', timerOpen) }, [timerOpen])
+  // Glisser le doigt : vers la droite = page de gauche, vers la gauche = page de droite
+  const touch = useRef(null)
+  useEffect(() => {
+    const start = (e) => {
+      const t = e.touches[0]
+      const el = e.target
+      if (timerOpen || arrive || document.documentElement.classList.contains('kb') || el.closest('input, textarea, select, .sheet, .seg, .rng, .noswipe')) { touch.current = null; return }
+      touch.current = { x: t.clientX, y: t.clientY, t: Date.now() }
+    }
+    const end = (e) => {
+      const st = touch.current; touch.current = null
+      if (!st) return
+      const t = e.changedTouches[0]
+      const dx = t.clientX - st.x, dy = t.clientY - st.y
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st.t > 700) return
+      if (st.x < 24 || st.x > innerWidth - 24) return // bords : laissés au système
+      const i = ORDER.indexOf(nav.tab)
+      const j = dx > 0 ? i - 1 : i + 1
+      if (j >= 0 && j < ORDER.length) { navigator.vibrate?.(8); go(ORDER[j]) }
+    }
+    addEventListener('touchstart', start, { passive: true })
+    addEventListener('touchend', end, { passive: true })
+    return () => { removeEventListener('touchstart', start); removeEventListener('touchend', end) }
+  })
   const onArrive = () => setArrive(true)
   const bg = <div className="bg"><i /><i /><i /><i /></div>
 
@@ -88,7 +120,7 @@ export default function App() {
     <div className="app">
       {bg}
       <Toaster />
-      <div key={nav.tab + (nav.sub || '')}>{screens[nav.tab] || screens.home}</div>
+      <div key={nav.tab + (nav.sub || '')} className={`page ${dir ? 'from-' + dir : ''}`}>{screens[nav.tab] || screens.home}</div>
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
       <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />
       {s.timer.doneAt && Date.now() - s.timer.doneAt < 60000 && (

@@ -634,3 +634,20 @@ html, body { overflow: visible !important; height: auto !important; min-height: 
 
 /* ---- Le document couvre tout l'écran (sinon iOS coupe la barre en bas) ---- */
 html, body { min-height: 100vh !important; min-height: 100lvh !important; overscroll-behavior: none; }
+
+/* ---- Animations fluides ---- */
+.nav { transition: transform .38s cubic-bezier(.22,1,.36,1), opacity .3s ease; will-change: transform; }
+html.navhide .nav { transform: translate(-50%, 140%) !important; opacity: 0; pointer-events: none; }
+.page { animation: pageFade .32s cubic-bezier(.22,1,.36,1); }
+.page.from-right { animation: pageRight .36s cubic-bezier(.22,1,.36,1); }
+.page.from-left { animation: pageLeft .36s cubic-bezier(.22,1,.36,1); }
+@keyframes pageFade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes pageRight { from { opacity: 0; transform: translateX(36px) } to { opacity: 1; transform: none } }
+@keyframes pageLeft { from { opacity: 0; transform: translateX(-36px) } to { opacity: 1; transform: none } }
+.page .screen { animation: none; }
+.nav button { transition: background .3s cubic-bezier(.22,1,.36,1), color .3s, transform .15s !important; }
+.nav button:active { transform: scale(.92); }
+.btn, .card, .srow, .embed, .pill, .chip { transition: transform .18s cubic-bezier(.22,1,.36,1), background .25s, border-color .25s; }
+.card:active { transform: scale(.985); }
+.sheet { animation: up .42s cubic-bezier(.22,1,.36,1) !important; }
+.backdrop { animation: fade .3s ease !important; }
