@@ -18,7 +18,6 @@ export default function Calendar() {
   const cells = [...Array(42)].map((_, i) => addDays(start, i))
   const last = new Date(y, m + 1, 0).getDate()
   const monthDone = countDone(s, `${y}-${pad(m + 1)}-01`, `${y}-${pad(m + 1)}-${pad(last)}`)
-  const monthRest = Object.entries(s.plan).filter(([k, v]) => k.startsWith(`${y}-${pad(m + 1)}`) && v.type === 'rest').length
   const monthPlanned = Object.entries(s.plan).filter(([k, v]) => k.startsWith(`${y}-${pad(m + 1)}`) && v.type === 'workout' && k > todayK).length
 
   return (
@@ -28,56 +27,40 @@ export default function Calendar() {
         <button className="btn ghost sm" onClick={() => setTpl(true)}>Semaine type</button>
       </div>
 
-      <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr 1fr', marginBottom: 14 }}>
-        <Stat n={monthDone} l="Séances" c="#fff" />
-        <Stat n={monthPlanned} l="Prévues" c="#fff" />
-        <Stat n={monthRest} l="Repos" c="var(--mut)" />
-      </div>
-
-      <div className="card" style={{ '--d': '3s', padding: 14 }}>
-        <div className="row between" style={{ marginBottom: 14 }}>
-          <button className="btn ghost sm" onClick={() => setCur(new Date(y, m - 1, 1))}><Icon n="chevL" s={18} /></button>
-          <h2 style={{ fontSize: 20, textTransform: 'capitalize' }}>{MONTHS[m]} {y}</h2>
-          <button className="btn ghost sm" onClick={() => setCur(new Date(y, m + 1, 1))}><Icon n="chevR" s={18} /></button>
+      <div className="card" style={{ padding: '16px 12px' }}>
+        <div className="row between" style={{ marginBottom: 6, padding: '0 4px' }}>
+          <button className="gbtn" onClick={() => setCur(new Date(y, m - 1, 1))} aria-label="Mois précédent"><Icon n="chevL" s={20} /></button>
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ fontSize: 19, textTransform: 'capitalize' }}>{MONTHS[m]} {y}</h2>
+            <div className="mut" style={{ fontSize: 12, marginTop: 2 }}>{monthDone} séance{monthDone > 1 ? 's' : ''} · {monthPlanned} à venir</div>
+          </div>
+          <button className="gbtn" onClick={() => setCur(new Date(y, m + 1, 1))} aria-label="Mois suivant"><Icon n="chevR" s={20} /></button>
         </div>
-        <div className="cal">
+        <div className="cal2">
           {DOW.map((d, i) => <div key={i} className="h">{d}</div>)}
           {cells.map((d) => {
             const k = dkey(d)
             const done = s.done[k], plan = s.plan[k]
-            const cls = ['day']
-            if (d.getMonth() !== m) cls.push('out')
-            if (k === todayK) cls.push('today')
-            if (done) cls.push('done')
-            else if (plan?.type === 'rest') cls.push('rest')
-            else if (plan?.type === 'workout') { cls.push(k < todayK ? 'missed' : 'plan') }
+            const st = done ? 'done' : plan?.type === 'rest' ? 'rest' : plan?.type === 'workout' ? (k < todayK ? 'missed' : 'plan') : ''
             return (
-              <button key={k} className={cls.join(' ')} onClick={() => setSel(k)}>
-                <span>{d.getDate()}</span>
-                <small>{done ? '✓' : plan?.type === 'rest' ? '☾' : plan?.label ? plan.label.split(' ')[0].slice(0, 5) : ''}</small>
+              <button key={k} className={`cd ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
+                <span className="n">{d.getDate()}</span>
+                <i className={`pt ${st}`} />
               </button>
             )
           })}
         </div>
-        <div className="row mut" style={{ gap: 14, fontSize: 11.5, marginTop: 14, flexWrap: 'wrap' }}>
-          <span><span className="dot" style={{ background: 'var(--o1)' }} />Fait</span>
-          <span><span className="dot" style={{ border: '1px dashed #888' }} />Prévu</span>
-          <span><span className="dot" style={{ background: '#555' }} />Repos</span>
-          <span><span className="dot" style={{ background: '#ff3b3b' }} />Raté</span>
+        <div className="row mut" style={{ justifyContent: 'center', gap: 16, fontSize: 12, marginTop: 10 }}>
+          <span className="row" style={{ gap: 6 }}><i className="pt done" />Fait</span>
+          <span className="row" style={{ gap: 6 }}><i className="pt plan" />Prévu</span>
+          <span className="row" style={{ gap: 6 }}><i className="pt rest" />Repos</span>
+          <span className="row" style={{ gap: 6 }}><i className="pt missed" />Raté</span>
         </div>
       </div>
+      <p className="mut" style={{ fontSize: 12, textAlign: 'center' }}>Touche un jour pour le modifier.</p>
 
       <DaySheet k={sel} onClose={() => setSel(null)} s={s} set={set} />
       <TemplateSheet open={tpl} onClose={() => setTpl(false)} s={s} set={set} />
-    </div>
-  )
-}
-
-function Stat({ n, l, c }) {
-  return (
-    <div className="card" style={{ marginBottom: 0, padding: 14, textAlign: 'center' }}>
-      <div className="num" style={{ fontSize: 26, fontWeight: 700, color: c }}>{n}</div>
-      <div className="mut" style={{ fontSize: 12 }}>{l}</div>
     </div>
   )
 }
