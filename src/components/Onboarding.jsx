@@ -8,7 +8,7 @@ const DOW_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi',
 const SLIDES = [
   { t: 'Ferme ton cercle', d: 'Chaque séance remplit ton cercle de la semaine. Atteins ton objectif, garde ta série.', art: 'rings' },
   { t: 'La salle te reconnaît', d: 'Arrive à ta salle, Grind le détecte et te propose de noter ta séance en un tap.', art: 'pin' },
-  { t: 'Planifie, progresse', d: 'Ton calendrier, tes repos, tes succès et tes widgets. Tout est rangé, rien à chercher.', art: 'cal' },
+  { t: 'On te le rappelle', d: "Tu choisis ton heure de salle, Grind te demande après si t'y es allé. Un tap et c'est noté.", art: 'cal' },
 ]
 
 function Art({ k }) {
@@ -31,7 +31,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0)
   const [p, setP] = useState({ ...s.profile, name: s.profile.name || '' })
   const up = (patch) => setP((x) => ({ ...x, ...patch }))
-  const Q = 11 // nombre d'écrans de questions + récap
+  const Q = 12 // nombre d'écrans de questions + récap
   const [custom, setCustom] = useState('')
   const qIndex = step - SLIDES.length
   const next = () => setStep((x) => x + 1)
@@ -114,6 +114,13 @@ export default function Onboarding() {
         })}
       </div>
       <p className="mut" style={{ textAlign: 'center', fontSize: 13, marginTop: 14 }}>{p.days.length}/{p.freq} choisis</p>
+    </Ask>,
+    <Ask key="t" t="Tu y vas à quelle heure ?" d="On te demandera après ta séance si t'y es allé.">
+      <div className="chips" style={{ justifyContent: 'center' }}>
+        {['07:00', '09:00', '12:00', '17:00', '18:00', '19:00', '20:00'].map((t) => <button key={t} className={`chip big ${p.gymTime === t ? 'on' : ''}`} onClick={() => up({ gymTime: t })}>{t.replace(':00', ' h')}</button>)}
+      </div>
+      <div className="label" style={{ textAlign: 'center', margin: '22px 0 8px' }}>Ou une heure précise</div>
+      <input type="time" value={p.gymTime} onChange={(e) => e.target.value && up({ gymTime: e.target.value })} style={{ textAlign: 'center', fontSize: 22 }} />
     </Ask>,
     <div key="r" className="onb-q">
       <h1 style={{ fontSize: 28 }}>Ton plan est prêt, {p.name} 🔥</h1>
