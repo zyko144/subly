@@ -530,3 +530,12 @@ html.kb .app { padding-bottom: 0; }
 .bg i, .bg::after { display: none !important; animation: none !important; }
 .coach-top { background: #060607 !important; }
 html, body { overscroll-behavior: none; }
+
+/* ---- Barre de nav plus compacte et plus basse ---- */
+.nav { padding: 6px 12px max(6px, calc(env(safe-area-inset-bottom) - 14px)); }
+.nav-in { padding: 4px; }
+.nav button { padding: 6px 2px 5px; gap: 2px; font-size: 10px; }
+.nav button svg { width: 21px; height: 21px; }
+.fab { width: 66px !important; height: 72px !important; margin: -36px 0 0 !important; }
+.app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.coach.tab { padding-bottom: calc(78px + max(6px, calc(env(safe-area-inset-bottom) - 14px))); }
