@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useStore, resetAll } from '../store'
-import { Icon, toast } from './ui'
+import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS } from '../store'
+import { Icon, Seg, Header, toast, fmt } from './ui'
+import Gym from './Gym'
 
-function Field({ label, value, onChange, unit, step = 1 }) {
+function Num({ label, value, onChange, unit, step = 1 }) {
   return (
     <div className="row between" style={{ marginBottom: 10 }}>
       <span style={{ fontWeight: 500 }}>{label}</span>
@@ -14,55 +15,94 @@ function Field({ label, value, onChange, unit, step = 1 }) {
   )
 }
 
-export default function Profile() {
+export default function Profile({ onArrive, initial = 'info' }) {
   const [s, set] = useStore()
-  const [name, setName] = useState(s.profile.name)
+  const [tab, setTab] = useState(initial)
+  const [p, setP] = useState(s.profile)
+  const up = (patch) => setP((x) => ({ ...x, ...patch }))
+  const plan = calcPlan(p)
   const g = s.goals
   const setGoal = (k, v) => set((st) => ({ ...st, goals: { ...st.goals, [k]: v } }))
-  const total = Object.keys(s.done).length
   const notif = typeof Notification !== 'undefined' ? Notification.permission : 'indispo'
+  const changed = JSON.stringify(p) !== JSON.stringify(s.profile)
 
   return (
     <div className="screen">
-      <div className="top"><div><div className="sub">Réglages</div><h1>Profil</h1></div><div className="logo"><Icon n="user" s={20} /></div></div>
+      <Header sub="Ton compte" title="Profil" right={<div className="logo" style={{ borderRadius: '50%' }}>{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</div>} />
+      <Seg v={tab} set={setTab} tabs={[['info', 'Mes infos'], ['gym', 'Ma salle'], ['settings', 'Réglages']]} />
 
-      <div className="card neon" style={{ '--d': '5s' }}>
-        <div className="row">
-          <div className="logo" style={{ width: 58, height: 58, fontSize: 22, borderRadius: 18 }}>{name.slice(0, 1).toUpperCase()}</div>
-          <div style={{ flex: 1 }}>
-            <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => set((st) => ({ ...st, profile: { ...st.profile, name } }))} style={{ fontWeight: 600, fontSize: 17 }} />
-            <div className="mut" style={{ fontSize: 12, marginTop: 6 }}>{total} séances au total</div>
+      {tab === 'info' && (
+        <>
+          <div className="card">
+            <div className="label" style={{ marginBottom: 12 }}>Moi</div>
+            <input value={p.name} onChange={(e) => up({ name: e.target.value })} placeholder="Prénom" style={{ marginBottom: 12, fontWeight: 600 }} />
+            <div className="chips" style={{ marginBottom: 14 }}>
+              <button className={`chip ${p.sex === 'm' ? 'on' : ''}`} onClick={() => up({ sex: 'm' })}>Homme</button>
+              <button className={`chip ${p.sex === 'f' ? 'on' : ''}`} onClick={() => up({ sex: 'f' })}>Femme</button>
+            </div>
+            <Num label="Âge" value={p.age} unit="ans" onChange={(age) => up({ age })} />
+            <Num label="Taille" value={p.height} unit="cm" onChange={(height) => up({ height })} />
+            <Num label="Poids" value={p.weight} unit="kg" step={0.5} onChange={(weight) => up({ weight })} />
+            <Num label="Poids objectif" value={p.targetWeight} unit="kg" step={0.5} onChange={(targetWeight) => up({ targetWeight })} />
           </div>
-        </div>
-      </div>
+          <div className="card">
+            <div className="label" style={{ marginBottom: 10 }}>Objectif</div>
+            <div className="chips" style={{ marginBottom: 14 }}>{Object.entries(GOALS).map(([k, v]) => <button key={k} className={`chip ${p.goal === k ? 'on' : ''}`} onClick={() => up({ goal: k })}>{v.emoji} {v.label}</button>)}</div>
+            <div className="label" style={{ marginBottom: 10 }}>Niveau</div>
+            <div className="chips" style={{ marginBottom: 14 }}>{Object.entries(LEVELS).map(([k, v]) => <button key={k} className={`chip ${p.level === k ? 'on' : ''}`} onClick={() => up({ level: k })}>{v}</button>)}</div>
+            <div className="label" style={{ marginBottom: 10 }}>Salle par semaine · durée</div>
+            <div className="chips" style={{ marginBottom: 8 }}>{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={`chip ${p.freq === n ? 'on' : ''}`} onClick={() => up({ freq: n, days: [[3], [2, 5], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]][n - 1] })}>{n}×</button>)}</div>
+            <div className="chips">{[30, 45, 60, 75, 90].map((n) => <button key={n} className={`chip ${p.duration === n ? 'on' : ''}`} onClick={() => up({ duration: n })}>{n} min</button>)}</div>
+          </div>
+          <div className="card neon" style={{ '--d': '3s' }}>
+            <div className="label">Tes besoins par jour</div>
+            <div className="num o" style={{ fontSize: 32, fontWeight: 700, marginTop: 4 }}>{fmt(plan.kcal)} kcal</div>
+            <div className="macro">
+              <div><b>{plan.protein} g</b><div className="mut" style={{ fontSize: 11 }}>Protéines</div></div>
+              <div><b>{plan.carbs} g</b><div className="mut" style={{ fontSize: 11 }}>Glucides</div></div>
+              <div><b>{plan.fat} g</b><div className="mut" style={{ fontSize: 11 }}>Lipides</div></div>
+            </div>
+            <div className="mut" style={{ fontSize: 12, marginTop: 10 }}>IMC {plan.bmi} · eau {plan.water} L · {fmt(plan.steps)} pas</div>
+            <button className="btn block" style={{ marginTop: 14 }} disabled={!changed} onClick={() => { applyProfile(p); toast('Plan et programme mis à jour') }}>
+              {changed ? 'Enregistrer et recalculer mon plan' : 'À jour'}
+            </button>
+          </div>
+        </>
+      )}
 
-      <div className="card">
-        <div className="label" style={{ marginBottom: 12 }}>Objectifs</div>
-        <Field label="Pas par jour" value={g.steps} unit="pas" step={500} onChange={(v) => setGoal('steps', v)} />
-        <Field label="Calories actives" value={g.kcal} unit="kcal" step={50} onChange={(v) => setGoal('kcal', v)} />
-        <Field label="Minutes actives" value={g.minutes} unit="min" step={5} onChange={(v) => setGoal('minutes', v)} />
-        <Field label="Séances / semaine" value={g.sessionsPerWeek} unit="" onChange={(v) => setGoal('sessionsPerWeek', v)} />
-        <Field label="Poids" value={s.profile.weight} unit="kg" step={0.5} onChange={(v) => set((st) => ({ ...st, profile: { ...st.profile, weight: v } }))} />
-      </div>
+      {tab === 'gym' && <Gym embedded onArrive={onArrive} />}
 
-      <div className="card">
-        <div className="label" style={{ marginBottom: 8 }}>Autorisations</div>
-        <div className="list-item"><div className="ico"><Icon n="bell" s={19} /></div><div style={{ flex: 1 }}>Notifications</div>
-          {notif === 'granted' ? <span className="chip on">OK</span> : <button className="btn sm" onClick={() => Notification.requestPermission?.().then(() => toast('Mis à jour'))}>Activer</button>}
-        </div>
-        <div className="list-item"><div className="ico"><Icon n="pin" s={19} /></div><div style={{ flex: 1 }}>Localisation</div><span className="mut" style={{ fontSize: 12 }}>Demandée dans « Salle »</span></div>
-        <div className="list-item"><div className="ico"><Icon n="walk" s={19} /></div><div style={{ flex: 1 }}>Mouvement (pas)</div><span className="mut" style={{ fontSize: 12 }}>Demandé sur l'accueil</span></div>
-      </div>
-
-      <div className="card">
-        <div className="label" style={{ marginBottom: 10 }}>Données</div>
-        {s.demo && <p className="mut" style={{ fontSize: 13, marginTop: 0 }}>Tu vois des données de démo pour tester l'appli.</p>}
-        <div className="grid2">
-          <button className="btn ghost sm" onClick={() => { resetAll(false); toast('Tout est remis à zéro') }}>Repartir de zéro</button>
-          <button className="btn ghost sm" onClick={() => { resetAll(true); toast('Démo rechargée') }}>Recharger la démo</button>
-        </div>
-      </div>
-      <p className="mut" style={{ textAlign: 'center', fontSize: 12 }}>Ignite · v0.1</p>
+      {tab === 'settings' && (
+        <>
+          <div className="card">
+            <div className="label" style={{ marginBottom: 12 }}>Objectifs du jour</div>
+            <Num label="Pas" value={g.steps} unit="pas" step={500} onChange={(v) => setGoal('steps', v)} />
+            <Num label="Calories actives" value={g.kcal} unit="kcal" step={50} onChange={(v) => setGoal('kcal', v)} />
+            <Num label="Minutes actives" value={g.minutes} unit="min" step={5} onChange={(v) => setGoal('minutes', v)} />
+            <Num label="Eau" value={g.water} unit="L" step={0.25} onChange={(v) => setGoal('water', v)} />
+          </div>
+          <div className="card">
+            <div className="label" style={{ marginBottom: 8 }}>Autorisations</div>
+            <div className="list-item"><div className="ico"><Icon n="bell" s={19} /></div><div style={{ flex: 1 }}>Notifications</div>
+              {notif === 'granted' ? <span className="chip on">OK</span> : <button className="btn sm" onClick={() => Notification.requestPermission?.().then(() => toast('Mis à jour'))}>Activer</button>}
+            </div>
+            <div className="list-item"><div className="ico"><Icon n="pin" s={19} /></div><div style={{ flex: 1 }}>Localisation</div><span className="mut" style={{ fontSize: 12 }}>Dans « Ma salle »</span></div>
+            <div className="list-item"><div className="ico"><Icon n="walk" s={19} /></div><div style={{ flex: 1 }}>Mouvement (pas)</div><span className="mut" style={{ fontSize: 12 }}>Sur l'accueil</span></div>
+          </div>
+          <div className="card">
+            <div className="label" style={{ marginBottom: 10 }}>Données</div>
+            {s.demo && <p className="mut" style={{ fontSize: 13, marginTop: 0 }}>Tu vois des données de démo pour tester l'appli.</p>}
+            <div style={{ display: 'grid', gap: 10 }}>
+              <button className="btn ghost" onClick={() => setState((st) => ({ ...st, onboarded: false }))}>Refaire le tutoriel</button>
+              <div className="grid2">
+                <button className="btn ghost sm" onClick={() => { resetAll(false); toast('Tout est remis à zéro') }}>Repartir de zéro</button>
+                <button className="btn ghost sm" onClick={() => { resetAll(true); toast('Démo rechargée') }}>Recharger la démo</button>
+              </div>
+            </div>
+          </div>
+          <p className="mut" style={{ textAlign: 'center', fontSize: 12 }}>Grind · v0.3</p>
+        </>
+      )}
     </div>
   )
 }

@@ -24,7 +24,7 @@ export default function Calendar() {
   return (
     <div className="screen">
       <div className="top">
-        <div><div className="sub">Planning</div><h1>Calendrier</h1></div>
+        <div><div className="sub">Calendrier</div><h1>Planning</h1></div>
         <button className="btn ghost sm" onClick={() => setTpl(true)}>Semaine type</button>
       </div>
 

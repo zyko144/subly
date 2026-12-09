@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 
 const P = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7',
+  scale: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 9a4 4 0 0 1 7 0L12 12z',
   home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   cal: 'M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
@@ -92,3 +96,58 @@ export function Toaster() {
 export const fmt = (n) => n.toLocaleString('fr-FR')
 export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 export const DOW = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+export function Seg({ tabs, v, set }) {
+  return (
+    <div className="seg glass">
+      {tabs.map(([id, l]) => <button key={id} className={v === id ? 'on' : ''} onClick={() => set(id)}>{l}</button>)}
+    </div>
+  )
+}
+
+export function Header({ sub, title, right }) {
+  return (
+    <div className="top">
+      <div>{sub && <div className="sub">{sub}</div>}<h1>{title}</h1></div>
+      {right}
+    </div>
+  )
+}
+
+// Un seul cercle de pas. Au-delà de 100 %, un nouveau tour d'une autre couleur repasse par-dessus.
+export const LAP_COLORS = [
+  ['#ff4d00', '#ff9a3c'], // 1er tour : orange
+  ['#ffc400', '#fff1a8'], // 2e tour : jaune
+  ['#ff2e63', '#ff9ab3'], // 3e tour : rose
+  ['#b266ff', '#e2c4ff'], // 4e tour et + : violet
+]
+export function StepRing({ ratio, size = 180, stroke = 18, children }) {
+  const c = size / 2, r = c - stroke / 2 - 4, L = 2 * Math.PI * r
+  const lap = Math.floor(Math.max(0, ratio))
+  const part = ratio - lap
+  const col = (i) => LAP_COLORS[Math.min(i, LAP_COLORS.length - 1)]
+  const id = `sr${size}`
+  const cur = col(lap), prev = lap > 0 ? col(lap - 1) : null
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <defs>
+          <linearGradient id={`${id}a`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={cur[0]} /><stop offset="1" stopColor={cur[1]} /></linearGradient>
+          {prev && <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={prev[0]} /><stop offset="1" stopColor={prev[1]} /></linearGradient>}
+          <filter id={`${id}g`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+          <filter id={`${id}s`} x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#000" floodOpacity=".7" /></filter>
+        </defs>
+        <g transform={`rotate(-90 ${c} ${c})`}>
+          <circle cx={c} cy={c} r={r} fill="none" stroke="#fff" strokeOpacity=".08" strokeWidth={stroke} />
+          {prev && <circle cx={c} cy={c} r={r} fill="none" stroke={`url(#${id}b)`} strokeWidth={stroke} filter={`url(#${id}g)`} />}
+          {(lap === 0 || part > 0.002) && (
+            <circle cx={c} cy={c} r={r} fill="none" stroke={`url(#${id}a)`} strokeWidth={stroke} strokeLinecap="round"
+              strokeDasharray={L} strokeDashoffset={L * (1 - (lap === 0 ? Math.min(part, 1) : part))}
+              filter={prev ? `url(#${id}s)` : `url(#${id}g)`} style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(.2,.9,.3,1)' }} />
+          )}
+        </g>
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>{children}</div>
+    </div>
+  )
+}

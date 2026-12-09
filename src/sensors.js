@@ -71,8 +71,8 @@ export function notify(title, body) {
 export function downloadIcs(dateKey, title, desc) {
   const d = dateKey.replace(/-/g, '')
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ignite//FR', 'BEGIN:VEVENT',
-    `UID:${d}-${Date.now()}@ignite`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${title}`,
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Grind//FR', 'BEGIN:VEVENT',
+    `UID:${d}-${Date.now()}@grind`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${title}`,
     `DESCRIPTION:${desc.replace(/\n/g, '\\n')}`, 'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n')
   const a = document.createElement('a')

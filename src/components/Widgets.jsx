@@ -1,5 +1,5 @@
 import { useStore, dkey, addDays, activity, streak, countDone, pad } from '../store'
-import { Rings, RING_COLORS, MONTHS, fmt } from './ui'
+import { StepRing, MONTHS, fmt } from './ui'
 
 export function MonthWidget({ s, compact }) {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth()
@@ -51,9 +51,7 @@ export function RingsWidget({ s }) {
   const a = activity(s), g = s.goals
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Rings size={96} stroke={11} gap={3} values={[
-        { v: a.steps / g.steps, ...RING_COLORS[0] }, { v: a.kcal / g.kcal, ...RING_COLORS[1] }, { v: a.minutes / g.minutes, ...RING_COLORS[2] },
-      ]} />
+      <StepRing ratio={a.steps / g.steps} size={100} stroke={11}><span className="num" style={{ fontSize: 13, fontWeight: 700 }}>{Math.round((a.steps / g.steps) * 100)}%</span></StepRing>
       <div style={{ textAlign: 'center' }}>
         <div className="num" style={{ fontWeight: 700, fontSize: 17 }}>{fmt(a.steps)}</div>
         <div className="mut" style={{ fontSize: 10 }}>pas aujourd'hui</div>
@@ -82,12 +80,12 @@ export function StreakWidget({ s }) {
   )
 }
 
-export default function Widgets() {
+export default function Widgets({ embedded }) {
   const [s] = useStore()
   return (
-    <div className="screen">
-      <div className="top"><div><div className="sub">Écran d'accueil</div><h1>Widgets</h1></div></div>
-      <p className="mut" style={{ fontSize: 13, marginTop: -6, marginBottom: 16 }}>
+    <div className={embedded ? '' : 'screen'}>
+      {!embedded && <div className="top"><div><div className="sub">Écran d'accueil</div><h1>Widgets</h1></div></div>}
+      <p className="mut" style={{ fontSize: 13, marginTop: embedded ? 0 : -6, marginBottom: 16 }}>
         Aperçu des widgets tels qu'ils apparaîtront sur ton écran d'accueil.
       </p>
 

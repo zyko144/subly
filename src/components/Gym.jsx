@@ -53,7 +53,7 @@ export function ArrivalSheet({ open, onClose }) {
   )
 }
 
-export default function Gym({ onArrive }) {
+export default function Gym({ onArrive, embedded }) {
   const [s, set] = useStore()
   const [dist, setDist] = useState(null)
   const [name, setName] = useState(s.gym?.name || '')
@@ -103,8 +103,8 @@ export default function Gym({ onArrive }) {
   const recent = Object.entries(s.done).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5)
 
   return (
-    <div className="screen">
-      <div className="top"><h1>Ma salle</h1><div className="logo"><Icon n="pin" s={20} /></div></div>
+    <div className={embedded ? '' : 'screen'}>
+      {!embedded && <div className="top"><h1>Ma salle</h1><div className="logo"><Icon n="pin" s={20} /></div></div>}
 
       <div className={`card neon ${dist !== null && s.gym && dist <= s.gym.radius ? 'arrive' : ''}`} style={{ '--d': '2s' }}>
         {s.gym ? (
