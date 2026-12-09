@@ -626,3 +626,4 @@ html, body { overflow: hidden !important; height: 100% !important; }
 .screen { padding-top: 4px !important; }
 .onb { padding-top: 10px !important; min-height: 100% !important; }
 .coach, .coach.tab { height: calc(100dvh - var(--topz) + var(--gap, 0px)) !important; padding-top: 0 !important; }
+.coach.tab { padding-bottom: 96px !important; } html.kb .coach.tab { padding-bottom: 0 !important; }
