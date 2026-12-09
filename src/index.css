@@ -595,3 +595,7 @@ html, body { height: auto !important; min-height: 100%; }
 .fab { width: 70px !important; height: 76px !important; margin: -38px 0 0 !important; }
 .coach.tab { padding-bottom: 80px; }
 .app { padding-bottom: 96px; }
+
+/* ---- Barre vraiment tout en bas (compense la zone morte de l'iPhone) ---- */
+html, body { overflow: visible !important; }
+.nav { bottom: calc(-1 * var(--gap, 0px)) !important; padding-bottom: max(4px, calc(var(--gap, 0px) > 0 ? 0px : 0px)) !important; padding-bottom: calc(env(safe-area-inset-bottom) * 0.25 + 4px) !important; }
