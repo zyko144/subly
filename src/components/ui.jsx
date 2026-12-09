@@ -111,7 +111,7 @@ export function Sheet({ open, onClose, children }) {
     const sc = el()
     const fast = d.dy > 60 && (d.dy / (Date.now() - d.t)) > 0.6
     sc.style.transition = 'transform .42s cubic-bezier(.22,1,.36,1)'
-    if (d.dy > 130 || fast) { sc.style.transform = 'translate(-50%, 110%)'; setLeaving(true); setTimeout(() => onClose?.(), 220) }
+    if (d.dy > 130 || fast) { sc.style.setProperty('animation', 'none', 'important'); sc.style.transform = 'translate(-50%, 110%)'; setLeaving(true); setTimeout(() => onClose?.(), 220) }
     else sc.style.transform = 'translate(-50%, 0)'
   }
   return (
