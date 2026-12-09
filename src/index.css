@@ -521,3 +521,7 @@ html.kb .app { padding-bottom: 0; }
 .coach.kbon .coach-top { padding-top: 10px; }
 .coach.kbon .coach-note { display: none; }
 .coach.kbon .coach-input { padding-bottom: 8px; }
+
+/* ---- Plus de flou en haut de l'écran ---- */
+.bg i:nth-child(1), .bg i:nth-child(4) { display: none; }
+.coach-top { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: transparent !important; border-bottom-color: transparent; }
