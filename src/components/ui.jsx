@@ -92,6 +92,19 @@ export function Sheet({ open, onClose, children }) {
     return () => clearTimeout(t)
   }, [open]) // eslint-disable-line
 
+  // Tant qu'une fenêtre est ouverte, la barre du bas glisse et disparaît
+  useEffect(() => {
+    if (!open) return
+    const h = document.documentElement
+    h.dataset.sheets = String((+h.dataset.sheets || 0) + 1)
+    h.classList.add('sheeton')
+    return () => {
+      const n = Math.max(0, (+h.dataset.sheets || 0) - 1)
+      h.dataset.sheets = String(n)
+      if (!n) h.classList.remove('sheeton')
+    }
+  }, [open])
+
   // Glisser vers le bas : écouteurs natifs (non passifs) pour bloquer le défilement/rebond pendant qu'on tire
   useEffect(() => {
     const sc = ref.current
