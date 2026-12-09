@@ -3,8 +3,8 @@ import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SE
 import { notifyTime } from '../push'
 import { Icon, Header, toast, fmt } from './ui'
 import Gym from './Gym'
-import { InviteCard, Stats } from './Premium'
-import { isPremium, openPaywall, THEMES } from '../store'
+import { InviteCard, Stats, Weight } from './Premium'
+import { isPremium, openPaywall } from '../store'
 
 function Num({ label, value, onChange, unit, step = 1 }) {
   return (
@@ -138,18 +138,8 @@ export default function Profile({ onArrive, initial }) {
     <Sub title="Mes stats" back={() => setPage(null)}><Stats /></Sub>
   )
 
-  if (page === 'theme') return (
-    <Sub title="Couleur de l'appli" back={() => setPage(null)}>
-      <div className="themes">
-        {Object.entries(THEMES).map(([k, t]) => (
-          <button key={k} className={`theme ${s.theme === k ? 'on' : ''}`} onClick={() => { if (k !== 'orange' && !isPremium(s)) return openPaywall('theme'); setState((x) => ({ ...x, theme: k })) }}>
-            <span className="sw" style={{ background: `linear-gradient(135deg, ${t.o3}, ${t.o1})` }} />
-            <span>{t.name}</span>
-            {k !== 'orange' && !isPremium(s) && <span className="lock">Grind+</span>}
-          </button>
-        ))}
-      </div>
-    </Sub>
+  if (page === 'weight') return (
+    <Sub title="Mon poids" back={() => setPage(null)}><Weight /></Sub>
   )
 
   if (page === 'plan') return (
@@ -186,7 +176,7 @@ export default function Profile({ onArrive, initial }) {
       <button className={`card plus-card ${isPremium(s) ? 'on' : ''}`} onClick={() => openPaywall('general')}>
         <div style={{ flex: 1, textAlign: 'left' }}>
           <div className="plus-t">Grind<span>+</span></div>
-          <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{isPremium(s) ? `Actif jusqu'au ${new Date(s.member.premiumUntil).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Coach illimité, jokers, stats, couleurs'}</div>
+          <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{isPremium(s) ? `Actif jusqu'au ${new Date(s.member.premiumUntil).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Coach illimité, jokers, stats, suivi du poids'}</div>
         </div>
         <span className="btn sm">{isPremium(s) ? 'Voir' : 'Découvrir'}</span>
       </button>
@@ -202,7 +192,7 @@ export default function Profile({ onArrive, initial }) {
       <div className="card list">
         <Row icon="user" label="Mes infos" value={`${s.profile.weight} kg`} onClick={() => open('info')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
-        <Row icon="grid" label="Couleur de l'appli" value={THEMES[s.theme]?.name || 'Orange'} onClick={() => open('theme')} />
+        <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />
         <Row icon="fire" label="Mes besoins" value={`${fmt(plan.kcal)} kcal`} onClick={() => open('plan')} />
       </div>
 

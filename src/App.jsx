@@ -14,7 +14,6 @@ import { autoCheckGym } from './sensors'
 import { syncPush } from './push'
 import { syncMember } from './premium'
 import Paywall from './components/Premium'
-import { THEMES } from './store'
 
 const TABS = [
   ['home', 'Accueil', 'home'],
@@ -47,8 +46,6 @@ export default function App() {
   // Heure, programme ou pause modifiés : on prévient le serveur des notifs
   // Grind+ : membre / parrainage (au lancement et au retour sur l'appli)
   useEffect(() => { syncMember(); const v = () => document.visibilityState === 'visible' && syncMember(); document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
-  // Couleur de l'appli (Grind+)
-  useEffect(() => { const t = THEMES[s.theme] || THEMES.orange, r = document.documentElement.style; r.setProperty('--o1', t.o1); r.setProperty('--o2', t.o2); r.setProperty('--o3', t.o3) }, [s.theme])
   useEffect(() => { syncPush(s) }, [s.profile.gymTime, s.profile.duration, JSON.stringify(s.weekTemplate), s.pause.on]) // eslint-disable-line
   // Pause terminée (date de reprise passée) : on reprend le programme
   useEffect(() => { if (s.pause.on && s.pause.until && s.pause.until < dkey()) endPause() }, []) // eslint-disable-line

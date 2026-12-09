@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, setState, isPremium, PRICES, FREE_COACH, streak, parseKey } from '../store'
+import { useStore, setState, isPremium, PRICES, FREE_COACH, streak, parseKey, dkey } from '../store'
 import { shareInvite } from '../premium'
 import { Sheet, Icon, toast } from './ui'
 import Mascot from './Mascot'
@@ -9,13 +9,13 @@ const FEATURES = [
   ['fire', '« J\'ai la flemme » illimité', 'Une mini-séance de 20 min dès que t\'as pas envie.'],
   ['moon', 'Jokers de série', '2 par mois : tu rates un jour, ta série tient.'],
   ['chart', 'Mes stats', 'Meilleure série, séances par mois, ton jour le plus fort.'],
-  ['grid', 'Couleurs de l\'appli', 'Rouge, violet, bleu, vert ou or.'],
+  ['scale', 'Suivi de ton poids', 'Ta courbe, ta tendance et combien il te reste avant ton objectif.'],
 ]
 const WHY = {
   coach: 'Tu as utilisé tes messages gratuits du jour.',
   joker: 'Les jokers de série sont réservés à Grind+.',
   stats: 'Tes stats détaillées sont réservées à Grind+.',
-  theme: 'Les couleurs de l\'appli sont réservées à Grind+.',
+  weight: 'Le suivi du poids est réservé à Grind+.',
 }
 
 // Bloc parrainage : 1 pote = 1 semaine offerte, 2 potes = 1 mois en plus
@@ -128,6 +128,55 @@ export function Stats() {
         <div className="srow"><span className="sico"><Icon n="cal" s={18} /></span><span className="sl">Ton jour le plus fort</span><span className="sv" style={{ textTransform: 'capitalize' }}>{fav}</span></div>
         {top.map(([l, n]) => <div key={l} className="srow"><span className="sico"><Icon n="dumb" s={18} /></span><span className="sl">{l}</span><span className="sv">{n} fois</span></div>)}
       </div>
+    </>
+  )
+}
+
+// Suivi du poids (Grind+) : pesées, courbe, tendance, distance à l'objectif
+export function Weight() {
+  const [s] = useStore()
+  const [kg, setKg] = useState(s.weights.at(-1)?.kg || s.profile.weight)
+  const W = [...s.weights].sort((a, b) => a.date.localeCompare(b.date))
+  const target = s.profile.targetWeight, last = W.at(-1)?.kg, first = W[0]?.kg
+  const save = () => {
+    const v = Math.round(Number(kg) * 10) / 10
+    if (!(v > 25 && v < 300)) return toast('Poids invalide')
+    setState((x) => ({ ...x, weights: [...x.weights.filter((w) => w.date !== dkey()), { date: dkey(), kg: v }].sort((a, b) => a.date.localeCompare(b.date)), profile: { ...x.profile, weight: v } }))
+    toast('Pesée enregistrée')
+  }
+  // tendance sur ~30 jours
+  const ago = W.filter((w) => (Date.now() - parseKey(w.date)) / 864e5 <= 31)
+  const trend = ago.length >= 2 ? Math.round((ago.at(-1).kg - ago[0].kg) * 10) / 10 : null
+  const left = last != null && target ? Math.round((last - target) * 10) / 10 : null
+  // courbe
+  const pts = W.slice(-20), w = 320, h = 140
+  const vals = [...pts.map((p) => p.kg), target].filter(Boolean), mn = Math.min(...vals) - 1, mx = Math.max(...vals) + 1
+  const X = (i) => (pts.length < 2 ? w / 2 : 14 + (i * (w - 28)) / (pts.length - 1)), Y = (v) => h - 12 - ((v - mn) / (mx - mn || 1)) * (h - 24)
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.kg).toFixed(1)}`).join(' ')
+  return (
+    <>
+      <div className="card summary">
+        <div><b className="num">{last ?? '—'}</b><span>kg actuel</span></div>
+        <div><b className="num">{trend == null ? '—' : (trend > 0 ? '+' : '') + trend}</b><span>kg sur 30 j</span></div>
+        <div><b className="num">{left == null ? '—' : Math.abs(left)}</b><span>{left == null ? 'objectif' : left > 0 ? 'kg à perdre' : left < 0 ? 'kg à prendre' : 'objectif atteint'}</span></div>
+      </div>
+      <div className="card">
+        {pts.length >= 2 ? (
+          <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: 'block' }}>
+            {target && <><line x1="0" x2={w} y1={Y(target)} y2={Y(target)} stroke="rgba(255,255,255,.25)" strokeDasharray="4 5" /><text x={w - 4} y={Y(target) - 6} textAnchor="end" fontSize="11" fill="#8b8790">objectif {target} kg</text></>}
+            <path d={path} fill="none" stroke="var(--o1)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            {pts.map((p, i) => <circle key={p.date} cx={X(i)} cy={Y(p.kg)} r={i === pts.length - 1 ? 5 : 3} fill={i === pts.length - 1 ? 'var(--o2)' : 'var(--o1)'} />)}
+          </svg>
+        ) : <div className="mut" style={{ fontSize: 14, textAlign: 'center', padding: '20px 0' }}>Ajoute au moins 2 pesées pour voir ta courbe.</div>}
+        {first != null && last != null && W.length >= 2 && <div className="mut" style={{ fontSize: 13, textAlign: 'center', marginTop: 8 }}>Depuis le début : {(last - first > 0 ? '+' : '') + (Math.round((last - first) * 10) / 10)} kg</div>}
+      </div>
+      <div className="sec">Pesée du jour</div>
+      <div className="card row" style={{ gap: 10 }}>
+        <input type="number" inputMode="decimal" step="0.1" value={kg} onChange={(e) => setKg(e.target.value)} style={{ fontSize: 22, fontWeight: 700, textAlign: 'center' }} />
+        <span className="mut">kg</span>
+        <button className="btn" onClick={save}>Enregistrer</button>
+      </div>
+      <p className="mut" style={{ fontSize: 12, textAlign: 'center' }}>Conseil : pèse-toi le matin, à jeun, une fois par semaine.</p>
     </>
   )
 }
