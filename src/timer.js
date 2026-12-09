@@ -48,7 +48,10 @@ export function setDuration(secs) {
 export function finishTimer() {
   navigator.vibrate?.([400, 150, 400, 150, 400])
   beep()
-  setState((st) => ({ ...st, timer: { ...st.timer, endAt: null, left: null } }))
+  setState((st) => ({ ...st, timer: { ...st.timer, endAt: null, left: null, doneAt: Date.now() } }))
+}
+export function dismissDone() {
+  setState((st) => ({ ...st, timer: { ...st.timer, doneAt: null } }))
 }
 export function adjustPaused(d) {
   setState((st) => ({ ...st, timer: { ...st.timer, left: Math.max(5, (st.timer.left ?? st.timer.last) + d), total: Math.max(5, (st.timer.total ?? st.timer.last) + d) } }))
