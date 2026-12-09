@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, dkey, addDays, parseKey, sessionsOf, countDone, pad } from '../store'
+import { useStore, dkey, addDays, parseKey, sessionsOf } from '../store'
 import { Icon, Sheet, MONTHS, DOW, toast } from './ui'
 
 const DOW_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
@@ -16,14 +16,11 @@ export default function Calendar() {
   const first = new Date(y, m, 1)
   const start = addDays(first, -((first.getDay() + 6) % 7))
   const cells = [...Array(42)].map((_, i) => addDays(start, i))
-  const last = new Date(y, m + 1, 0).getDate()
-  const monthDone = countDone(s, `${y}-${pad(m + 1)}-01`, `${y}-${pad(m + 1)}-${pad(last)}`)
-  const monthPlanned = Object.entries(s.plan).filter(([k, v]) => k.startsWith(`${y}-${pad(m + 1)}`) && v.type === 'workout' && k > todayK).length
 
   return (
     <div className="screen">
       <div className="top">
-        <div><div className="sub">Calendrier</div><h1>Planning</h1></div>
+        <h1>Planning</h1>
         <button className="btn ghost sm" onClick={() => setTpl(true)}>Semaine type</button>
       </div>
 

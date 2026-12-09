@@ -149,7 +149,7 @@ export default function Gym({ onArrive, embedded }) {
   return (
     <div className={embedded ? '' : 'screen'}>
       {s.gym ? (
-        <div className="card neon" style={{ '--d': '2s' }}>
+        <div className="card">
           <div className="label">Ma salle</div>
           <h3 style={{ fontSize: 22, marginTop: 6 }}>{s.gym.name}</h3>
           {s.gym.address && <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{s.gym.address}</div>}
@@ -159,7 +159,7 @@ export default function Gym({ onArrive, embedded }) {
           <button className="btn ghost block" style={{ marginTop: 14 }} onClick={check}><Icon n="pin" s={17} /> Je suis à la salle ?{dist !== null ? ` · ${fmtDist(dist)}` : ''}</button>
         </div>
       ) : (
-        <div className="card neon" style={{ '--d': '2s' }}>
+        <div className="card">
           <div className="label">Ma salle</div>
           <h3 style={{ fontSize: 20, marginTop: 6 }}>Ajoute ta salle</h3>
           <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>Cherche-la par son nom, pas besoin d'y être.</div>

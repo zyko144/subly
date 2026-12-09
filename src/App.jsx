@@ -49,7 +49,7 @@ export default function App() {
   const screens = {
     home: <Home go={go} />,
     calendar: <Calendar />,
-    progress: <Progress initial={nav.sub} />,
+    progress: <Progress />,
     profile: <Profile initial={nav.sub} onArrive={onArrive} />,
   }
 

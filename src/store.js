@@ -143,7 +143,6 @@ export function badges(s) {
   const st = streak(s)
   const gps = Object.values(s.done).filter((d) => d.source === 'gps').length
   const kinds = new Set(Object.values(s.done).map((d) => d.label)).size
-  const waterDays = Object.values(s.water).filter((l) => l >= s.goals.water).length
   return [
     { id: 'first', icon: 'target', name: 'Première séance', desc: '1 séance faite', got: total >= 1, p: Math.min(total, 1) / 1 },
     { id: 's10', icon: 'ten', name: 'Régulier', desc: '10 séances', got: total >= 10, p: Math.min(total / 10, 1) },
@@ -153,6 +152,5 @@ export function badges(s) {
     { id: 'st30', icon: 'comet', name: 'Inarrêtable', desc: 'Série de 30 jours', got: st >= 30, p: Math.min(st / 30, 1) },
     { id: 'gps', icon: 'pin', name: 'Pilier de salle', desc: '20 arrivées détectées', got: gps >= 20, p: Math.min(gps / 20, 1) },
     { id: 'var', icon: 'weight', name: 'Complet', desc: '4 séances différentes', got: kinds >= 4, p: Math.min(kinds / 4, 1) },
-    { id: 'h2o', icon: 'drop', name: 'Hydraté', desc: 'Objectif eau 7 jours', got: waterDays >= 7, p: Math.min(waterDays / 7, 1) },
   ]
 }
