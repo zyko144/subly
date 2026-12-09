@@ -9,6 +9,17 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5e00'/%3E%3Ctext x='32' y='42' font-size='28' font-family='Arial' font-weight='900' text-anchor='middle' fill='%23160800'%3EIG%3C/text%3E%3C/svg%3E" />
+    <script>
+      // Si un fichier de style/script manque (mise à jour en cours), on recharge une fois tout seul
+      addEventListener('error', function (e) {
+        var t = e.target
+        if (!t || (t.tagName !== 'LINK' && t.tagName !== 'SCRIPT')) return
+        if (sessionStorage.getItem('grind-reload')) return
+        sessionStorage.setItem('grind-reload', '1')
+        setTimeout(function () { location.reload() }, 300)
+      }, true)
+      addEventListener('load', function () { setTimeout(function () { sessionStorage.removeItem('grind-reload') }, 5000) })
+    </script>
     <title>Grind</title>
     <meta name="claude:search" content="Grind, application de sport mobile au style verre dépoli noir et orange. Un tutoriel crée ton plan (calories, protéines, programme) depuis ton poids, ta taille, ton âge et ta fréquence de salle. On y suit ses pas en anneaux, ses séances, son poids, ses records et succès, avec planning et widgets. Façon Apple Fitness, Strong ou Hevy." />
   </head>
