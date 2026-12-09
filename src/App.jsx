@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import Home from './components/Home'
 import { ArrivalSheet } from './components/Gym'
 import Calendar from './components/Calendar'
-import Progress from './components/Progress'
 import Profile from './components/Profile'
 import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
@@ -16,7 +15,7 @@ import { syncPush } from './push'
 const TABS = [
   ['home', 'Accueil', 'home'],
   ['calendar', 'Planning', 'cal'],
-  ['progress', 'Progrès', 'chart'],
+  ['coach', 'IA', 'spark'],
   ['profile', 'Profil', 'user'],
 ]
 
@@ -26,7 +25,6 @@ export default function App() {
   const [nav, setNav] = useState({ tab: q.get('tab') || 'home', sub: q.get('sub') || undefined })
   const [arrive, setArrive] = useState(q.has('arrive'))
   const [timerOpen, setTimerOpen] = useState(false)
-  const [coach, setCoach] = useState(q.has('coach'))
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
   useEffect(() => { window.scrollTo(0, 0) }, [nav])
   // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
@@ -77,12 +75,11 @@ export default function App() {
   const bg = <div className="bg"><i /><i /><i /><i /></div>
 
   if (!s.onboarded && !q.has('skip')) return <>{bg}<Onboarding /></>
-  if (coach) return <>{bg}<Coach onClose={() => setCoach(false)} /></>
 
   const screens = {
-    home: <Home go={go} openTimer={() => setTimerOpen(true)} openCoach={() => setCoach(true)} />,
+    home: <Home go={go} openTimer={() => setTimerOpen(true)} openCoach={() => go('coach')} />,
     calendar: <Calendar />,
-    progress: <Progress />,
+    coach: <Coach tab />,
     profile: <Profile initial={nav.sub} onArrive={onArrive} />,
   }
 

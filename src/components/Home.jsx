@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed, markRest } from '../store'
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
+import Mascot from './Mascot'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
@@ -42,7 +43,6 @@ export default function Home({ go, openTimer, openCoach }) {
           <h1 style={{ fontSize: 30, fontWeight: 700, marginTop: 2 }}>{hello} {s.profile.name}</h1>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <button className="coach-av" onClick={openCoach} aria-label="Coach"><Icon n="spark" s={19} w={2.2} /></button>
           <button className="avatar sm" onClick={() => go('profile')} aria-label="Profil">{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</button>
         </div>
       </div>
@@ -129,7 +129,7 @@ export default function Home({ go, openTimer, openCoach }) {
       </div>
 
       <button className="card coach-card" onClick={openCoach}>
-        <span className="coach-av"><Icon n="spark" s={20} w={2.2} /></span>
+        <Mascot size={58} />
         <div style={{ flex: 1, textAlign: 'left' }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>Coach Grind</div>
           <div className="mut" style={{ fontSize: 13 }}>{s.chat?.length ? 'Reprendre la discussion' : 'Pose-lui tes questions, il suit ta progression'}</div>

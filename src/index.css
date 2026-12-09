@@ -472,3 +472,24 @@ select option { background: #151518; }
 .send { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; background: linear-gradient(135deg, var(--o1), var(--o2)); color: #160800; }
 .send:disabled { opacity: .35; }
 .coach-note { font-size: 11px; text-align: center; margin: 4px 0 8px; }
+
+/* Coach en onglet : tient entre le haut de l'écran et la barre d'onglets */
+.app:has(.coach.tab) { padding-bottom: 0; }
+.coach.tab { height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) 0 calc(104px + env(safe-area-inset-bottom)); }
+.coach.tab .coach-top { justify-content: space-between; padding: 12px 18px; background: none; }
+
+/* ---- Mascotte ---- */
+.mascot { display: block; overflow: visible; }
+.mascot.live .m-body { animation: mBob 2.6s ease-in-out infinite; transform-origin: 60px 110px; }
+.mascot.live .m-shadow { animation: mShadow 2.6s ease-in-out infinite; transform-origin: 60px 113px; }
+.mascot.live .m-eyes { animation: mBlink 4.5s infinite; transform-origin: 60px 77px; }
+.mascot.live .m-arm { animation: mFlex 2.6s ease-in-out infinite; transform-origin: 95px 76px; }
+.mascot.live.think .m-body { animation: mThink 1.2s ease-in-out infinite; }
+@keyframes mBob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+@keyframes mShadow { 0%, 100% { transform: scaleX(1); opacity: .35 } 50% { transform: scaleX(.85); opacity: .22 } }
+@keyframes mBlink { 0%, 92%, 100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
+@keyframes mFlex { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-14deg) } }
+@keyframes mThink { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
+.coach-av.m { background: rgba(255, 94, 0, .12); box-shadow: none; overflow: visible; border: 1px solid rgba(255, 120, 30, .35); }
+.bubble-row { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; max-width: 92%; }
+.bubble-row .bubble { max-width: 100%; }

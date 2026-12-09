@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, setState, dkey, addDays, streak, countDone, calcPlan, sessionsOf, GOALS, LEVELS } from '../store'
 import { Icon } from './ui'
+import Mascot from './Mascot'
 
 // Tout ce que le coach doit savoir, envoyé avec chaque question
 function buildContext(s) {
@@ -32,7 +33,7 @@ function buildContext(s) {
 
 const IDEAS = ['Comment je progresse ?', "Je suis crevé, j'y vais quand même ?", 'Que manger avant la salle ?', 'Améliore mon programme', "J'ai mal au dos après le squat"]
 
-export default function Coach({ onClose }) {
+export default function Coach({ onClose, tab }) {
   const [s] = useStore()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -69,11 +70,11 @@ export default function Coach({ onClose }) {
   }
 
   return (
-    <div className="coach">
+    <div className={`coach ${tab ? 'tab' : ''}`}>
       <div className="coach-top">
-        <button className="back" onClick={onClose}><Icon n="chevL" s={18} /> Retour</button>
+        {!tab && <button className="back" onClick={onClose}><Icon n="chevL" s={18} /> Retour</button>}
         <div className="row" style={{ gap: 10 }}>
-          <span className="coach-av"><Icon n="spark" s={18} w={2.2} /></span>
+          <span className="coach-av m"><Mascot size={38} still={!busy} mood={busy ? 'think' : 'happy'} /></span>
           <div><div style={{ fontWeight: 700 }}>Coach Grind</div><div className="mut" style={{ fontSize: 12 }}>Connaît ton programme et tes séances</div></div>
         </div>
         {chat.length ? <button className="mut" style={{ fontSize: 13 }} onClick={() => setState((st) => ({ ...st, chat: [] }))}>Effacer</button> : <span style={{ width: 44 }} />}
@@ -82,16 +83,19 @@ export default function Coach({ onClose }) {
       <div className="coach-msgs">
         {!chat.length && (
           <div className="coach-empty">
-            <span className="coach-av big"><Icon n="spark" s={30} w={2} /></span>
+            <Mascot size={130} mood="cheer" />
             <h2 style={{ fontSize: 22, marginTop: 14 }}>Salut {s.profile.name || ''}</h2>
             <p className="mut" style={{ fontSize: 14, lineHeight: 1.5, margin: '6px 0 18px' }}>Pose-moi tes questions sur ta muscu, ta récup ou ce que tu manges. Je vois ta progression.</p>
             <div className="coach-ideas">{IDEAS.map((i) => <button key={i} className="chip" onClick={() => ask(i)}>{i}</button>)}</div>
           </div>
         )}
-        {chat.map((m, i) => (
-          <div key={i} className={`bubble ${m.role} ${m.error ? 'err' : ''}`}>
-            {m.content || <span className="typing"><i /><i /><i /></span>}
+        {chat.map((m, i) => m.role === 'assistant' ? (
+          <div key={i} className="bubble-row">
+            <Mascot size={30} still mood={m.content ? 'happy' : 'think'} />
+            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content || <span className="typing"><i /><i /><i /></span>}</div>
           </div>
+        ) : (
+          <div key={i} className="bubble user">{m.content}</div>
         ))}
         <div ref={end} />
       </div>
