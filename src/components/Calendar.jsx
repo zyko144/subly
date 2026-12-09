@@ -35,7 +35,7 @@ export default function Calendar() {
         {cells.slice(0, cells[35].getMonth() === m ? 42 : 35).map((d) => {
           const k = dkey(d)
           const done = s.done[k], plan = s.plan[k]
-          const st = done ? 'done' : plan?.type === 'rest' || plan?.type === 'pause' || plan?.skipped ? 'rest' : plan?.type === 'workout' ? (k < todayK ? 'missed' : 'plan') : ''
+          const st = done ? 'done' : plan?.type === 'rest' || plan?.type === 'pause' || plan?.skipped ? 'rest' : plan?.type === 'workout' && k < todayK ? 'missed' : ''
           return (
             <button key={k} className={`pill ${st} ${d.getMonth() !== m ? 'out' : ''} ${k === todayK ? 'today' : ''}`} onClick={() => setSel(k)}>
               {d.getDate()}
@@ -46,7 +46,6 @@ export default function Calendar() {
 
       <div className="row mut" style={{ justifyContent: 'center', gap: 16, fontSize: 13, margin: '14px 0 18px' }}>
         <span className="row" style={{ gap: 6 }}><i className="lg done" />Fait</span>
-        <span className="row" style={{ gap: 6 }}><i className="lg plan" />Prévu</span>
         <span className="row" style={{ gap: 6 }}><i className="lg missed" />Raté</span>
       </div>
 
@@ -63,7 +62,7 @@ export default function Calendar() {
                 <div className="mut" style={{ fontSize: 12 }}>{d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
               </div>
               <div style={{ flex: 1, fontWeight: 600, fontSize: 16, color: label === 'Repos' || label === 'Pause' ? 'var(--mut)' : '#fff' }}>{label}</div>
-              {done ? <span className="lg done" /> : label === 'Repos' || label === 'Pause' ? <Icon n="moon" s={16} /> : <span className="lg plan" />}
+              {done ? <span className="lg done" /> : label === 'Repos' || label === 'Pause' ? <Icon n="moon" s={16} /> : null}
             </button>
           )
         })}
