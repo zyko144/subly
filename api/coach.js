@@ -1,6 +1,6 @@
 // Grind Coach : IA qui répond avec les données de l'utilisateur (envoyées par l'appli)
 // Passe par Vercel AI Gateway (authentification automatique sur Vercel, pas de clé à gérer)
-import { streamText } from 'ai'
+import { streamText, generateText } from 'ai'
 
 export const config = { maxDuration: 60 }
 
@@ -35,5 +35,16 @@ export async function POST(request) {
   } catch (e) {
     console.error(e)
     return new Response('Le coach est indisponible', { status: 500 })
+  }
+}
+
+// Vérification rapide que le coach répond (GET /api/coach?check=1)
+export async function GET(request) {
+  if (!new URL(request.url).searchParams.has('check')) return Response.json({ ok: true })
+  try {
+    const { text } = await generateText({ model: MODEL, prompt: 'Réponds uniquement : OK', maxOutputTokens: 20 })
+    return Response.json({ ok: true, reply: text.trim().slice(0, 40) })
+  } catch (e) {
+    return Response.json({ ok: false, error: String(e?.message || e).slice(0, 300) }, { status: 500 })
   }
 }
