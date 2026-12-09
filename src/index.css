@@ -309,3 +309,19 @@ select option { background: #151518; }
 .screen { padding-top: calc(14px + env(safe-area-inset-top)); }
 .app::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #060607; z-index: 30; }
 .toast { top: calc(12px + env(safe-area-inset-top)); }
+
+/* ---- Planning v3 : grandes pastilles ---- */
+.cal3 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 0; justify-items: center; }
+.cal3 .h { color: var(--mut); font-size: 12px; font-weight: 600; padding-bottom: 2px; }
+.pill { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 600; color: #fff; border: 2px solid transparent; transition: transform .12s; }
+.pill:active { transform: scale(.92); }
+.pill.rest, .pill:not(.done):not(.plan):not(.missed) { color: rgba(255, 255, 255, .55); }
+.pill.done { background: var(--o1); color: #140700; box-shadow: 0 0 14px rgba(255, 94, 0, .45); }
+.pill.plan { border-color: rgba(255, 255, 255, .45); }
+.pill.missed { border-color: #ff4545; color: #ff8a8a; }
+.pill.today { outline: 2px solid #fff; outline-offset: 3px; }
+.pill.out { opacity: .2; }
+.lg { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid transparent; flex: none; }
+.lg.done { background: var(--o1); }
+.lg.plan { border-color: rgba(255, 255, 255, .55); }
+.lg.missed { border-color: #ff4545; }
