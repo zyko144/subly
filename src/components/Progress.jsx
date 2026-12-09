@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, dkey, addDays, parseKey, countDone, records, badges, activity } from '../store'
+import { useStore, dkey, addDays, countDone, badges, activity, streak } from '../store'
 import { Icon, Seg, Header, BadgeIcon, fmt, toast } from './ui'
 import Widgets from './Widgets'
 
@@ -8,10 +8,9 @@ export default function Progress({ initial = 'weight' }) {
   return (
     <div className="screen">
       <Header sub="Ton évolution" title="Progrès" />
-      <Seg v={tab} set={setTab} tabs={[['weight', 'Poids'], ['stats', 'Stats'], ['records', 'Records'], ['badges', 'Succès'], ['widgets', 'Widgets']]} />
+      <Seg v={tab} set={setTab} tabs={[['weight', 'Poids'], ['stats', 'Stats'], ['badges', 'Succès'], ['widgets', 'Widgets']]} />
       {tab === 'weight' && <Weight />}
       {tab === 'stats' && <Stats />}
-      {tab === 'records' && <Records />}
       {tab === 'badges' && <Badges />}
       {tab === 'widgets' && <Widgets embedded />}
     </div>
@@ -45,7 +44,7 @@ function Weight() {
 
   return (
     <>
-      <div className="card neon" style={{ '--d': '1s' }}>
+      <div className="card" style={{ '--d': '1s' }}>
         <div className="row between">
           <div>
             <div className="label">Poids actuel</div>
@@ -60,9 +59,9 @@ function Weight() {
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140, marginTop: 10 }}>
           <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ff6a00" stopOpacity=".35" /><stop offset="1" stopColor="#ff6a00" stopOpacity="0" /></linearGradient></defs>
-          <line x1={pad} x2={W - pad} y1={y(target)} y2={y(target)} stroke="#ffb547" strokeDasharray="4 5" strokeOpacity=".6" />
+          <line x1={pad} x2={W - pad} y1={y(target)} y2={y(target)} stroke="#fff" strokeDasharray="4 5" strokeOpacity=".6" />
           {list.length > 1 && <path d={`${path} L${x(list.length - 1)},${H} L${x(0)},${H} Z`} fill="url(#wg)" />}
-          <path d={path} fill="none" stroke="#ff8a1f" strokeWidth="2.5" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 6px rgba(255,106,0,.7))' }} />
+          <path d={path} fill="none" stroke="#ff8a1f" strokeWidth="2.5" strokeLinejoin="round" />
           {list.length > 0 && <circle cx={x(list.length - 1)} cy={y(cur)} r="4.5" fill="#fff" stroke="#ff6a00" strokeWidth="2" />}
         </svg>
         <div className="mini-bar" style={{ height: 6 }}><i style={{ width: `${pct * 100}%` }} /></div>
@@ -92,17 +91,16 @@ function Stats() {
   const maxW = Math.max(s.goals.sessionsPerWeek, ...weeks.map((w) => w.n))
   const last30 = [...Array(30)].map((_, i) => activity(s, dkey(addDays(today, -i))).steps)
   const avg = Math.round(last30.reduce((a, b) => a + b, 0) / 30)
-  const tonnage = s.workouts.filter((w) => w.date >= dkey(addDays(today, -30))).reduce((t, w) => t + w.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * (x.kg || 0), 0), 0), 0)
-  const durations = s.workouts.filter((w) => w.duration).map((w) => w.duration)
-  const avgDur = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : s.profile.duration
+  const month = countDone(s, dkey(addDays(today, -29)), dkey(today))
+  const fav = Object.entries(Object.values(s.done).reduce((m, d) => ({ ...m, [d.label]: (m[d.label] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
 
   return (
     <>
       <div className="grid2" style={{ marginBottom: 14 }}>
         <Tile v={countDone(s, `${y}-01-01`, `${y}-12-31`)} l={`Séances en ${y}`} />
         <Tile v={fmt(avg)} l="Pas / jour (30 j)" />
-        <Tile v={(tonnage / 1000).toFixed(1) + ' t'} l="Soulevé (30 j)" />
-        <Tile v={avgDur + ' min'} l="Durée moyenne" />
+        <Tile v={month} l="Séances (30 j)" />
+        <Tile v={streak(s) + ' j'} l="Série en cours" />
       </div>
       <div className="card">
         <div className="row between"><span className="label">Séances par semaine</span><span className="mut" style={{ fontSize: 12 }}>objectif {s.goals.sessionsPerWeek}</span></div>
@@ -112,6 +110,17 @@ function Stats() {
           ))}
         </div>
       </div>
+      {fav.length > 0 && (
+        <div className="card">
+          <div className="label" style={{ marginBottom: 10 }}>Tes séances</div>
+          {fav.slice(0, 6).map(([n, c]) => (
+            <div key={n} style={{ marginBottom: 10 }}>
+              <div className="row between" style={{ fontSize: 14 }}><span>{n}</span><b>{c}</b></div>
+              <div className="mini-bar" style={{ height: 6 }}><i style={{ width: `${(c / fav[0][1]) * 100}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="card">
         <div className="label">Pas sur 30 jours</div>
         <div className="bars" style={{ height: 90, gap: 3 }}>
@@ -122,35 +131,13 @@ function Stats() {
   )
 }
 
-function Records() {
-  const [s] = useStore()
-  const list = records(s)
-  return (
-    <div className="card">
-      <div className="label" style={{ marginBottom: 4 }}><Icon n="trophy" s={14} /> Tes meilleurs records</div>
-      {list.length === 0 && <div className="mut" style={{ padding: '10px 0' }}>Fais une séance avec des charges pour voir tes records.</div>}
-      {list.map(([n, r], i) => (
-        <div className="list-item" key={n}>
-          <div className="ico" style={i < 3 ? { background: 'linear-gradient(135deg,var(--o1),var(--o3))', color: '#1a0900' } : null}>{i < 3 ? <b>{i + 1}</b> : <Icon n="trophy" s={17} />}</div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600 }}>{n}</div>
-            <div className="mut" style={{ fontSize: 12 }}>{r.kg} kg × {r.reps} · {parseKey(r.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
-          </div>
-          <div style={{ textAlign: 'right' }}><div className="num o" style={{ fontWeight: 700, fontSize: 18 }}>{r.e1rm} kg</div><div className="mut" style={{ fontSize: 10 }}>max estimé</div></div>
-        </div>
-      ))}
-      <p className="mut" style={{ fontSize: 11, marginBottom: 0 }}>Max estimé = charge que tu pourrais soulever une fois (formule d'Epley).</p>
-    </div>
-  )
-}
-
 function Badges() {
   const [s] = useStore()
   const list = badges(s)
   const got = list.filter((b) => b.got).length
   return (
     <>
-      <div className="card neon" style={{ '--d': '2s', textAlign: 'center' }}>
+      <div className="card" style={{ '--d': '2s', textAlign: 'center' }}>
         <div className="num" style={{ fontSize: 40, fontWeight: 700 }}><span className="o">{got}</span><span className="mut" style={{ fontSize: 22 }}> / {list.length}</span></div>
         <div className="mut" style={{ fontSize: 13 }}>succès débloqués</div>
       </div>

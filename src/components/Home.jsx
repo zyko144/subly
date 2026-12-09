@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import { useStore, activity, dkey, addDays, streak, countDone, GOALS } from '../store'
-import { startPedometer } from '../sensors'
-import { StepRing, LAP_COLORS, Icon, fmt, toast } from './ui'
+import { runShortcut, ago } from '../sync'
+import { StepRing, Icon, fmt, toast } from './ui'
 
 export default function Home({ go }) {
   const [s, set] = useStore()
-  const [ped, setPed] = useState(false)
   const a = activity(s)
   const g = s.goals
   const today = new Date()
@@ -21,11 +19,6 @@ export default function Home({ go }) {
   const hour = today.getHours()
   const hello = hour < 6 ? 'Bonne nuit' : hour < 18 ? 'Salut' : 'Bonsoir'
 
-  const enablePed = async () => {
-    const ok = await startPedometer()
-    setPed(ok)
-    toast(ok ? 'Podomètre activé 👟' : 'Capteur de mouvement indisponible')
-  }
   const drink = (l) => {
     set((st) => ({ ...st, water: { ...st.water, [k]: Math.max(0, Math.round(((st.water[k] || 0) + l) * 100) / 100) } }))
     if (l > 0) toast(`+${l * 1000} ml 💧`)
@@ -35,7 +28,7 @@ export default function Home({ go }) {
     <div className="screen">
       <div className="row" style={{ gap: 10, marginBottom: 6 }}>
         <button className="gbtn glass logo" style={{ borderRadius: '50%' }} onClick={() => go('profile')}>{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</button>
-        <button className="search glass" onClick={() => go('train', 'library')}><Icon n="search" s={19} /> Rechercher un exo</button>
+        <button className="search glass" onClick={() => go('train')}><Icon n="check" s={19} /> Valider ma séance</button>
         <button className="gbtn glass" onClick={() => go('progress', 'stats')}><Icon n="chart" s={20} /></button>
         <button className="gbtn glass" onClick={() => go('progress', 'widgets')}><Icon n="grid" s={20} /></button>
       </div>
@@ -57,7 +50,9 @@ export default function Home({ go }) {
           <span><b>{a.minutes}</b> <span className="mut">min actives</span></span>
           <span>🔥 <b className="o">{streak(s)} j</b></span>
         </div>
-        <button className={`pill-btn glass ${ped ? 'o' : ''}`} onClick={enablePed}>{ped ? '● Podomètre actif' : 'Activer le podomètre'}</button>
+        {s.sync.connected
+          ? <button className="pill-btn glass" onClick={runShortcut}><Icon n="walk" s={16} /> Santé · {ago(s.sync.lastUpdate)}</button>
+          : <button className="pill-btn glass" onClick={() => go('profile', 'health')}>Connecter mes vrais pas</button>}
       </div>
 
       <div className="qa">

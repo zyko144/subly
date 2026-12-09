@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useStore, dkey, parseKey, SESSION_TYPES } from '../store'
+import { useStore, dkey, parseKey, sessionsOf } from '../store'
 import { getPosition, watchGym, distance, notify, downloadIcs } from '../sensors'
 import { Icon, Sheet, toast } from './ui'
 
@@ -13,7 +13,7 @@ export function ArrivalSheet({ open, onClose }) {
   const k = dkey()
   const now = new Date()
   const time = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  const planned = s.plan[k]?.type === 'workout' ? s.plan[k].label : 'Full body'
+  const planned = s.plan[k]?.type === 'workout' ? s.plan[k].label : sessionsOf(s)[0]
   const [label, setLabel] = useState(planned)
   const [msg, setMsg] = useState(arrivalMessage(s, planned, time))
 
@@ -38,7 +38,7 @@ export function ArrivalSheet({ open, onClose }) {
       </div>
       <div className="label" style={{ margin: '6px 0 8px' }}>Séance</div>
       <div className="chips" style={{ marginBottom: 14 }}>
-        {SESSION_TYPES.map((t) => (
+        {sessionsOf(s).map((t) => (
           <button key={t} className={`chip ${label === t ? 'on' : ''}`} onClick={() => { setLabel(t); setMsg(arrivalMessage(s, t, time)) }}>{t}</button>
         ))}
       </div>
