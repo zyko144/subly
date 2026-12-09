@@ -82,7 +82,8 @@ export function Sheet({ open, onClose, children }) {
   const kept = useRef(children)
   if (open) kept.current = children
   const ref = useRef(null)
-  const drag = useRef(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (open) { setShow(true); setLeaving(false); return }
     if (!show) return
@@ -90,34 +91,52 @@ export function Sheet({ open, onClose, children }) {
     const t = setTimeout(() => { setShow(false); setLeaving(false) }, 420)
     return () => clearTimeout(t)
   }, [open]) // eslint-disable-line
+
+  // Glisser vers le bas : écouteurs natifs (non passifs) pour bloquer le défilement/rebond pendant qu'on tire
+  useEffect(() => {
+    const sc = ref.current
+    if (!sc) return
+    let d = null
+    const start = (e) => {
+      if (e.target.closest('input, textarea, select, .rng')) { d = null; return }
+      d = { y: e.touches[0].clientY, t: Date.now(), dy: 0, on: false, top: sc.scrollTop <= 0 }
+    }
+    const move = (e) => {
+      if (!d) return
+      const dy = e.touches[0].clientY - d.y
+      if (!d.on) {
+        if (!d.top || dy < 6) { if (dy < -6) d = null; return } // on fait défiler le contenu normalement
+        d.on = true; d.y = e.touches[0].clientY
+        sc.style.setProperty('animation', 'none', 'important')
+        sc.style.transition = 'none'
+      }
+      e.preventDefault()
+      d.dy = Math.max(0, e.touches[0].clientY - d.y)
+      sc.style.transform = `translate(-50%, ${d.dy}px)`
+    }
+    const end = () => {
+      if (!d || !d.on) { d = null; return }
+      const fast = d.dy > 50 && d.dy / (Date.now() - d.t) > 0.5
+      sc.style.transition = 'transform .42s cubic-bezier(.22,1,.36,1)'
+      if (d.dy > 120 || fast) {
+        sc.style.transform = 'translate(-50%, 110%)'
+        setLeaving(true)
+        setTimeout(() => closeRef.current?.(), 200)
+      } else sc.style.transform = 'translate(-50%, 0)'
+      d = null
+    }
+    sc.addEventListener('touchstart', start, { passive: true })
+    sc.addEventListener('touchmove', move, { passive: false })
+    sc.addEventListener('touchend', end)
+    sc.addEventListener('touchcancel', end)
+    return () => { sc.removeEventListener('touchstart', start); sc.removeEventListener('touchmove', move); sc.removeEventListener('touchend', end); sc.removeEventListener('touchcancel', end) }
+  }, [show])
+
   if (!show) return null
-  const el = () => ref.current
-  const onStart = (e) => {
-    if (leaving) return
-    const sc = el()
-    const inScroll = e.target.closest('.sheet') && sc.scrollTop > 0
-    if (inScroll || e.target.closest('input, textarea, .rng')) { drag.current = null; return }
-    drag.current = { y: e.touches[0].clientY, t: Date.now(), dy: 0 }
-    sc.style.transition = 'none'
-  }
-  const onMove = (e) => {
-    const d = drag.current; if (!d) return
-    const dy = e.touches[0].clientY - d.y
-    d.dy = dy > 0 ? dy : dy / 6
-    el().style.transform = `translate(-50%, ${d.dy}px)`
-  }
-  const onEnd = () => {
-    const d = drag.current; drag.current = null; if (!d) return
-    const sc = el()
-    const fast = d.dy > 60 && (d.dy / (Date.now() - d.t)) > 0.6
-    sc.style.transition = 'transform .42s cubic-bezier(.22,1,.36,1)'
-    if (d.dy > 130 || fast) { sc.style.setProperty('animation', 'none', 'important'); sc.style.transform = 'translate(-50%, 110%)'; setLeaving(true); setTimeout(() => onClose?.(), 220) }
-    else sc.style.transform = 'translate(-50%, 0)'
-  }
   return (
     <>
-      <div className={`backdrop ${leaving ? 'out' : ''}`} onClick={onClose} />
-      <div ref={ref} className={`sheet ${leaving ? 'out' : ''}`} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd}>
+      <div className={`backdrop ${leaving ? 'out' : ''}`} onClick={onClose} onTouchMove={(e) => e.preventDefault()} />
+      <div ref={ref} className={`sheet ${leaving ? 'out' : ''}`}>
         <div className="grab" />{open ? children : kept.current}
       </div>
     </>

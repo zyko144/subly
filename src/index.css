@@ -667,3 +667,5 @@ html.navhide .nav { transform: translate(-50%, 140%) !important; opacity: 0; poi
 @keyframes bdOut { to { opacity: 0 } }
 .sheet .grab { width: 44px; height: 5px; margin-bottom: 16px; background: rgba(255,255,255,.28); }
 .nav { transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .4s ease !important; }
+.sheet { overscroll-behavior: contain; touch-action: auto; }
+.sheet.out[style*="110%"] { animation: none !important; }
