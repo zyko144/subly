@@ -8,6 +8,7 @@ import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
 import { useStore, setState, getState, dkey, endPause } from './store'
 import TimerSheet, { useTick } from './components/Timer'
+import Coach from './components/Coach'
 import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
 import { autoCheckGym } from './sensors'
 import { syncPush } from './push'
@@ -25,6 +26,7 @@ export default function App() {
   const [nav, setNav] = useState({ tab: q.get('tab') || 'home', sub: q.get('sub') || undefined })
   const [arrive, setArrive] = useState(q.has('arrive'))
   const [timerOpen, setTimerOpen] = useState(false)
+  const [coach, setCoach] = useState(q.has('coach'))
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
   useEffect(() => { window.scrollTo(0, 0) }, [nav])
   // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
@@ -75,9 +77,10 @@ export default function App() {
   const bg = <div className="bg"><i /><i /><i /><i /></div>
 
   if (!s.onboarded && !q.has('skip')) return <>{bg}<Onboarding /></>
+  if (coach) return <>{bg}<Coach onClose={() => setCoach(false)} /></>
 
   const screens = {
-    home: <Home go={go} openTimer={() => setTimerOpen(true)} />,
+    home: <Home go={go} openTimer={() => setTimerOpen(true)} openCoach={() => setCoach(true)} />,
     calendar: <Calendar />,
     progress: <Progress />,
     profile: <Profile initial={nav.sub} onArrive={onArrive} />,

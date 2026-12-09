@@ -52,8 +52,8 @@ export default function Calendar() {
       </div>
 
       <div className="card">
-        <div className="label" style={{ marginBottom: 4 }}>Les 7 prochains jours</div>
-        {[...Array(7)].map((_, i) => {
+        <div className="label" style={{ marginBottom: 4 }}>{now.getDay() === 0 ? "Aujourd'hui" : "Jusqu'à dimanche"}</div>
+        {[...Array(((7 - now.getDay()) % 7) + 1)].map((_, i) => {
           const d = addDays(now, i), k = dkey(d)
           const done = s.done[k], plan = s.plan[k]
           const label = done ? done.label : plan?.type === 'workout' ? plan.label : plan?.type === 'pause' ? 'Pause' : plan?.type === 'rest' ? 'Repos' : '—'

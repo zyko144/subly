@@ -5,7 +5,7 @@ import { StepRing, Icon, Sheet, toast } from './ui'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-export default function Home({ go, openTimer }) {
+export default function Home({ go, openTimer, openCoach }) {
   const [s, set] = useStore()
   const [other, setOther] = useState(false)
   const today = new Date()
@@ -41,7 +41,10 @@ export default function Home({ go, openTimer }) {
           <div className="mut" style={{ fontSize: 14, textTransform: 'capitalize' }}>{today.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
           <h1 style={{ fontSize: 30, fontWeight: 700, marginTop: 2 }}>{hello} {s.profile.name}</h1>
         </div>
-        <button className="avatar sm" onClick={() => go('profile')} aria-label="Profil">{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</button>
+        <div className="row" style={{ gap: 10 }}>
+          <button className="coach-av" onClick={openCoach} aria-label="Coach"><Icon n="spark" s={19} w={2.2} /></button>
+          <button className="avatar sm" onClick={() => go('profile')} aria-label="Profil">{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</button>
+        </div>
       </div>
 
       {timerOn && (
@@ -124,6 +127,15 @@ export default function Home({ go, openTimer }) {
           </>
         )}
       </div>
+
+      <button className="card coach-card" onClick={openCoach}>
+        <span className="coach-av"><Icon n="spark" s={20} w={2.2} /></span>
+        <div style={{ flex: 1, textAlign: 'left' }}>
+          <div style={{ fontWeight: 700, fontSize: 17 }}>Grind Coach</div>
+          <div className="mut" style={{ fontSize: 13 }}>{s.chat?.length ? 'Reprendre la discussion' : 'Pose-lui tes questions, il suit ta progression'}</div>
+        </div>
+        <Icon n="chevR" s={16} />
+      </button>
 
       <div className="sec">Activité Apple</div>
       <div className="card list">
