@@ -607,3 +607,12 @@ html { overscroll-behavior: none; background: #060607; }
 .nav { bottom: calc(-1 * var(--gap, 0px)) !important; padding-bottom: 4px !important; }
 .nav { padding-bottom: 14px !important; }
 .nav { padding-bottom: 24px !important; }
+
+/* ---- Haut net : plus d'élément fixe collé en haut (iOS le floutait automatiquement) ---- */
+.app::before { display: none !important; content: none !important; }
+
+/* ---- Barre légèrement plus petite ---- */
+.nav-in { padding: 3px !important; }
+.nav button:not(.fab) { padding: 6px 2px 5px !important; font-size: 10.5px !important; }
+.nav button:not(.fab) svg { width: 22px !important; height: 22px !important; }
+.fab { width: 66px !important; height: 72px !important; margin: -36px 0 0 !important; }
