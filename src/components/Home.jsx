@@ -131,7 +131,7 @@ export default function Home({ go, openTimer, openCoach }) {
       <button className="card coach-card" onClick={openCoach}>
         <span className="coach-av"><Icon n="spark" s={20} w={2.2} /></span>
         <div style={{ flex: 1, textAlign: 'left' }}>
-          <div style={{ fontWeight: 700, fontSize: 17 }}>Grind Coach</div>
+          <div style={{ fontWeight: 700, fontSize: 17 }}>Coach Grind</div>
           <div className="mut" style={{ fontSize: 13 }}>{s.chat?.length ? 'Reprendre la discussion' : 'Pose-lui tes questions, il suit ta progression'}</div>
         </div>
         <Icon n="chevR" s={16} />

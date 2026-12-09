@@ -50,6 +50,7 @@ export default function Coach({ onClose }) {
     setState((st) => ({ ...st, chat: [...history, { role: 'assistant', content: '' }].slice(-40) }))
     try {
       const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(s) }) })
+      if (r.status === 503) throw new Error('off')
       if (!r.ok || !r.body) throw new Error()
       const reader = r.body.getReader(), dec = new TextDecoder()
       let answer = ''
@@ -60,8 +61,9 @@ export default function Coach({ onClose }) {
         setState((st) => { const c = [...(st.chat || [])]; c[c.length - 1] = { role: 'assistant', content: answer }; return { ...st, chat: c } })
       }
       if (!answer.trim()) throw new Error()
-    } catch {
-      setState((st) => { const c = [...(st.chat || [])]; c[c.length - 1] = { role: 'assistant', content: "Je n'arrive pas à répondre là, réessaie dans un instant.", error: true }; return { ...st, chat: c } })
+    } catch (e) {
+      const msg = e?.message === 'off' ? "Le coach arrive très bientôt, il n'est pas encore activé." : "Je n'arrive pas à répondre là, réessaie dans un instant."
+      setState((st) => { const c = [...(st.chat || [])]; c[c.length - 1] = { role: 'assistant', content: msg, error: true }; return { ...st, chat: c } })
     }
     setBusy(false)
   }
@@ -72,7 +74,7 @@ export default function Coach({ onClose }) {
         <button className="back" onClick={onClose}><Icon n="chevL" s={18} /> Retour</button>
         <div className="row" style={{ gap: 10 }}>
           <span className="coach-av"><Icon n="spark" s={18} w={2.2} /></span>
-          <div><div style={{ fontWeight: 700 }}>Grind Coach</div><div className="mut" style={{ fontSize: 12 }}>Connaît ton programme et tes séances</div></div>
+          <div><div style={{ fontWeight: 700 }}>Coach Grind</div><div className="mut" style={{ fontSize: 12 }}>Connaît ton programme et tes séances</div></div>
         </div>
         {chat.length ? <button className="mut" style={{ fontSize: 13 }} onClick={() => setState((st) => ({ ...st, chat: [] }))}>Effacer</button> : <span style={{ width: 44 }} />}
       </div>

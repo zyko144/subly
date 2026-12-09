@@ -448,7 +448,7 @@ select option { background: #151518; }
 .moonbadge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(91, 116, 255, .2); color: var(--rest2); flex: none; }
 .wd.rest { background: rgba(91, 116, 255, .18); border-color: rgba(91, 116, 255, .5); color: var(--rest2); }
 
-/* ---- Grind Coach ---- */
+/* ---- Coach Grind ---- */
 .coach-av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #160800;
   background: radial-gradient(circle at 32% 28%, #ffc27a, #ff7a12 55%, #e04a00); box-shadow: 0 6px 18px rgba(255, 94, 0, .4), inset 0 1px 1px rgba(255,255,255,.5); }
 .coach-av.big { width: 68px; height: 68px; }
