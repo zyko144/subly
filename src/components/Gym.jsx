@@ -1,167 +1,160 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore, dkey, parseKey, sessionsOf } from '../store'
-import { getPosition, watchGym, distance, notify, downloadIcs } from '../sensors'
+import { getPosition, distance } from '../sensors'
 import { Icon, Sheet, toast } from './ui'
 
-export function arrivalMessage(s, label, time) {
-  return `Séance ${label} à ${s.gym?.name || 'la salle'} 💪 — arrivé à ${time}`
-}
+const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const fmtDist = (d) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`)
 
-// Popup d'arrivée : utilisée partout dans l'appli (montée dans App)
+// Popup quand on ouvre Grind à la salle : on valide la séance en un tap
 export function ArrivalSheet({ open, onClose }) {
   const [s, set] = useStore()
   const k = dkey()
-  const now = new Date()
-  const time = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   const planned = s.plan[k]?.type === 'workout' ? s.plan[k].label : sessionsOf(s)[0]
   const [label, setLabel] = useState(planned)
-  const [msg, setMsg] = useState(arrivalMessage(s, planned, time))
+  useEffect(() => { if (open) setLabel(planned) }, [open]) // eslint-disable-line
 
-  useEffect(() => { if (open) { setLabel(planned); setMsg(arrivalMessage(s, planned, time)) } }, [open]) // eslint-disable-line
-
-  const save = (ics) => {
-    set((st) => ({ ...st, done: { ...st.done, [k]: { label, note: msg, time, source: 'gps' } } }))
-    if (ics) downloadIcs(k, `Séance ${label}`, msg)
-    toast('Ajouté au calendrier ✅')
+  const save = () => {
+    set((st) => ({ ...st, done: { ...st.done, [k]: { label, note: '', time: nowTime(), source: 'gps' } } }))
+    toast(`${label} validée 🔥`)
     onClose()
   }
   const later = () => { set((st) => ({ ...st, dismissed: { ...st.dismissed, [k]: true } })); onClose() }
 
   return (
     <Sheet open={open} onClose={later}>
-      <div className="row" style={{ marginBottom: 14 }}>
+      <div className="row" style={{ marginBottom: 16 }}>
         <div className="pulse" />
         <div>
-          <h2 style={{ fontSize: 22 }}>T'es arrivé à la salle</h2>
-          <div className="mut" style={{ fontSize: 13 }}>{s.gym?.name} · {time}</div>
+          <h2 style={{ fontSize: 23 }}>T'es à la salle 💪</h2>
+          <div className="mut" style={{ fontSize: 13 }}>{s.gym?.name} · {nowTime()}</div>
         </div>
       </div>
-      <div className="label" style={{ margin: '6px 0 8px' }}>Séance</div>
-      <div className="chips" style={{ marginBottom: 14 }}>
-        {sessionsOf(s).map((t) => (
-          <button key={t} className={`chip ${label === t ? 'on' : ''}`} onClick={() => { setLabel(t); setMsg(arrivalMessage(s, t, time)) }}>{t}</button>
-        ))}
+      <div className="label" style={{ marginBottom: 8 }}>Ta séance</div>
+      <div className="chips" style={{ marginBottom: 18 }}>
+        {sessionsOf(s).map((t) => <button key={t} className={`chip ${label === t ? 'on' : ''}`} onClick={() => setLabel(t)}>{t}</button>)}
       </div>
-      <div className="label" style={{ marginBottom: 8 }}>Message proposé</div>
-      <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />
-      <button className="btn block" style={{ marginTop: 16 }} onClick={() => save(false)}><Icon n="check" s={18} /> Ajouter au calendrier</button>
-      <div className="grid2" style={{ marginTop: 10 }}>
-        <button className="btn ghost" onClick={() => save(true)}>+ Calendrier du tel</button>
-        <button className="btn ghost" onClick={later}>Pas aujourd'hui</button>
-      </div>
+      <button className="btn block" onClick={save}><Icon n="check" s={18} /> Valider {label}</button>
+      <button className="btn ghost block" style={{ marginTop: 10 }} onClick={later}>Pas aujourd'hui</button>
     </Sheet>
   )
 }
 
+// Recherche d'une salle par son nom (OpenStreetMap, gratuit)
+async function searchPlaces(q, near) {
+  const bias = near ? `&lat=${near.lat}&lon=${near.lng}` : ''
+  try {
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr${bias}`)
+    const j = await r.json()
+    return j.features.map((f) => {
+      const p = f.properties
+      return { name: p.name || p.street || q, address: [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.postcode, p.city].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }
+    })
+  } catch {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=fr&q=${encodeURIComponent(q)}`)
+    const j = await r.json()
+    return j.map((p) => ({ name: p.display_name.split(',')[0], address: p.display_name.split(',').slice(1, 4).join(',').trim(), lat: Number(p.lat), lng: Number(p.lon) }))
+  }
+}
+
 export default function Gym({ onArrive, embedded }) {
   const [s, set] = useStore()
-  const [dist, setDist] = useState(null)
-  const [name, setName] = useState(s.gym?.name || '')
-  const [radius, setRadius] = useState(s.gym?.radius || 120)
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState([])
   const [busy, setBusy] = useState(false)
-  const [watching, setWatching] = useState(false)
-  const k = dkey()
+  const [dist, setDist] = useState(null)
+  const timer = useRef(null)
 
+  // recherche pendant qu'on tape
   useEffect(() => {
-    if (!watching || !s.gym) return
-    return watchGym(s.gym, () => {
-      if (!s.done[k] && !s.dismissed[k]) {
-        notify('T\'es arrivé à la salle 💪', 'On note la séance du jour ?')
-        onArrive()
-      }
-    }, setDist)
-  }, [watching, s.gym, s.done, s.dismissed]) // eslint-disable-line
+    clearTimeout(timer.current)
+    if (q.trim().length < 3) { setResults([]); return }
+    timer.current = setTimeout(async () => {
+      setBusy(true)
+      try { setResults(await searchPlaces(q.trim(), s.gym)) } catch { toast('Recherche impossible') }
+      setBusy(false)
+    }, 400)
+    return () => clearTimeout(timer.current)
+  }, [q]) // eslint-disable-line
 
-  const saveHere = async () => {
+  const choose = (g) => {
+    set((st) => ({ ...st, gym: { name: g.name, address: g.address, lat: g.lat, lng: g.lng, radius: st.gym?.radius || 150 } }))
+    setQ(''); setResults([]); setDist(null)
+    toast('Salle enregistrée 📍')
+  }
+  const useHere = async () => {
     setBusy(true)
     try {
       const p = await getPosition()
-      set((st) => ({ ...st, gym: { name: name || 'Ma salle', lat: p.lat, lng: p.lng, radius: Number(radius) } }))
-      setDist(0)
-      toast('Salle enregistrée 📍')
-    } catch {
-      toast('Autorise la localisation pour ça')
-    }
+      choose({ name: s.gym?.name || 'Ma salle', address: 'Position enregistrée sur place', lat: p.lat, lng: p.lng })
+    } catch { toast('Autorise la localisation dans les réglages') }
     setBusy(false)
   }
-
   const check = async () => {
     try {
       const p = await getPosition()
       const d = distance(p, s.gym)
       setDist(d)
       if (d <= s.gym.radius) onArrive()
-      else toast(`T'es à ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'} de la salle`)
-    } catch { toast('Localisation refusée') }
+      else toast(`T'es à ${fmtDist(d)} de ta salle`)
+    } catch { toast('Autorise la localisation dans les réglages') }
   }
 
-  const enableWatch = async () => {
-    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission().catch(() => {})
-    setWatching(!watching)
-  }
-
-  const recent = Object.entries(s.done).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5)
+  const recent = Object.entries(s.done).filter(([, v]) => v.source === 'gps').sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5)
 
   return (
     <div className={embedded ? '' : 'screen'}>
-      {!embedded && <div className="top"><h1>Ma salle</h1><div className="logo"><Icon n="pin" s={20} /></div></div>}
-
-      <div className={`card neon ${dist !== null && s.gym && dist <= s.gym.radius ? 'arrive' : ''}`} style={{ '--d': '2s' }}>
-        {s.gym ? (
-          <>
-            <div className="row between">
-              <div>
-                <div className="label">Salle enregistrée</div>
-                <h3 style={{ fontSize: 21, marginTop: 6 }}>{s.gym.name}</h3>
-                <div className="mut" style={{ fontSize: 13, marginTop: 3 }}>Rayon de détection : {s.gym.radius} m</div>
-              </div>
-              {watching && <div className="pulse" />}
-            </div>
-            <div className="row between" style={{ marginTop: 16, padding: '12px 14px', background: 'var(--card2)', borderRadius: 16 }}>
-              <div>
-                <div style={{ fontWeight: 600 }}>Détection automatique</div>
-                <div className="mut" style={{ fontSize: 12 }}>{watching ? (dist !== null ? `Distance : ${dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(1) + ' km'}` : 'Recherche GPS…') : 'Te propose de noter la séance en arrivant'}</div>
-              </div>
-              <button className={`toggle ${watching ? 'on' : ''}`} onClick={enableWatch} />
-            </div>
-            <div className="grid2" style={{ marginTop: 12 }}>
-              <button className="btn ghost sm" onClick={check}>Je suis où ?</button>
-              <button className="btn sm" onClick={onArrive}>Simuler l'arrivée</button>
-            </div>
-          </>
-        ) : (
-          <div className="mut">Aucune salle. Va à ta salle et enregistre la position 👇</div>
-        )}
-      </div>
-
-      <div className="card">
-        <div className="label" style={{ marginBottom: 10 }}>{s.gym ? 'Changer de salle' : 'Ajouter ma salle'}</div>
-        <input placeholder="Nom (ex : Basic-Fit République)" value={name} onChange={(e) => setName(e.target.value)} />
-        <div className="row" style={{ marginTop: 12 }}>
-          <span className="mut" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>Rayon {radius} m</span>
-          <input type="range" min="50" max="400" step="10" value={radius} onChange={(e) => setRadius(e.target.value)} style={{ padding: 0, accentColor: '#ff5e00', background: 'none', border: 0 }} />
-        </div>
-        <button className="btn block" style={{ marginTop: 12 }} onClick={saveHere} disabled={busy}>
-          <Icon n="pin" s={18} /> {busy ? 'Localisation…' : 'Je suis à la salle : enregistrer ici'}
-        </button>
-      </div>
-
-      <div className="card">
-        <div className="label" style={{ marginBottom: 4 }}>Dernières venues</div>
-        {recent.map(([d, v]) => (
-          <div className="list-item" key={d}>
-            <div className="ico"><Icon n={v.source === 'gps' ? 'pin' : 'check'} s={19} /></div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600 }}>{v.label}</div>
-              <div className="mut" style={{ fontSize: 12 }}>{parseKey(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · {v.time || '—'}</div>
-            </div>
-            <span className="chip" style={{ fontSize: 11 }}>{v.source === 'gps' ? 'GPS' : 'Manuel'}</span>
+      {s.gym ? (
+        <div className="card neon" style={{ '--d': '2s' }}>
+          <div className="label">Ma salle</div>
+          <h3 style={{ fontSize: 22, marginTop: 6 }}>{s.gym.name}</h3>
+          {s.gym.address && <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{s.gym.address}</div>}
+          <div className="mut" style={{ fontSize: 13, marginTop: 12, lineHeight: 1.45 }}>
+            Ouvre Grind en arrivant : si t'es à la salle, on te propose de valider ta séance en un tap.
           </div>
+          <button className="btn ghost block" style={{ marginTop: 14 }} onClick={check}><Icon n="pin" s={17} /> Je suis à la salle ?{dist !== null ? ` · ${fmtDist(dist)}` : ''}</button>
+        </div>
+      ) : (
+        <div className="card neon" style={{ '--d': '2s' }}>
+          <div className="label">Ma salle</div>
+          <h3 style={{ fontSize: 20, marginTop: 6 }}>Ajoute ta salle</h3>
+          <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>Cherche-la par son nom, pas besoin d'y être.</div>
+        </div>
+      )}
+
+      <div className="card">
+        <div className="label" style={{ marginBottom: 10 }}>{s.gym ? 'Changer de salle' : 'Chercher ma salle'}</div>
+        <div className="search glass" style={{ borderRadius: 16 }}>
+          <Icon n="search" s={18} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex : Basic-Fit Bastille" style={{ background: 'none', border: 0, padding: 0, boxShadow: 'none', backdropFilter: 'none' }} />
+        </div>
+        {busy && q && <div className="mut" style={{ fontSize: 13, marginTop: 10 }}>Recherche…</div>}
+        {results.map((r, i) => (
+          <button key={i} className="list-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => choose(r)}>
+            <div className="ico"><Icon n="pin" s={17} /></div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600 }}>{r.name}</div>
+              <div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.address}</div>
+            </div>
+          </button>
         ))}
+        <button className="btn ghost block" style={{ marginTop: 12 }} onClick={useHere} disabled={busy}><Icon n="pin" s={17} /> Je suis à ma salle : utiliser ma position</button>
       </div>
-      <p className="mut" style={{ fontSize: 12, textAlign: 'center', padding: '0 10px' }}>
-        Sur le web, la détection marche quand l'appli est ouverte. En natif, elle tournera en arrière-plan (géofence).
-      </p>
+
+      {recent.length > 0 && (
+        <div className="card">
+          <div className="label" style={{ marginBottom: 4 }}>Venues détectées</div>
+          {recent.map(([d, v]) => (
+            <div className="list-item" key={d}>
+              <div className="ico"><Icon n="pin" s={18} /></div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600 }}>{v.label}</div>
+                <div className="mut" style={{ fontSize: 12 }}>{parseKey(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}{v.time ? ` · ${v.time}` : ''}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
