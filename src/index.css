@@ -572,3 +572,5 @@ html, body { height: auto !important; min-height: 100%; }
 .fab { width: 76px !important; height: 82px !important; margin: -42px 0 0 !important; }
 .coach.tab { padding-bottom: calc(92px + max(4px, calc(env(safe-area-inset-bottom) - 26px))); }
 .app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.nav { padding-bottom: 0 !important; bottom: -4px !important; }
+.coach.tab { padding-bottom: 88px; }
