@@ -4,7 +4,11 @@ import { setState, dkey } from './store'
    Le web n'a pas accès au podomètre système (Santé / Google Fit).
    On détecte les pas via DeviceMotion pendant que l'appli est ouverte.
    La version native (Capacitor + HealthKit / Health Connect) lira les pas du jour en arrière-plan. */
-let motionOn = false, last = 0, lastPeak = 0, smooth = 9.8
+let motionOn = false
+// Filtre de marche : un pas n'est compté que dans une suite régulière de pics
+// (cadence 0,25–1,1 s, rythme stable). Un geste du poignet isolé ou irrégulier est ignoré.
+let smooth = 9.8, prev = 0, rising = false, peaks = [], walking = false, lastPeak = 0
+const MIN_RUN = 6
 
 export async function startPedometer() {
   if (motionOn) return true
@@ -18,19 +22,37 @@ export async function startPedometer() {
   return true
 }
 
+function addSteps(n) {
+  const k = dkey()
+  setState((s) => (s.sync?.todayFromHealth ? s : { ...s, steps: { ...s.steps, [k]: (s.steps[k] || 0) + n } }))
+}
+
 function onMotion(e) {
   const a = e.accelerationIncludingGravity
   if (!a) return
   const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2)
-  smooth = smooth * 0.9 + mag * 0.1
+  smooth = smooth * 0.92 + mag * 0.08
+  const dyn = mag - smooth
   const now = Date.now()
-  // pic au-dessus de la moyenne + 0,3 s mini entre deux pas
-  if (mag - smooth > 1.6 && last <= mag && now - lastPeak > 300) {
+  if (now - lastPeak > 2000) { peaks = []; walking = false }
+  // détection d'un sommet (montée puis descente) assez marqué
+  if (dyn > prev) rising = true
+  else if (rising && prev > 1.2) {
+    rising = false
+    const gap = now - lastPeak
+    if (lastPeak && (gap < 250 || gap > 1100)) { peaks = []; walking = false }
     lastPeak = now
-    const k = dkey()
-    setState((s) => ({ ...s, steps: { ...s.steps, [k]: (s.steps[k] || 0) + 1 } }))
-  }
-  last = mag
+    peaks.push(now)
+    if (peaks.length > 12) peaks.shift()
+    if (walking) addSteps(1)
+    else if (peaks.length >= MIN_RUN) {
+      const gaps = peaks.slice(1).map((t, i) => t - peaks[i])
+      const mean = gaps.reduce((x, y) => x + y, 0) / gaps.length
+      const sd = Math.sqrt(gaps.reduce((x, y) => x + (y - mean) ** 2, 0) / gaps.length)
+      if (sd / mean < 0.3) { walking = true; addSteps(peaks.length) } // on rattrape les pas de la suite
+    }
+  } else if (dyn < prev) rising = false
+  prev = dyn
 }
 
 /* ---------- Géolocalisation salle ---------- */

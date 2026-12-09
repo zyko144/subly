@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, calcPlan, programFor, applyProfile, GOALS, LEVELS } from '../store'
+import { useStore, calcPlan, programFor, applyProfile, GOALS, LEVELS, SESSION_CHOICES } from '../store'
 import { StepRing, Icon, fmt } from './ui'
 
 const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']]
@@ -8,7 +8,7 @@ const DOW_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi',
 const SLIDES = [
   { t: 'Bouge, on compte tout', d: 'Tes pas dans un cercle. Dépasse ton objectif et un nouveau tour d\'une autre couleur repart par-dessus.', art: 'rings' },
   { t: 'La salle te reconnaît', d: 'Arrive à ta salle, Grind le détecte et te propose de noter ta séance en un tap.', art: 'pin' },
-  { t: 'Planifie, progresse', d: 'Ton calendrier, tes repos, tes records et tes widgets. Tout est rangé, rien à chercher.', art: 'cal' },
+  { t: 'Planifie, progresse', d: 'Ton calendrier, tes repos, tes succès et tes widgets. Tout est rangé, rien à chercher.', art: 'cal' },
 ]
 
 function Art({ k }) {
@@ -31,7 +31,8 @@ export default function Onboarding() {
   const [step, setStep] = useState(0)
   const [p, setP] = useState({ ...s.profile, name: s.profile.name || '' })
   const up = (patch) => setP((x) => ({ ...x, ...patch }))
-  const Q = 10 // nombre d'écrans de questions + récap
+  const Q = 11 // nombre d'écrans de questions + récap
+  const [custom, setCustom] = useState('')
   const qIndex = step - SLIDES.length
   const next = () => setStep((x) => x + 1)
   const back = () => setStep((x) => Math.max(0, x - 1))
@@ -54,8 +55,10 @@ export default function Onboarding() {
   }
 
   const plan = calcPlan(p)
-  const prog = programFor(p.freq, p.days)
-  const canNext = qIndex === 0 ? p.name.trim().length > 0 : qIndex === 8 ? p.days.length === p.freq : true
+  const prog = programFor(p.freq, p.days, p.sessions)
+  const canNext = qIndex === 0 ? p.name.trim().length > 0 : qIndex === 8 ? p.sessions.length > 0 : qIndex === 9 ? p.days.length === p.freq : true
+  const toggleS = (t) => up({ sessions: p.sessions.includes(t) ? p.sessions.filter((x) => x !== t) : [...p.sessions, t] })
+  const addCustom = () => { const t = custom.trim(); if (t && !p.sessions.includes(t)) up({ sessions: [...p.sessions, t] }); setCustom('') }
 
   const screens = [
     <Ask key="n" t="Comment on t'appelle ?" d="C'est juste pour te saluer.">
@@ -89,6 +92,18 @@ export default function Onboarding() {
       <div className="label" style={{ textAlign: 'center', marginBottom: 10 }}>Durée d'une séance</div>
       <div className="chips" style={{ justifyContent: 'center' }}>
         {[30, 45, 60, 75, 90].map((n) => <button key={n} className={`chip ${p.duration === n ? 'on' : ''}`} onClick={() => up({ duration: n })}>{n} min</button>)}
+      </div>
+    </Ask>,
+    <Ask key="se" t="Tes séances ?" d="Coche celles que tu fais, dans l'ordre où tu les enchaînes. Tu peux ajouter les tiennes.">
+      <div className="chips">
+        {[...new Set([...SESSION_CHOICES, ...p.sessions])].map((t) => {
+          const i = p.sessions.indexOf(t)
+          return <button key={t} className={`chip ${i >= 0 ? 'on' : ''}`} onClick={() => toggleS(t)}>{i >= 0 ? `${i + 1}. ` : ''}{t}</button>
+        })}
+      </div>
+      <div className="row" style={{ marginTop: 14 }}>
+        <input placeholder="Autre (ex : Pecs dos)" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCustom()} />
+        <button className="btn ghost sm" style={{ height: 46 }} onClick={addCustom}><Icon n="plus" s={18} /></button>
       </div>
     </Ask>,
     <Ask key="d" t="Quels jours ?" d={`Choisis ${p.freq} jour${p.freq > 1 ? 's' : ''}, les autres seront des repos.`}>

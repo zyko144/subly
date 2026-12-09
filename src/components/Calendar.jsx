@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, dkey, addDays, parseKey, SESSION_TYPES, countDone, pad } from '../store'
+import { useStore, dkey, addDays, parseKey, sessionsOf, countDone, pad } from '../store'
 import { Icon, Sheet, MONTHS, DOW, toast } from './ui'
 
 const DOW_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
@@ -83,7 +83,7 @@ function Stat({ n, l, c }) {
 }
 
 function DaySheet({ k, onClose, s, set }) {
-  const [label, setLabel] = useState('Push')
+  const [label, setLabel] = useState(sessionsOf(s)[0])
   const [note, setNote] = useState('')
   if (!k) return null
   const d = parseKey(k)
@@ -109,7 +109,7 @@ function DaySheet({ k, onClose, s, set }) {
 
       <div className="label" style={{ marginBottom: 8 }}>Type de séance</div>
       <div className="chips" style={{ marginBottom: 14 }}>
-        {SESSION_TYPES.map((t) => <button key={t} className={`chip ${label === t ? 'on' : ''}`} onClick={() => setLabel(t)}>{t}</button>)}
+        {sessionsOf(s).map((t) => <button key={t} className={`chip ${label === t ? 'on' : ''}`} onClick={() => setLabel(t)}>{t}</button>)}
       </div>
       {past && !done && <input placeholder="Note (optionnel)" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginBottom: 12 }} />}
 
@@ -130,7 +130,7 @@ function TemplateSheet({ open, onClose, s, set }) {
   const [weeks, setWeeks] = useState(8)
   if (!open) return null
   const order = [1, 2, 3, 4, 5, 6, 0]
-  const opts = ['rest', ...SESSION_TYPES]
+  const opts = ['rest', ...new Set([...sessionsOf(s), ...Object.values(t).filter((v) => v !== 'rest')])]
   const apply = () => {
     set((st) => {
       const plan = { ...st.plan }
