@@ -80,6 +80,8 @@ function load() {
 let state = load()
 const subs = new Set()
 
+export const getState = () => state
+
 export function setState(fn) {
   state = typeof fn === 'function' ? fn(state) : { ...state, ...fn }
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ }

@@ -10,17 +10,19 @@ const unlockAudio = () => {
   } catch { /* pas de son */ }
 }
 
+// Son de Grind : 3 notes qui montent (joué dans l'appli, coupé si l'iPhone est en silencieux)
 export function beep() {
   if (!audio) return
   try {
-    ;[0, 0.35, 0.7].forEach((t) => {
+    const t0 = audio.currentTime
+    ;[[659, 0], [880, 0.16], [1175, 0.32]].forEach(([f, t]) => {
       const o = audio.createOscillator(), g = audio.createGain()
-      o.type = 'sine'; o.frequency.value = 880
-      g.gain.setValueAtTime(0.0001, audio.currentTime + t)
-      g.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + t + 0.02)
-      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.25)
+      o.type = 'triangle'; o.frequency.value = f
+      g.gain.setValueAtTime(0.0001, t0 + t)
+      g.gain.exponentialRampToValueAtTime(0.5, t0 + t + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + 0.45)
       o.connect(g).connect(audio.destination)
-      o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3)
+      o.start(t0 + t); o.stop(t0 + t + 0.5)
     })
   } catch { /* ignore */ }
 }
@@ -30,15 +32,15 @@ export const remaining = (tm) => (tm.endAt ? Math.max(0, Math.ceil((tm.endAt - D
 
 export function startTimer(s, secs) {
   unlockAudio()
-  setState((st) => ({ ...st, timer: { ...st.timer, endAt: Date.now() + secs * 1000, total: st.timer.left != null ? st.timer.total : secs, left: null, last: st.timer.left != null ? st.timer.last : secs } }))
+  setState((st) => ({ ...st, timer: { ...st.timer, pending: !!s.push?.enabled, doneAt: null, endAt: Date.now() + secs * 1000, total: st.timer.left != null ? st.timer.total : secs, left: null, last: st.timer.left != null ? st.timer.last : secs } }))
   startTimerPush(s, secs)
 }
 export function pauseTimer(s) {
-  setState((st) => ({ ...st, timer: { ...st.timer, left: remaining(st.timer), endAt: null } }))
+  setState((st) => ({ ...st, timer: { ...st.timer, left: remaining(st.timer), endAt: null, pending: false } }))
   cancelTimerPush(s)
 }
 export function stopTimer(s) {
-  setState((st) => ({ ...st, timer: { ...st.timer, endAt: null, left: null } }))
+  setState((st) => ({ ...st, timer: { ...st.timer, endAt: null, left: null, pending: false } }))
   cancelTimerPush(s)
 }
 export function setDuration(secs) {
@@ -50,8 +52,16 @@ export function finishTimer() {
   beep()
   setState((st) => ({ ...st, timer: { ...st.timer, endAt: null, left: null, doneAt: Date.now() } }))
 }
-export function dismissDone() {
-  setState((st) => ({ ...st, timer: { ...st.timer, doneAt: null } }))
+// Validé : on arrête l'écran orange et les rappels du serveur
+export function dismissDone(s) {
+  setState((st) => ({ ...st, timer: { ...st.timer, doneAt: null, pending: false } }))
+  if (s?.timer?.pending) cancelTimerPush(s)
+}
+// Retour dans l'appli après la fin du repos (ou tap sur la notif) : stop des rappels
+export function ackTimer(s) {
+  if (!s.timer.pending || (s.timer.endAt && s.timer.endAt > Date.now())) return
+  setState((st) => ({ ...st, timer: { ...st.timer, pending: false } }))
+  cancelTimerPush(s)
 }
 export function adjustPaused(d) {
   setState((st) => ({ ...st, timer: { ...st.timer, left: Math.max(5, (st.timer.left ?? st.timer.last) + d), total: Math.max(5, (st.timer.total ?? st.timer.last) + d) } }))

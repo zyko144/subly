@@ -6,9 +6,9 @@ import Progress from './components/Progress'
 import Profile from './components/Profile'
 import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
-import { useStore, setState, dkey, endPause } from './store'
+import { useStore, setState, getState, dkey, endPause } from './store'
 import TimerSheet, { useTick } from './components/Timer'
-import { finishTimer, remaining, fmtSec, dismissDone, startTimer } from './timer'
+import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
 import { autoCheckGym } from './sensors'
 import { syncPush } from './push'
 
@@ -52,6 +52,23 @@ export default function App() {
     const id = setInterval(() => { if (Date.now() >= s.timer.endAt) finishTimer() }, 250)
     return () => clearInterval(id)
   }, [running, s.timer.endAt])
+  // Écran « Repos terminé » : son + vibration (Android) qui se répètent jusqu'à validation
+  useEffect(() => {
+    if (!s.timer.doneAt) return
+    const id = setInterval(() => {
+      if (Date.now() - s.timer.doneAt > 60000) return dismissDone(s)
+      beep(); navigator.vibrate?.([400, 150, 400])
+    }, 2500)
+    return () => clearInterval(id)
+  }, [s.timer.doneAt]) // eslint-disable-line
+  // Retour dans l'appli (ou tap sur la notif) après la fin : on arrête les rappels
+  // (seulement à l'ouverture et au retour, pas quand le repos finit sous tes yeux : les rappels continuent jusqu'au OK)
+  useEffect(() => {
+    const run = () => { if (document.visibilityState === 'visible') ackTimer(getState()) }
+    run()
+    document.addEventListener('visibilitychange', run)
+    return () => document.removeEventListener('visibilitychange', run)
+  }, [])
 
   const go = (tab, sub) => setNav({ tab, sub })
   const onArrive = () => setArrive(true)
@@ -74,13 +91,13 @@ export default function App() {
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
       <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />
       {s.timer.doneAt && Date.now() - s.timer.doneAt < 60000 && (
-        <div className="done-flash" onClick={dismissDone}>
+        <div className="done-flash" onClick={() => dismissDone(s)}>
           <div className="done-in">
             <div className="num" style={{ fontSize: 15, fontWeight: 600, opacity: 0.8 }}>Repos terminé</div>
             <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-.03em', margin: '6px 0 26px' }}>C'est reparti</div>
             <div className="grid2" style={{ width: '100%' }}>
-              <button className="btn dark" onClick={(e) => { e.stopPropagation(); dismissDone(); startTimer(s, s.timer.last) }}>Relancer {fmtSec(s.timer.last)}</button>
-              <button className="btn dark ghosty" onClick={dismissDone}>OK</button>
+              <button className="btn dark" onClick={(e) => { e.stopPropagation(); dismissDone(s); startTimer(s, s.timer.last) }}>Relancer {fmtSec(s.timer.last)}</button>
+              <button className="btn dark ghosty" onClick={() => dismissDone(s)}>OK</button>
             </div>
           </div>
         </div>
