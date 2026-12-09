@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore, dkey, addDays, parseKey, countDone, records, badges, activity } from '../store'
-import { Icon, Seg, Header, fmt, toast } from './ui'
+import { Icon, Seg, Header, BadgeIcon, fmt, toast } from './ui'
 import Widgets from './Widgets'
 
 export default function Progress({ initial = 'weight' }) {
@@ -32,7 +32,7 @@ function Weight() {
   const add = () => {
     const k = dkey()
     set((st) => ({ ...st, profile: { ...st.profile, weight: kg }, weights: [...st.weights.filter((w) => w.date !== k), { date: k, kg }].sort((a, b) => a.date.localeCompare(b.date)) }))
-    toast('Pesée enregistrée ⚖️')
+    toast('Pesée enregistrée')
   }
 
   // courbe SVG
@@ -55,7 +55,7 @@ function Weight() {
           <div style={{ textAlign: 'right' }}>
             <div className="label">Objectif</div>
             <div className="num o" style={{ fontSize: 26, fontWeight: 700 }}>{target} kg</div>
-            <div className="mut" style={{ fontSize: 12 }}>{left === 0 ? 'Atteint 🎉' : `encore ${Math.abs(left)} kg`}</div>
+            <div className="mut" style={{ fontSize: 12 }}>{left === 0 ? 'Objectif atteint' : `encore ${Math.abs(left)} kg`}</div>
           </div>
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140, marginTop: 10 }}>
@@ -157,8 +157,8 @@ function Badges() {
       <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
         {list.map((b) => (
           <div key={b.id} className={`badge glass ${b.got ? 'got' : ''}`}>
-            <div className="bi">{b.icon}</div>
-            <div style={{ fontWeight: 600, fontSize: 12.5, marginTop: 6 }}>{b.name}</div>
+            <BadgeIcon n={b.icon} on={b.got} />
+            <div style={{ fontWeight: 600, fontSize: 12.5, marginTop: 8, color: b.got ? '#fff' : 'rgba(255,255,255,.55)' }}>{b.name}</div>
             <div className="mut" style={{ fontSize: 10.5 }}>{b.desc}</div>
             {!b.got && <div className="mini-bar"><i style={{ width: `${b.p * 100}%` }} /></div>}
           </div>

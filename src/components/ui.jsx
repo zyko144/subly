@@ -116,10 +116,10 @@ export function Header({ sub, title, right }) {
 
 // Un seul cercle de pas. Au-delà de 100 %, un nouveau tour d'une autre couleur repasse par-dessus.
 export const LAP_COLORS = [
-  ['#ff4d00', '#ff9a3c'], // 1er tour : orange
-  ['#ffc400', '#fff1a8'], // 2e tour : jaune
-  ['#ff2e63', '#ff9ab3'], // 3e tour : rose
-  ['#b266ff', '#e2c4ff'], // 4e tour et + : violet
+  ['#ff5e00', '#ffa040'], // 1er tour : orange
+  ['#a82e00', '#e04800'], // 2e tour : orange foncé
+  ['#6e1c00', '#a82e00'], // 3e tour : orange brûlé
+  ['#4a1200', '#7a2200'], // 4e tour et + : braise
 ]
 export function StepRing({ ratio, size = 180, stroke = 18, children }) {
   const c = size / 2, r = c - stroke / 2 - 4, L = 2 * Math.PI * r
@@ -148,6 +148,33 @@ export function StepRing({ ratio, size = 180, stroke = 18, children }) {
         </g>
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>{children}</div>
+    </div>
+  )
+}
+
+// Icônes des succès, dessinées dans le style de l'appli (trait + dégradé orange)
+const BADGE_PATHS = {
+  target: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z', 'M12 12l7-7M16 5h3v3'],
+  ten: ['M6 8l2-1.5V17', 'M13 7h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z'],
+  medal: ['M8 3l2.5 6M16 3l-2.5 6', 'M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M12 12.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z'],
+  crown: ['M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z', 'M5 20.5h14'],
+  flame: ['M12 22c4 0 7-2.8 7-7 0-4.5-4-6.5-4-11-3 2-5 5-5 8-1-1-2-2-2-4-2 2-3 4.5-3 7 0 4.2 3 7 7 7z', 'M12 19a2.5 2.5 0 0 0 2.5-2.5c0-1.8-2.5-3.5-2.5-3.5s-2.5 1.7-2.5 3.5A2.5 2.5 0 0 0 12 19z'],
+  comet: ['M15 15.5a4 4 0 1 0 0-.01', 'M12 12L3 3M13.5 9.5L7 3M9.5 13.5L3 7'],
+  shoe: ['M3 16v-4l4-6 3 2c1 2 3 3 6 3.5 3 .5 5 1.5 5 3.5v1H3z', 'M3 19h18', 'M8 9.5l1.5 1M10 8l1.5 1'],
+  rocket: ['M12 15l-3-3c1.5-4.5 4.5-8 10-9-1 5.5-4.5 8.5-9 10z', 'M9 12l-4 .5L3 15l4 .5M12 15l-.5 4L9 21l-.5-4', 'M15.5 9.5a1 1 0 1 0 0-.01', 'M5 19c0-1.5 1-2.5 2.5-2.5'],
+  pin: ['M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z', 'M9.5 9.5l2 2 3.5-3.5'],
+  weight: ['M7 8h10l2.5 12h-15z', 'M9.5 8a2.5 2.5 0 1 1 5 0', 'M10 14h4'],
+  drop: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', 'M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5'],
+}
+
+export function BadgeIcon({ n, on, s = 30 }) {
+  const id = `bg-${n}`
+  return (
+    <div className={`bico ${on ? 'on' : ''}`}>
+      <svg width={s} height={s} viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffb547" /><stop offset="1" stopColor="#ff5e00" /></linearGradient></defs>
+        {(BADGE_PATHS[n] || BADGE_PATHS.target).map((d, i) => <path key={i} d={d} stroke={on ? `url(#${id})` : 'rgba(255,255,255,.35)'} />)}
+      </svg>
     </div>
   )
 }

@@ -189,16 +189,16 @@ export function badges(s) {
   const tonnage = s.workouts.reduce((t, w) => t + w.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * (x.kg || 0), 0), 0), 0)
   const waterDays = Object.values(s.water).filter((l) => l >= s.goals.water).length
   return [
-    { id: 'first', icon: '🎯', name: 'Première séance', desc: '1 séance faite', got: total >= 1, p: Math.min(total, 1) / 1 },
-    { id: 's10', icon: '🔟', name: 'Régulier', desc: '10 séances', got: total >= 10, p: Math.min(total / 10, 1) },
-    { id: 's50', icon: '🏅', name: 'Habitué', desc: '50 séances', got: total >= 50, p: Math.min(total / 50, 1) },
-    { id: 's100', icon: '👑', name: 'Centurion', desc: '100 séances', got: total >= 100, p: Math.min(total / 100, 1) },
-    { id: 'st7', icon: '🔥', name: 'En feu', desc: 'Série de 7 jours', got: st >= 7, p: Math.min(st / 7, 1) },
-    { id: 'st30', icon: '☄️', name: 'Inarrêtable', desc: 'Série de 30 jours', got: st >= 30, p: Math.min(st / 30, 1) },
-    { id: 'k10', icon: '👟', name: '10 000 pas', desc: 'En une journée', got: maxSteps >= 10000, p: Math.min(maxSteps / 10000, 1) },
-    { id: 'k20', icon: '🚀', name: 'Marathonien', desc: '20 000 pas en un jour', got: maxSteps >= 20000, p: Math.min(maxSteps / 20000, 1) },
-    { id: 'gps', icon: '📍', name: 'Pilier de salle', desc: '20 arrivées détectées', got: gps >= 20, p: Math.min(gps / 20, 1) },
-    { id: 'ton', icon: '🦍', name: 'Déménageur', desc: '50 tonnes soulevées', got: tonnage >= 50000, p: Math.min(tonnage / 50000, 1) },
-    { id: 'h2o', icon: '💧', name: 'Hydraté', desc: 'Objectif eau 7 jours', got: waterDays >= 7, p: Math.min(waterDays / 7, 1) },
+    { id: 'first', icon: 'target', name: 'Première séance', desc: '1 séance faite', got: total >= 1, p: Math.min(total, 1) / 1 },
+    { id: 's10', icon: 'ten', name: 'Régulier', desc: '10 séances', got: total >= 10, p: Math.min(total / 10, 1) },
+    { id: 's50', icon: 'medal', name: 'Habitué', desc: '50 séances', got: total >= 50, p: Math.min(total / 50, 1) },
+    { id: 's100', icon: 'crown', name: 'Centurion', desc: '100 séances', got: total >= 100, p: Math.min(total / 100, 1) },
+    { id: 'st7', icon: 'flame', name: 'En feu', desc: 'Série de 7 jours', got: st >= 7, p: Math.min(st / 7, 1) },
+    { id: 'st30', icon: 'comet', name: 'Inarrêtable', desc: 'Série de 30 jours', got: st >= 30, p: Math.min(st / 30, 1) },
+    { id: 'k10', icon: 'shoe', name: '10 000 pas', desc: 'En une journée', got: maxSteps >= 10000, p: Math.min(maxSteps / 10000, 1) },
+    { id: 'k20', icon: 'rocket', name: 'Marathonien', desc: '20 000 pas en un jour', got: maxSteps >= 20000, p: Math.min(maxSteps / 20000, 1) },
+    { id: 'gps', icon: 'pin', name: 'Pilier de salle', desc: '20 arrivées détectées', got: gps >= 20, p: Math.min(gps / 20, 1) },
+    { id: 'ton', icon: 'weight', name: 'Déménageur', desc: '50 tonnes soulevées', got: tonnage >= 50000, p: Math.min(tonnage / 50000, 1) },
+    { id: 'h2o', icon: 'drop', name: 'Hydraté', desc: 'Objectif eau 7 jours', got: waterDays >= 7, p: Math.min(waterDays / 7, 1) },
   ]
 }

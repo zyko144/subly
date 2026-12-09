@@ -228,3 +228,6 @@ select option { background: #151518; }
 .mini-bar i { display: block; height: 100%; background: var(--o2); }
 .macro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .macro > div { background: rgba(255, 255, 255, .06); border-radius: 16px; padding: 10px; text-align: center; }
+.bico { width: 54px; height: 54px; margin: 0 auto; border-radius: 18px; display: grid; place-items: center; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); box-shadow: var(--hi); }
+.bico.on { background: radial-gradient(circle at 50% 30%, rgba(255, 120, 20, .28), rgba(255, 94, 0, .06) 70%); border-color: rgba(255, 138, 31, .55); box-shadow: 0 0 18px rgba(255, 94, 0, .3), var(--hi); }
+.bico.on svg { filter: drop-shadow(0 0 5px rgba(255, 106, 0, .7)); }

@@ -47,7 +47,7 @@ export default function Home({ go }) {
             <div>
               <div className="num" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1, letterSpacing: '-.03em' }}>{fmt(a.steps)}</div>
               <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>sur {fmt(g.steps)} pas</div>
-              <div className="num" style={{ fontSize: 15, fontWeight: 700, marginTop: 6, color: LAP_COLORS[Math.min(Math.floor(a.steps / g.steps), 3)][1] }}>{Math.round((a.steps / g.steps) * 100)} %</div>
+              <div className="num" style={{ fontSize: 15, fontWeight: 700, marginTop: 6, color: 'var(--o2)' }}>{Math.round((a.steps / g.steps) * 100)} %</div>
             </div>
           </StepRing>
         </div>
