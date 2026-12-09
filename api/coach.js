@@ -9,7 +9,7 @@ export const config = { maxDuration: 60 }
 // Plusieurs clés possibles, séparées par « ; » : si une atteint sa limite gratuite, on passe à la suivante
 const KEYS = (process.env.GEMINI_API_KEY || '').split(/[;,\s]+/).map((k) => k.trim()).filter(Boolean)
 // Modèles gratuits essayés dans l'ordre (le premier dispo répond)
-const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite;gemini-3-flash;gemini-3.1-flash-lite').split(/[;,\s]+/).filter(Boolean)
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite;gemini-3.1-flash-lite').split(/[;,\s]+/).filter(Boolean)
 const MODEL_ID = MODELS[0]
 const providers = KEYS.map((apiKey) => createGoogleGenerativeAI({ apiKey }))
 const google = providers.length ? true : null
