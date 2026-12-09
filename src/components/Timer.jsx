@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
-import { startTimer, pauseTimer, stopTimer, setDuration, adjustPaused, remaining, fmtSec, setUseIOS, IOS_SHORTCUT } from '../timer'
-import { enablePush, needsInstall, isIOS } from '../push'
+import { startTimer, pauseTimer, stopTimer, setDuration, adjustPaused, remaining, fmtSec } from '../timer'
+import { enablePush, needsInstall } from '../push'
 import { StepRing, Icon, Sheet, toast } from './ui'
 
 const PRESETS = [30, 45, 60, 90, 120, 180]
@@ -18,7 +18,6 @@ export function useTick(active) {
 
 export default function TimerSheet({ open, onClose }) {
   const [s] = useStore()
-  const [help, setHelp] = useState(false)
   const tm = s.timer
   const running = !!tm.endAt
   const paused = !running && tm.left != null
@@ -74,31 +73,11 @@ export default function TimerSheet({ open, onClose }) {
         <button className="btn block" onClick={() => startTimer(s, tm.last)}><Icon n="timer" s={18} /> Lancer {fmtSec(tm.last)}</button>
       )}
 
-      {isIOS() && (
-        <div className="card list" style={{ marginTop: 16 }}>
-          <div className="srow">
-            <span className="sico"><Icon n="timer" s={18} /></span>
-            <span className="sl">Minuteur de l'iPhone<small className="mut" style={{ display: 'block', fontSize: 12, fontWeight: 400 }}>Écran verrouillé et Dynamic Island</small></span>
-            <button className={`toggle ${tm.useIOS ? 'on' : ''}`} onClick={() => (tm.useIOS ? setUseIOS(false) : setHelp(true))} />
-          </div>
-        </div>
-      )}
-
       <p className="mut" style={{ fontSize: 12, textAlign: 'center', margin: '14px 0 0' }}>
-        {tm.useIOS ? "Le minuteur de l'iPhone sonne et vibre à la fin. Pour l'arrêter avant, fais-le depuis l'écran verrouillé."
-          : s.push?.enabled ? 'Tu reçois une notif « Repos terminé » même téléphone verrouillé.'
+        {s.push?.enabled ? 'Tu reçois une notif « Repos terminé » même téléphone verrouillé.'
             : <>Pour être prévenu téléphone verrouillé, <button className="o" style={{ textDecoration: 'underline', fontSize: 12 }} onClick={notifs}>active les notifs</button>.</>}
       </p>
 
-      <Sheet open={help} onClose={() => setHelp(false)}>
-        <h2 style={{ fontSize: 22 }}>Minuteur de l'iPhone</h2>
-        <p className="mut" style={{ fontSize: 14, lineHeight: 1.5 }}>À faire une seule fois, 30 secondes :</p>
-        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>1</div><div>Ouvre l'app <b>Raccourcis</b> et touche <b>+</b></div></div>
-        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>2</div><div>Ajoute l'action <b>Démarrer le minuteur</b></div></div>
-        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>3</div><div>Touche la durée, choisis <b>Entrée du raccourci</b>, puis l'unité <b>secondes</b></div></div>
-        <div className="list-item"><div className="ico" style={{ width: 32, height: 32 }}>4</div><div>Nomme-le <b>{IOS_SHORTCUT}</b></div></div>
-        <button className="btn block" style={{ marginTop: 16 }} onClick={() => { setUseIOS(true); setHelp(false); toast("C'est activé") }}>C'est fait, activer</button>
-      </Sheet>
     </Sheet>
   )
 }

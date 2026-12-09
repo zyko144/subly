@@ -31,13 +31,7 @@ export const remaining = (tm) => (tm.endAt ? Math.max(0, Math.ceil((tm.endAt - D
 export function startTimer(s, secs) {
   unlockAudio()
   setState((st) => ({ ...st, timer: { ...st.timer, endAt: Date.now() + secs * 1000, total: st.timer.left != null ? st.timer.total : secs, left: null, last: st.timer.left != null ? st.timer.last : secs } }))
-  // Minuteur de l'iPhone (raccourci « Grind Repos ») : compte à rebours sur l'écran verrouillé et la Dynamic Island
-  if (s.timer.useIOS) location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(IOS_SHORTCUT)}&input=text&text=${secs}`
-  else startTimerPush(s, secs)
-}
-export const IOS_SHORTCUT = 'Grind Repos'
-export function setUseIOS(on) {
-  setState((st) => ({ ...st, timer: { ...st.timer, useIOS: on } }))
+  startTimerPush(s, secs)
 }
 export function pauseTimer(s) {
   setState((st) => ({ ...st, timer: { ...st.timer, left: remaining(st.timer), endAt: null } }))

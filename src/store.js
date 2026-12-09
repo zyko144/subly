@@ -57,7 +57,7 @@ const defaults = () => ({
   dismissed: {}, demo: false,
   push: { enabled: false, endpoint: null, reminder: false },
   pause: { on: false, until: null },
-  timer: { endAt: null, total: 90, left: null, last: 90, useIOS: false },
+  timer: { endAt: null, total: 90, left: null, last: 90 },
 })
 
 function load() {
