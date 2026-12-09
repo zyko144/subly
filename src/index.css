@@ -550,3 +550,7 @@ html, body { height: 100%; overflow: hidden; }
 /* ---- Clavier : le chat colle pile au clavier, sans trou noir ---- */
 .coach.kbon { top: var(--vvt, 0px) !important; height: var(--vvh, 100dvh) !important; bottom: auto !important; padding: var(--kbpad, 0px) 0 0 !important; }
 .coach.kbon .coach-msgs { min-height: 0; }
+
+/* ---- Barre de nav encore un peu plus basse ---- */
+.nav { padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 26px)) !important; }
+.coach.tab { padding-bottom: calc(78px + max(4px, calc(env(safe-area-inset-bottom) - 26px))); }
