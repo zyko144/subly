@@ -627,3 +627,7 @@ html, body { overflow: hidden !important; height: 100% !important; }
 .onb { padding-top: 10px !important; min-height: 100% !important; }
 .coach, .coach.tab { height: calc(100dvh - var(--topz) + var(--gap, 0px)) !important; padding-top: 0 !important; }
 .coach.tab { padding-bottom: 96px !important; } html.kb .coach.tab { padding-bottom: 0 !important; }
+
+/* ---- Plus de bande noire en bas (le body ne coupe plus rien) + contenu un poil plus haut ---- */
+html, body { overflow: visible !important; height: auto !important; min-height: 0 !important; }
+:root { --topz: calc(env(safe-area-inset-top) + 18px); }
