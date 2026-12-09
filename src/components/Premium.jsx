@@ -34,7 +34,7 @@ export function InviteCard() {
         <span className="inv-ico">🎁</span>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>Invite tes potes, gagne Grind+</div>
-          <div className="mut" style={{ fontSize: 13, marginTop: 2, lineHeight: 1.45 }}>1er pote : <b style={{ color: 'var(--txt)' }}>1 semaine offerte</b>. 2e pote : <b style={{ color: 'var(--txt)' }}>1 mois offert</b>.</div>
+          <div className="mut" style={{ fontSize: 13, marginTop: 2, lineHeight: 1.45 }}>1er pote : <b style={{ color: 'var(--txt)' }}>1 semaine offerte</b>. 2e pote : <b style={{ color: 'var(--txt)' }}>1 mois offert</b>. Et ton pote gagne 7 jours lui aussi.</div>
         </div>
       </div>
       <div className="inv-steps">
@@ -52,7 +52,7 @@ export function InviteCard() {
 function HaveCode() {
   const [open, setOpen] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false)
   if (!open) return <button className="link" onClick={() => setOpen(true)}>Un pote t'a invité ? Entre son code</button>
-  const go = async () => { setBusy(true); const r = await redeemCode(v); setBusy(false); toast(r.ok ? 'Code validé, merci pour ton pote 🙌' : r.error); if (r.ok) setOpen(false) }
+  const go = async () => { setBusy(true); const r = await redeemCode(v); setBusy(false); toast(r.ok ? 'Code validé : 7 jours de Grind+ offerts 🎁' : r.error); if (r.ok) setOpen(false) }
   return (
     <div className="row" style={{ marginTop: 12, gap: 8 }}>
       <input className="mono" maxLength={6} placeholder="CODE" value={v} onChange={(e) => setV(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} style={{ letterSpacing: 4, textAlign: 'center' }} />

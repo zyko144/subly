@@ -24,7 +24,7 @@ export async function syncMember() {
 }
 export function inviteLink(code) { return `https://grind-wsdf.vercel.app/?ref=${code}` }
 export async function shareInvite(code) {
-  const url = inviteLink(code), text = 'Je me motive à aller à la salle avec Grind 🔥 Télécharge-la gratuitement :'
+  const url = inviteLink(code), text = `Je me motive à aller à la salle avec Grind 🔥 Avec mon lien (code ${code}) t’as 7 jours de Grind+ offerts :`
   try {
     if (navigator.share) { await navigator.share({ title: 'Grind', text, url }); return 'shared' }
     await navigator.clipboard.writeText(`${text} ${url}`); return 'copied'

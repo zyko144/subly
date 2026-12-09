@@ -36,7 +36,7 @@ export default function Onboarding() {
   const [ref, setRef] = useState((new URLSearchParams(location.search).get('ref') || '').toUpperCase())
   const [refMsg, setRefMsg] = useState(null)
   const [refBusy, setRefBusy] = useState(false)
-  const tryRef = async () => { setRefBusy(true); const r = await redeemCode(ref); setRefBusy(false); setRefMsg(r.ok ? { ok: true, t: 'Code validé ! Ton pote te remercie 🙌' } : { ok: false, t: r.error }) }
+  const tryRef = async () => { setRefBusy(true); const r = await redeemCode(ref); setRefBusy(false); setRefMsg(r.ok ? { ok: true, t: 'Code validé ! 7 jours de Grind+ offerts 🎁' } : { ok: false, t: r.error }) }
   const [custom, setCustom] = useState('')
   const qIndex = step - SLIDES.length
   const next = () => setStep((x) => x + 1)
@@ -127,7 +127,7 @@ export default function Onboarding() {
       <div className="label" style={{ textAlign: 'center', margin: '22px 0 8px' }}>Ou une heure précise</div>
       <input type="time" value={p.gymTime} onChange={(e) => e.target.value && up({ gymTime: e.target.value })} style={{ textAlign: 'center', fontSize: 22 }} />
     </Ask>,
-    <Ask key="ref" t="Tu as un code de parrainage ?" d="Si un pote t'a invité, tape son code : il gagne du Grind+ offert. Sinon, passe.">
+    <Ask key="ref" t="Tu as un code de parrainage ?" d="Si un pote t'a invité, tape son code : vous gagnez tous les deux du Grind+ offert. Sinon, passe.">
       <input className="big-input mono" maxLength={6} placeholder="ABC123" value={ref} onChange={(e) => { setRef(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setRefMsg(null) }} style={{ letterSpacing: 6, textTransform: 'uppercase' }} />
       <button className="btn ghost block" style={{ marginTop: 12, opacity: ref.length === 6 && !refBusy && !refMsg?.ok ? 1 : 0.4 }} disabled={ref.length !== 6 || refBusy || refMsg?.ok} onClick={tryRef}>{refBusy ? 'Vérification…' : refMsg?.ok ? 'Code validé ✓' : 'Valider le code'}</button>
       {refMsg && <p style={{ textAlign: 'center', fontSize: 14, marginTop: 12, color: refMsg.ok ? 'var(--o3)' : '#ff8a8a' }}>{refMsg.t}</p>}
