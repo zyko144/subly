@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed, markRest } from '../store'
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
+import Mascot from './Mascot'
+import { setState } from '../store'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
@@ -32,6 +34,24 @@ export default function Home({ go, openTimer }) {
     toast(`${label} validée`)
     setOther(false)
   }
+  // Bouton « J'ai la flemme » : le coach propose une mini-séance de 20 min
+  const flemme = () => {
+    const what = planned ? `J'avais prévu : ${planned}.` : ''
+    setState((x) => ({ ...x, chatId: null, coachAsk: `J'ai trop la flemme d'aller à la salle aujourd'hui.${what ? ' ' + what : ''} Propose-moi une mini séance de 20 minutes simple, avec le deal : si après l'échauffement j'ai toujours pas envie, je rentre. Motive-moi, court et direct.` }))
+    navigator.vibrate?.(15)
+    go('coach')
+  }
+  // Ce que dit la mascotte selon ta journée et ta série
+  const yesterday = dkey(addDays(today, -1))
+  const restToday = s.plan[k]?.type === 'rest'
+  const hadHistory = Object.keys(s.done).length > 0
+  const mood = done ? (st >= 3 ? 'cheer' : 'happy') : restToday ? 'happy' : (hadHistory && st === 0 && !s.done[yesterday]) ? 'sad' : hour >= 19 ? 'think' : 'happy'
+  const say = done ? (st >= 7 ? `${st} jours d'affilée. T'es une machine 🔥` : st >= 2 ? `Bien joué ! Série de ${st} jours 🔥` : 'Bien joué ! Séance validée 💪')
+    : restToday ? 'Repos mérité. Ta série est protégée 🌙'
+    : mood === 'sad' ? "T'as zappé hier… on se rattrape aujourd'hui ?"
+    : hour >= 19 ? `Il est ${hour}h… toujours rien de validé 👀`
+    : st >= 3 ? `Série de ${st} jours. On la casse pas aujourd'hui 💪`
+    : "On y va aujourd'hui ? 💪"
   const cancel = () => set((x) => { const d = { ...x.done }; delete d[k]; return { ...x, done: d } })
 
   return (
@@ -45,6 +65,11 @@ export default function Home({ go, openTimer }) {
           <button className="avatar sm" onClick={() => go('profile')} aria-label="Profil">{(s.profile.name || 'G').slice(0, 1).toUpperCase()}</button>
         </div>
       </div>
+
+      <button className="card mascot-card" onClick={() => go('coach')}>
+        <div className={`mc-wrap ${mood}`}><Mascot size={84} mood={mood} /></div>
+        <div className="mc-bubble">{say}</div>
+      </button>
 
       {timerOn && (
         <button className="card timer-card" onClick={openTimer}>
@@ -123,6 +148,7 @@ export default function Home({ go, openTimer }) {
               {planned && <button className="link" style={{ width: 'auto' }} onClick={() => setOther(true)}>Une autre séance</button>}
               <button className="link" style={{ width: 'auto', color: 'var(--rest2)' }} onClick={() => { markRest(k); toast('Jour de repos') }}>Je me repose aujourd'hui</button>
             </div>
+            {plan?.type !== 'pause' && <button className="flemme" onClick={flemme}><span>😮‍💨</span> J'ai la flemme</button>}
           </>
         )}
       </div>

@@ -1,5 +1,5 @@
 // Mascotte de Coach Grind : un kettlebell orange avec un bandeau de sport
-// mood : 'happy' (par défaut), 'think' (il écrit), 'cheer' (bras levés)
+// mood : 'happy' (par défaut), 'think' (il écrit), 'cheer' (bras levés), 'sad' (déçu)
 export default function Mascot({ size = 120, mood = 'happy', still = false }) {
   const id = `m${size}${mood}`
   const cheer = mood === 'cheer'
@@ -55,13 +55,15 @@ export default function Mascot({ size = 120, mood = 'happy', still = false }) {
           </>}
         </g>
         {/* sourcils */}
-        <path d="M42 68.5 Q48 65.5 54 68.5" fill="none" stroke="#160800" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M66 68.5 Q72 65.5 78 68.5" fill="none" stroke="#160800" strokeWidth="2.6" strokeLinecap="round" />
+        <path d={mood === 'sad' ? 'M42 66.5 Q48 66 54 69.5' : 'M42 68.5 Q48 65.5 54 68.5'} fill="none" stroke="#160800" strokeWidth="2.6" strokeLinecap="round" transform={mood === 'sad' ? 'rotate(-12 48 68)' : undefined} />
+        <path d={mood === 'sad' ? 'M66 69.5 Q72 66 78 66.5' : 'M66 68.5 Q72 65.5 78 68.5'} fill="none" stroke="#160800" strokeWidth="2.6" strokeLinecap="round" transform={mood === 'sad' ? 'rotate(12 72 68)' : undefined} />
         {/* joues */}
         <ellipse cx="39" cy="88" rx="5" ry="3" fill="rgba(255,60,60,.35)" />
         <ellipse cx="81" cy="88" rx="5" ry="3" fill="rgba(255,60,60,.35)" />
         {/* bouche */}
-        {mood === 'think'
+        {mood === 'sad'
+          ? <><path d="M52 94 Q60 87 68 94" fill="none" stroke="#160800" strokeWidth="2.8" strokeLinecap="round" /><path d="M43 84 q-2 5 0 7 q3 0 2 -7 z" fill="#7cc4ff" /></>
+          : mood === 'think'
           ? <path d="M54 91 Q60 89 66 91" fill="none" stroke="#160800" strokeWidth="2.6" strokeLinecap="round" />
           : <><path d="M51 88 Q60 99 69 88 Z" fill="#160800" /><path d="M55 92.5 Q60 96 65 92.5 Q60 90.5 55 92.5" fill="#ff6b6b" /></>}
       </g>

@@ -146,6 +146,14 @@ export default function Coach({ onClose, tab, go }) {
   // Clavier fermé : on remet la page tout en haut pour que la barre reprenne sa place
   useEffect(() => { if (!kb) { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 300) } }, [kb])
 
+  // Question en attente (ex. bouton « J'ai la flemme » de l'accueil) : envoyée automatiquement
+  useEffect(() => {
+    const q = getState().coachAsk
+    if (!q) return
+    setState((st) => ({ ...st, coachAsk: null }))
+    setTimeout(() => ask(q), 250)
+  }, []) // eslint-disable-line
+
   const write = (id, fn) => setState((st) => ({ ...st, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: fn(c.messages), updatedAt: Date.now() } : c)) }))
 
   const ask = async (q) => {
