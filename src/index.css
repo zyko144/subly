@@ -529,3 +529,4 @@ html.kb .app { padding-bottom: 0; }
 /* ---- Fond 100% net : plus de halos flous ni de grain ---- */
 .bg i, .bg::after { display: none !important; animation: none !important; }
 .coach-top { background: #060607 !important; }
+html, body { overscroll-behavior: none; }

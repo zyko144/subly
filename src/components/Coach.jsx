@@ -113,11 +113,14 @@ export default function Coach({ onClose, tab, go }) {
   const [hist, setHist] = useState(false)
   const [kb, setKb] = useState(false)
   const end = useRef(null)
+  const box = useRef(null)
+  // Défile seulement la liste des messages (jamais la page entière, sinon la barre du bas remonte)
+  const toEnd = (smooth) => { const b = box.current; if (b) b.scrollTo({ top: b.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }) }
   const chats = s.chats || []
   const current = chats.find((c) => c.id === s.chatId)
   const chat = current?.messages || []
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [chat.length, chat.at(-1)?.content])
+  useEffect(() => { toEnd(true) }, [chat.length, chat.at(-1)?.content])
 
   // Clavier ouvert : on cache la barre du bas et on cale le chat sur la zone visible au-dessus du clavier
   useEffect(() => {
@@ -128,13 +131,15 @@ export default function Coach({ onClose, tab, go }) {
       if (!vv) return
       root.style.setProperty('--vvh', `${vv.height}px`)
       root.style.setProperty('--vvt', `${vv.offsetTop}px`)
-      if (kb) end.current?.scrollIntoView({ block: 'end' })
+      if (kb) toEnd()
     }
     fit()
     vv?.addEventListener('resize', fit)
     vv?.addEventListener('scroll', fit)
     return () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); root.classList.remove('kb') }
   }, [kb])
+  // Clavier fermé : on remet la page tout en haut pour que la barre reprenne sa place
+  useEffect(() => { if (!kb) { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 300) } }, [kb])
 
   const write = (id, fn) => setState((st) => ({ ...st, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: fn(c.messages), updatedAt: Date.now() } : c)) }))
 
@@ -189,7 +194,7 @@ export default function Coach({ onClose, tab, go }) {
         </div>
       </div>
 
-      <div className="coach-msgs">
+      <div className="coach-msgs" ref={box}>
         {!chat.length && (
           <div className="coach-empty">
             <Mascot size={130} mood="cheer" />
