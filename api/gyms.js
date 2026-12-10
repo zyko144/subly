@@ -20,7 +20,25 @@ async function query(lat, lng, radius, errs) {
   try { return await Promise.any(MIRRORS.map((u) => one(u, q, errs))) } catch { return null }
 }
 
+// Secours : Nominatim (recherche « fitness centre » dans un carré autour du point)
+async function nominatim(lat, lng, d, errs) {
+  const out = []
+  for (const q of ['fitness centre', 'salle de sport', 'gym']) {
+    try {
+      const vb = [lng - d * 1.5, lat + d, lng + d * 1.5, lat - d].join(',')
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&viewbox=${vb}&bounded=1&limit=40&addressdetails=1&accept-language=fr`, { headers: { 'User-Agent': 'Grind/1.0 (https://getgrind.vercel.app)' }, signal: AbortSignal.timeout(8000) })
+      if (!r.ok) throw new Error(String(r.status))
+      for (const p of await r.json()) {
+        const a = p.address || {}
+        out.push({ name: p.name || 'Salle de sport', brand: '', address: [a.house_number && a.road ? `${a.house_number} ${a.road}` : a.road, a.city || a.town || a.village].filter(Boolean).join(', '), lat: Number(p.lat), lng: Number(p.lon) })
+      }
+    } catch (e) { errs.push('nominatim ' + q + ': ' + (e?.message || e)) }
+  }
+  return out
+}
+
 export async function GET(request) {
+  const t0 = Date.now()
   const u = new URL(request.url)
   const lat = Number(u.searchParams.get('lat')), lng = Number(u.searchParams.get('lng'))
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return new Response(JSON.stringify({ ok: false, error: 'lat/lng' }), { status: 400, headers: CORS })
@@ -31,8 +49,7 @@ export async function GET(request) {
     if (r) els = r
     if (!r || r.length >= 3) break
   }
-  if (!els) return new Response(JSON.stringify({ ok: false, error: 'overpass', debug: errs }), { status: 502, headers: CORS })
-  const gyms = els.map((e) => {
+  let gyms = (els || []).map((e) => {
     const t = e.tags || {}
     return {
       name: t.name || t.brand || 'Salle de sport', brand: t.brand || '',
@@ -40,5 +57,7 @@ export async function GET(request) {
       lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon,
     }
   }).filter((g) => g.lat && g.lng)
-  return new Response(JSON.stringify({ ok: true, gyms }), { headers: { ...CORS, 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' } })
+  if (gyms.length < 3) gyms = gyms.concat(await nominatim(lat, lng, 0.05, errs))
+  if (!gyms.length && errs.length) return new Response(JSON.stringify({ ok: false, error: 'search', debug: errs, ms: Date.now() - t0 }), { status: 502, headers: CORS })
+  return new Response(JSON.stringify({ ok: true, gyms, src: els ? 'overpass' : 'nominatim', ms: Date.now() - t0, debug: errs.slice(0, 6) }), { headers: { ...CORS, 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' } })
 }
