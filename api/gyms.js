@@ -11,22 +11,24 @@ const TAGS = ['leisure:fitness_centre', 'leisure:sports_centre']
 
 const addr = (p) => [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city || p.town || p.village].filter(Boolean).join(', ')
 
-async function photon(lat, lng, q, tag) {
+async function photon(lat, lng, q, tag, log) {
   try {
     const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${lat}&lon=${lng}&limit=15&location_bias_scale=0.1&osm_tag=${tag}`, { headers: UA, signal: AbortSignal.timeout(8000) })
-    if (!r.ok) return []
+    if (!r.ok) { log.push('photon ' + q + ' ' + r.status); return [] }
     const j = await r.json()
+    log.push('photon ' + q + ' ' + (j.features || []).length)
     return (j.features || []).map((f) => ({ name: f.properties.name || 'Salle de sport', brand: '', address: addr(f.properties), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }))
-  } catch { return [] }
+  } catch (e) { log.push('photon ' + q + ' ' + e.message); return [] }
 }
 
-async function nominatim(lat, lng) {
+async function nominatim(lat, lng, log) {
   try {
     const d = 0.06, vb = [lng - d * 1.5, lat + d, lng + d * 1.5, lat - d].join(',')
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=fitness%20centre&viewbox=${vb}&bounded=1&limit=50&addressdetails=1&accept-language=fr`, { headers: UA, signal: AbortSignal.timeout(8000) })
-    if (!r.ok) return []
-    return (await r.json()).map((p) => ({ name: p.name || 'Salle de sport', brand: '', address: addr({ ...p.address, housenumber: p.address?.house_number, street: p.address?.road }), lat: Number(p.lat), lng: Number(p.lon) }))
-  } catch { return [] }
+    if (!r.ok) { log.push('nominatim ' + r.status); return [] }
+    const j = await r.json(); log.push('nominatim ' + j.length)
+    return j.map((p) => ({ name: p.name || 'Salle de sport', brand: '', address: addr({ ...p.address, housenumber: p.address?.house_number, street: p.address?.road }), lat: Number(p.lat), lng: Number(p.lon) }))
+  } catch (e) { log.push('nominatim ' + e.message); return [] }
 }
 
 const dist = (a, b) => { const R = 6371000, t = Math.PI / 180, x = Math.sin(((b.lat - a.lat) * t) / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(((b.lng - a.lng) * t) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
@@ -36,9 +38,10 @@ export async function GET(request) {
   const lat = Number(u.searchParams.get('lat')), lng = Number(u.searchParams.get('lng'))
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return new Response(JSON.stringify({ ok: false, error: 'lat/lng' }), { status: 400, headers: CORS })
   const t0 = Date.now(), me = { lat, lng }
-  const jobs = [nominatim(lat, lng)]
-  for (const w of WORDS) jobs.push(photon(lat, lng, w, TAGS[0]))
-  jobs.push(photon(lat, lng, 'fitness', TAGS[1]), photon(lat, lng, 'musculation', TAGS[1]))
+  const log = []
+  const jobs = [nominatim(lat, lng, log)]
+  for (const w of WORDS) jobs.push(photon(lat, lng, w, TAGS[0], log))
+  jobs.push(photon(lat, lng, 'fitness', TAGS[1], log), photon(lat, lng, 'musculation', TAGS[1], log))
   const all = (await Promise.all(jobs)).flat()
   const seen = new Set()
   const gyms = all
@@ -49,7 +52,7 @@ export async function GET(request) {
     .filter((g) => { const k = g.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.round(g.lat * 1000) + Math.round(g.lng * 1000); if (seen.has(k)) return false; seen.add(k); return true })
     .slice(0, 60)
     .map(({ d, ...g }) => g)
-  return new Response(JSON.stringify({ ok: true, gyms, ms: Date.now() - t0 }), { headers: { ...CORS, 'Cache-Control': gyms.length ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store' } })
+  return new Response(JSON.stringify({ ok: true, gyms, ms: Date.now() - t0, ...(gyms.length ? {} : { debug: log }) }), { headers: { ...CORS, 'Cache-Control': gyms.length ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store' } })
 }
 
 export function OPTIONS() { return new Response(null, { status: 204 }) }
