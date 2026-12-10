@@ -64,7 +64,7 @@ export function WhyEditor({ value, onChange }) {
 }
 
 // Ce qui s'affiche quand on appuie sur « J'ai la flemme »
-export function WhySheet({ open, onClose, onCoach }) {
+export function WhySheet({ open, onClose, onCoach, coachLabel = "J'ai besoin du coach" }) {
   const [s] = useStore()
   const w = s.why || {}
   return (
@@ -75,7 +75,7 @@ export function WhySheet({ open, onClose, onCoach }) {
         <div className="why-quote">« {w.text || 'Pour devenir la meilleure version de toi'} »</div>
         {s.live?.n > 0 && <div className="live" style={{ justifyContent: 'center', marginTop: 12 }}><i /> {s.live.n} {s.live.n > 1 ? 'personnes y sont' : 'personne y est'} en ce moment</div>}
         <button className="btn white block" style={{ marginTop: 18 }} onClick={() => { onClose(); navigator.vibrate?.(20); toast('Allez, vas-y 🔥') }}>Ok, j'y vais 💪</button>
-        <button className="link" onClick={() => { onClose(); onCoach() }}>J'ai besoin du coach</button>
+        <button className="link" onClick={() => { onClose(); onCoach() }}>{coachLabel}</button>
       </div>
     </Sheet>
   )

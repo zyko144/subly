@@ -813,3 +813,24 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 .toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; animation: toastIn .25s ease; }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 6px) } to { opacity: 1; transform: translate(-50%, 0) } }
 body:has(> .offline) .toast { top: calc(env(safe-area-inset-top) + 40px); }
+
+/* ---- Négociation « J'ai la flemme » ---- */
+.nego { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 4px 4px; }
+.nego-steps { display: flex; gap: 6px; margin: 14px 0 6px; }
+.nego-steps i { width: 22px; height: 5px; border-radius: 5px; background: rgba(255,255,255,.12); transition: background .3s; }
+.nego-steps i.on { background: linear-gradient(90deg, var(--o2), var(--o1)); }
+.nego-ask { margin-top: 10px; font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; animation: negoIn .35s cubic-bezier(.2,.9,.3,1.2); }
+.nego-sub { margin-top: 8px; font-size: 14px; line-height: 1.45; max-width: 300px; }
+@keyframes negoIn { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.deal { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 94, 0, .1); border: 1px solid rgba(255, 120, 30, .35); }
+.deal > span { font-size: 24px; }
+/* ---- Risque de flemme ---- */
+.risk { margin-bottom: 12px; padding: 14px 16px; border-radius: 20px; background: linear-gradient(160deg, rgba(255, 94, 0, .14), rgba(20, 18, 16, .9) 70%); border: 1px solid rgba(255, 120, 30, .3); }
+.risk.high { border-color: rgba(255, 70, 40, .55); box-shadow: 0 0 30px rgba(255, 60, 0, .12); }
+.risk-t { font-weight: 700; font-size: 15px; }
+.risk-n { font-size: 22px; font-weight: 800; color: var(--o2); font-variant-numeric: tabular-nums; }
+.risk.high .risk-n { color: #ff6a4a; }
+.risk-bar { margin-top: 10px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.risk-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffb24a, #ff5e00, #ff3b30); }
+.risk-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.risk-why span { font-size: 12px; padding: 5px 9px; border-radius: 99px; background: rgba(255,255,255,.06); color: #e6dfd7; }

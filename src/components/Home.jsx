@@ -4,6 +4,7 @@ import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
 import { WhySheet } from './Why'
+import { NegotiateSheet, DealBanner, RiskCard } from './Flemme'
 import { MusicButton } from './Music'
 import Exercises from './Exercises'
 import { musclesFor } from '../exercises'
@@ -52,6 +53,7 @@ export default function Home({ go, openTimer }) {
   const [s, set] = useStore()
   const [other, setOther] = useState(false)
   const [whyOpen, setWhyOpen] = useState(false)
+  const [negoOpen, setNegoOpen] = useState(false)
   const [exoOpen, setExoOpen] = useState(false)
   const today = new Date()
   const k = dkey()
@@ -74,7 +76,7 @@ export default function Home({ go, openTimer }) {
   const validate = (label) => {
     set((x) => ({ ...x, done: { ...x.done, [k]: { label, note: '', time: nowTime(), source: 'manuel' } } }))
     navigator.vibrate?.(30)
-    toast(`${label} validée`)
+    toast(s.deal?.day === k ? 'Deal tenu 🤝 T\'as pas lâché' : `${label} validée`)
     setOther(false)
   }
   // Bouton « J'ai la flemme » : le coach propose une mini-séance de 20 min
@@ -164,6 +166,8 @@ export default function Home({ go, openTimer }) {
       </div>
 
       <div className="sec">Aujourd'hui</div>
+      <RiskCard s={s} onNegotiate={() => setNegoOpen(true)} />
+      <DealBanner s={s} />
       <div className="card">
         {plan?.type === 'rest' && !done ? (
           <div className="row" style={{ gap: 14 }}>
@@ -201,7 +205,7 @@ export default function Home({ go, openTimer }) {
                 <MusicButton label={planned || ''} />
               </div>
             )}
-            {plan?.type !== 'pause' && <button className="flemme" onClick={() => (s.why?.text || s.why?.photo ? setWhyOpen(true) : flemme())}><span>😮‍💨</span> J'ai la flemme</button>}
+            {plan?.type !== 'pause' && <button className="flemme" onClick={() => (s.why?.text || s.why?.photo ? setWhyOpen(true) : setNegoOpen(true))}><span>😮‍💨</span> J'ai la flemme</button>}
           </>
         )}
       </div>
@@ -227,7 +231,8 @@ export default function Home({ go, openTimer }) {
         </div>
       </Sheet>
       <Exercises open={exoOpen} onClose={() => setExoOpen(false)} focus={musclesFor(planned || done?.label || '')} />
-      <WhySheet open={whyOpen} onClose={() => setWhyOpen(false)} onCoach={flemme} />
+      <WhySheet open={whyOpen} onClose={() => setWhyOpen(false)} onCoach={() => setNegoOpen(true)} coachLabel="Toujours la flemme…" />
+      <NegotiateSheet open={negoOpen} onClose={() => setNegoOpen(false)} onCoach={flemme} />
     </div>
   )
 }
