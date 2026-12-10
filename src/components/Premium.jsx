@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useStore, setState, isPremium, PRICES, FREE_COACH, streak, parseKey, dkey } from '../store'
-import { shareInvite, redeemCode } from '../premium'
+import { useStore, setState, isPremium, PRICES, FREE_COACH, streak, parseKey, dkey, addDays } from '../store'
+import { shareInvite, redeemCode, inviteLink } from '../premium'
 import { Sheet, Icon, toast } from './ui'
 import Mascot from './Mascot'
 
@@ -27,6 +27,7 @@ export function InviteCard() {
     if (!m.code) return toast('Connexion en cours, réessaie dans un instant')
     const r = await shareInvite(m.code)
     if (r === 'copied') toast('Lien copié, envoie-le à un pote')
+    else if (r === 'fail') toast(`Ton lien : ${inviteLink(m.code)}`)
   }
   return (
     <div className="card invite">
@@ -114,14 +115,13 @@ export function Stats() {
   const keys = Object.keys(s.done).sort()
   const total = keys.length
   // meilleure série (jours consécutifs avec séance ou repos déclaré)
-  let best = 0, cur = 0, prev = null
-  const all = [...new Set([...keys, ...Object.entries(s.plan).filter(([, v]) => v.type === 'rest' && v.user).map(([k]) => k)])].sort()
-  for (const k of all) { const d = parseKey(k); if (prev && (d - prev) / 864e5 === 1) cur++; else cur = 1; if (s.done[k]) best = Math.max(best, cur); prev = d }
+  let best = 0, cur = 0
+  if (total) for (let d = parseKey(keys[0]), end = new Date(); d <= end; d = addDays(d, 1)) { const k = dkey(d), r = s.plan[k]; if (s.done[k]) best = Math.max(best, ++cur); else if (!(r?.type === 'rest' || r?.type === 'pause' || (!r && s.weekTemplate[d.getDay()] === 'rest'))) cur = 0 }
   best = Math.max(best, streak(s))
   const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], byDay = Array(7).fill(0)
   keys.forEach((k) => byDay[parseKey(k).getDay()]++)
   const fav = total ? days[byDay.indexOf(Math.max(...byDay))] : '—'
-  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setMonth(d.getMonth() - 5 + i); const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return [d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), keys.filter((k) => k.startsWith(m)).length] })
+  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return [d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), keys.filter((k) => k.startsWith(m)).length] })
   const mx = Math.max(1, ...months.map((m) => m[1]))
   const labels = {}; keys.forEach((k) => { const l = s.done[k].label; labels[l] = (labels[l] || 0) + 1 })
   const top = Object.entries(labels).sort((a, b) => b[1] - a[1]).slice(0, 3)

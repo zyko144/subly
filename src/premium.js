@@ -33,15 +33,15 @@ export async function syncMember() {
   try {
     if (!s.member.code) apply(await call({ action: 'register', id: s.member.id, ref }))
     else apply(await call({ action: 'status', id: s.member.id }))
-  } catch { /* hors ligne : on réessaiera */ }
+  } catch (e) { if (e.message === 'Inconnu') setState((st) => ({ ...st, member: { ...st.member, code: null } })) /* hors ligne : on réessaiera */ }
 }
 export function inviteLink(code) { return `https://getgrind.vercel.app/?ref=${code}` }
 export async function shareInvite(code) {
   const url = inviteLink(code), text = `Je me motive à aller à la salle avec Grind 🔥 Avec mon lien (code ${code}) t’as 7 jours de Grind+ offerts :`
   try {
     if (navigator.share) { await navigator.share({ title: 'Grind', text, url }); return 'shared' }
-    await navigator.clipboard.writeText(`${text} ${url}`); return 'copied'
-  } catch { return 'cancel' }
+  } catch (e) { if (e?.name === 'AbortError') return 'cancel' }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); return 'copied' } catch { return 'fail' }
 }
 // Code de parrainage saisi à la main (inscription ou profil)
 export async function redeemCode(code) {
@@ -58,7 +58,7 @@ export async function redeemCode(code) {
     }
     apply(await call({ action: 'redeem', id: s.member.id, ref }))
     return { ok: true }
-  } catch (e) { return { ok: false, error: e.message === 'erreur' ? 'Pas de connexion, réessaie' : e.message } }
+  } catch (e) { return { ok: false, error: e.message === 'erreur' || e instanceof TypeError ? 'Pas de connexion, réessaie' : e.message } }
 }
 
 // ---- « X personnes sont à la salle en ce moment » ----

@@ -71,7 +71,7 @@ const defaults = () => ({
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v.type !== 'rest' || v.user)); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer }, member: { ...d.member, ...p.member }, native: { ...d.native, ...p.native }, paywall: null } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v && (v.type !== 'rest' || v.user))); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer }, member: { ...d.member, ...p.member }, native: { ...d.native, ...p.native }, paywall: null } }
   } catch { /* stockage indisponible */ }
   // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
   const fresh = defaults()
@@ -113,7 +113,7 @@ export function applyProfile(profile) {
     const p = { ...s.plan }
     for (let i = 0; i < 8 * 7; i++) {
       const d = addDays(new Date(), i), k = dkey(d)
-      if (s.done[k]) continue
+      if (s.done[k] || p[k]?.type === 'pause' || p[k]?.user) continue
       if (t[d.getDay()] === 'rest') { if (!p[k]?.user) delete p[k] } else p[k] = { type: 'workout', label: t[d.getDay()] }
     }
     const weights = [...s.weights.filter((w) => w.date !== dkey()), { date: dkey(), kg: profile.weight }].sort((a, b) => a.date.localeCompare(b.date))
@@ -223,8 +223,8 @@ export function coachLeft(s) { if (isPremium(s)) return Infinity; const u = s.co
 export function spendCoach() { setState((st) => { const u = st.coachUse || {}; const n = u.day === dkey() ? u.n + 1 : 1; return { ...st, coachUse: { day: dkey(), n } } }) }
 export function openPaywall(why = 'general') { setState((st) => ({ ...st, paywall: why })) }
 // Joker de série : 2 par mois, réservé à Grind+. Le jour raté devient un repos (la série tient)
-export function jokersLeft(s) { const m = dkey().slice(0, 7); return Math.max(0, 2 - Object.entries(s.plan).filter(([k, v]) => v.joker && k.slice(0, 7) === m).length) }
-export function spendJoker(k) { setState((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest', user: true, joker: true } } })) }
+export function jokersLeft(s) { const m = dkey().slice(0, 7); return Math.max(0, 2 - Object.entries(s.plan).filter(([k, v]) => v?.joker && (typeof v.joker === 'string' ? v.joker : k).slice(0, 7) === m).length) }
+export function spendJoker(k) { setState((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest', user: true, joker: dkey() } } })) }
 export const THEMES = {
   orange: { name: 'Orange', o1: '#ff5e00', o2: '#ff8a1f', o3: '#ffb547' },
   rouge: { name: 'Rouge', o1: '#e8202a', o2: '#ff4d4d', o3: '#ff8a80' },

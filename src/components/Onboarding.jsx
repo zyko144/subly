@@ -38,10 +38,11 @@ export default function Onboarding() {
   const [ref, setRef] = useState((new URLSearchParams(location.search).get('ref') || '').toUpperCase())
   const [refMsg, setRefMsg] = useState(null)
   const [refBusy, setRefBusy] = useState(false)
+  const refOk = refMsg?.ok || !!s.member?.referred
   const tryRef = async () => { setRefBusy(true); const r = await redeemCode(ref); setRefBusy(false); setRefMsg(r.ok ? { ok: true, t: 'Code validé ! 7 jours de Grind+ offerts 🎁' } : { ok: false, t: r.error }) }
   const [custom, setCustom] = useState('')
   const qIndex = step - SLIDES.length
-  const next = () => setStep((x) => x + 1)
+  const next = () => { setStep((x) => x + 1); document.getElementById('root')?.scrollTo(0, 0) }
   const back = () => setStep((x) => Math.max(0, x - 1))
 
   // Slides du tuto
@@ -134,7 +135,7 @@ export default function Onboarding() {
     </Ask>,
     <Ask key="ref" t="Tu as un code de parrainage ?" d="Si un pote t'a invité, tape son code : vous gagnez tous les deux du Grind+ offert. Sinon, passe.">
       <input className="big-input mono" maxLength={6} placeholder="ABC123" value={ref} onChange={(e) => { setRef(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setRefMsg(null) }} style={{ letterSpacing: 6, textTransform: 'uppercase' }} />
-      <button className="btn ghost block" style={{ marginTop: 12, opacity: ref.length === 6 && !refBusy && !refMsg?.ok ? 1 : 0.4 }} disabled={ref.length !== 6 || refBusy || refMsg?.ok} onClick={tryRef}>{refBusy ? 'Vérification…' : refMsg?.ok ? 'Code validé ✓' : 'Valider le code'}</button>
+      <button className="btn ghost block" style={{ marginTop: 12, opacity: ref.length === 6 && !refBusy && !refOk ? 1 : 0.4 }} disabled={ref.length !== 6 || refBusy || refOk} onClick={tryRef}>{refBusy ? 'Vérification…' : refOk ? 'Code validé ✓' : 'Valider le code'}</button>
       {refMsg && <p style={{ textAlign: 'center', fontSize: 14, marginTop: 12, color: refMsg.ok ? 'var(--o3)' : '#ff8a8a' }}>{refMsg.t}</p>}
     </Ask>,
     <div key="r" className="onb-q">
@@ -167,8 +168,8 @@ export default function Onboarding() {
       </div>
       <div className="onb-body" key={step}>{screens[qIndex]}</div>
       <button className="btn block" disabled={!canNext} style={{ opacity: canNext ? 1 : 0.4 }}
-        onClick={() => (qIndex === Q - 1 ? applyProfile({ ...p, name: p.name.trim() }) : next())}>
-        {qIndex === Q - 1 ? "C'est parti" : (qIndex === Q - 2 && !refMsg?.ok) || (qIndex === Q - 3 && !why.text && !why.photo) ? 'Passer' : 'Continuer'}
+        onClick={() => (qIndex === Q - 1 ? (document.getElementById('root')?.scrollTo(0, 0), applyProfile({ ...p, name: p.name.trim() })) : qIndex === Q - 2 && ref.length === 6 && !refOk && !refMsg ? tryRef() : next())}>
+        {qIndex === Q - 1 ? "C'est parti" : (qIndex === Q - 2 && !refOk) || (qIndex === Q - 3 && !why.text && !why.photo) ? 'Passer' : 'Continuer'}
       </button>
     </div>
   )
