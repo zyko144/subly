@@ -5,14 +5,15 @@ export const config = { maxDuration: 30 }
 const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }
 
+const errs = []
 async function query(lat, lng, radius) {
   const q = `[out:json][timeout:15];(nwr["leisure"="fitness_centre"](around:${radius},${lat},${lng});nwr["sport"~"fitness|bodybuilding|crossfit"](around:${radius},${lat},${lng});nwr["amenity"="gym"](around:${radius},${lat},${lng}););out center tags 100;`
   // On interroge tous les serveurs en même temps : le premier qui répond gagne
-  const tries = MIRRORS.map(async (url) => {
+  const tries = MIRRORS.map(async (url) => { try {
     const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Grind/1.0 (getgrind.vercel.app)' }, signal: AbortSignal.timeout(14000) })
-    if (!r.ok) throw new Error(String(r.status))
+    if (!r.ok) { errs.push(url + ' ' + r.status + ' ' + (await r.text()).slice(0, 120)); throw new Error(String(r.status)) }
     return (await r.json()).elements
-  })
+  } catch (e) { errs.push(url + ' ' + e.message); throw e } })
   try { return await Promise.any(tries) } catch { return null }
 }
 
@@ -26,7 +27,7 @@ export async function GET(request) {
     if (r) els = r
     if (!r || r.length >= 3) break
   }
-  if (!els) return new Response(JSON.stringify({ ok: false, error: 'overpass' }), { status: 502, headers: CORS })
+  if (!els) return new Response(JSON.stringify({ ok: false, error: 'overpass', debug: errs.slice(-8) }), { status: 502, headers: CORS })
   const gyms = els.map((e) => {
     const t = e.tags || {}
     return {
