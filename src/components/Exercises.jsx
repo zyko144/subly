@@ -15,7 +15,7 @@ export default function Exercises({ open, onClose, focus = [] }) {
     <Sheet open={open} onClose={onClose}>
       <div className="exo">
         <div style={{ fontWeight: 700, fontSize: 22 }}>Exercices</div>
-        <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{focus.length ? 'Ceux de ta séance du jour en premier' : 'Choisis un muscle'}</div>
+        <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{EXOS[cur.id].length} exercices · rangés par zone</div>
         <div className="exo-tabs">
           {order.map((x) => (
             <button key={x.id} className={`chip ${m === x.id ? 'on' : ''}`} onClick={() => { setM(x.id); setOpenI(null) }}>
@@ -24,31 +24,35 @@ export default function Exercises({ open, onClose, focus = [] }) {
           ))}
         </div>
         <div className="exo-list">
-          {EXOS[cur.id].map((x, i) => {
-            const on = openI === i
-            return (
-              <div key={x.t} className={`exo-card ${on ? 'on' : ''}`}>
-                <button className="exo-head" onClick={() => setOpenI(on ? null : i)}>
-                  <span className="exo-n">{i + 1}</span>
-                  <span style={{ flex: 1, textAlign: 'left' }}>
-                    <b>{x.t}</b>
-                    <span className="mut exo-meta">{x.m} · {x.s} · {LV[x.n]}</span>
-                  </span>
-                  <Icon n="chevR" s={16} />
-                </button>
-                {on && (
-                  <div className="exo-body">
-                    {x.p.map((t, k) => <div key={k} className="r-li"><span className="r-dot" /><span>{t}</span></div>)}
-                    <a className="embed" href={videoUrl(x.t)} target="_blank" rel="noreferrer" style={{ marginTop: 10 }}>
-                      <span className="embed-ico">▶</span>
-                      <span className="embed-txt"><b>Voir la technique en vidéo</b><small>{x.t}</small></span>
+          {[...new Set(EXOS[cur.id].map((x) => x.z))].map((zone) => (
+            <div key={zone}>
+              <div className="exo-zone">{zone}</div>
+              {EXOS[cur.id].map((x, i) => x.z !== zone ? null : (() => {
+                const on = openI === i
+                return (
+                  <div key={x.t} className={`exo-card ${on ? 'on' : ''}`}>
+                    <button className="exo-head" onClick={() => setOpenI(on ? null : i)}>
+                      <span style={{ flex: 1, textAlign: 'left' }}>
+                        <b>{x.t}</b>
+                        <span className="mut exo-meta">{x.m} · {x.s} · {LV[x.n]}</span>
+                      </span>
                       <Icon n="chevR" s={16} />
-                    </a>
+                    </button>
+                    {on && (
+                      <div className="exo-body">
+                        {x.p.map((t, k) => <div key={k} className="r-li"><span className="r-dot" /><span>{t}</span></div>)}
+                        <a className="embed" href={videoUrl(x)} target="_blank" rel="noreferrer" style={{ marginTop: 10 }}>
+                          <span className="embed-ico">▶</span>
+                          <span className="embed-txt"><b>Voir la technique en vidéo</b><small>{x.t}</small></span>
+                          <Icon n="chevR" s={16} />
+                        </a>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )
-          })}
+                )
+              })())}
+            </div>
+          ))}
         </div>
       </div>
     </Sheet>

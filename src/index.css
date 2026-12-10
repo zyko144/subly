@@ -761,4 +761,6 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 .exo-head b { display: block; font-size: 16px; }
 .exo-meta { display: block; font-size: 12.5px; margin-top: 2px; }
 .exo-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 13px; background: rgba(255,94,0,.15); color: var(--o3); }
+.exo-zone { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--o3); margin: 18px 4px 8px; }
+.exo-list > div:first-child .exo-zone { margin-top: 6px; }
 .exo-body { padding: 0 14px 14px 56px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.45; }
