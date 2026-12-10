@@ -237,6 +237,7 @@ export const PRICES = { month: '3,99 €', year: '29,99 €', yearPerMonth: '2,5
 export function isPremium(s) { return !!(s.member?.premiumUntil && new Date(s.member.premiumUntil) > new Date()) }
 export function coachLeft(s) { if (isPremium(s)) return Infinity; const u = s.coachUse || {}; return Math.max(0, FREE_COACH - (u.day === dkey() ? u.n : 0)) }
 export function spendCoach() { setState((st) => { const u = st.coachUse || {}; const n = u.day === dkey() ? u.n + 1 : 1; return { ...st, coachUse: { day: dkey(), n } } }) }
+export function refundCoach() { setState((st) => { const u = st.coachUse || {}; return u.day === dkey() && u.n > 0 ? { ...st, coachUse: { day: u.day, n: u.n - 1 } } : st }) }
 export function openPaywall(why = 'general') { setState((st) => ({ ...st, paywall: why })) }
 // Joker de série : 2 par mois, réservé à Grind+. Le jour raté devient un repos (la série tient)
 export function jokersLeft(s) { const m = dkey().slice(0, 7); return Math.max(0, 2 - Object.entries(s.plan).filter(([k, v]) => v?.joker && (typeof v.joker === 'string' ? v.joker : k).slice(0, 7) === m).length) }

@@ -1,7 +1,7 @@
 import { API } from '../native'
 import { useEffect, useRef, useState } from 'react'
 import { deviceFp } from '../premium'
-import { coachLeft, spendCoach, openPaywall, isPremium, FREE_COACH } from '../store'
+import { coachLeft, spendCoach, refundCoach, openPaywall, isPremium, FREE_COACH } from '../store'
 import { useStore, setState, getState, dkey, addDays, streak, countDone, calcPlan, sessionsOf, GOALS, LEVELS } from '../store'
 import { startTimer } from '../timer'
 import { Icon, Sheet, toast } from './ui'
@@ -200,6 +200,7 @@ export default function Coach({ onClose, tab, go }) {
       if (e?.message === 'limit') { setState((st) => ({ ...st, coachUse: { day: dkey(), n: 99 }, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: c.messages.filter((x) => x.at !== at) } : c)).filter((c) => c.messages.length) })); setText(question); openPaywall('coach'); setBusy(false); return }
       const msg = e?.message === 'off' ? "Le coach arrive très bientôt, il n'est pas encore activé." : "Je n'arrive pas à répondre là, réessaie dans un instant."
       put(msg, { error: true })
+      refundCoach() // pas de réponse : le message ne compte pas
     }
     setBusy(false)
   }

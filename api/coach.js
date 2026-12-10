@@ -59,6 +59,11 @@ async function checkQuota(id, ip, fp) {
     return j
   } catch { return { allowed: true } }
 }
+// La réponse a échoué : on rend le message gratuit (il ne doit pas compter)
+async function refundQuota(id, ip, fp) {
+  if (!process.env.QUOTA_SECRET) return
+  try { await fetch(QUOTA_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-quota-secret': process.env.QUOTA_SECRET }, body: JSON.stringify({ action: 'coach_refund', id, ip, fp }), signal: AbortSignal.timeout(4000) }) } catch { /* tant pis */ }
+}
 
 const clean = (m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 2000) })
 
@@ -70,7 +75,8 @@ export async function POST(request) {
   if (!messages.length || messages.at(-1).role !== 'user') return new Response('Message manquant', { status: 400 })
   const context = JSON.stringify(body.context || {}).slice(0, 12000)
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || request.headers.get('x-real-ip') || 'inconnue'
-  const quota = await checkQuota(String(body.member || ''), ip, typeof body.fp === 'string' ? body.fp : null)
+  const who = [String(body.member || ''), ip, typeof body.fp === 'string' ? body.fp : null]
+  const quota = await checkQuota(...who)
   if (!quota.allowed) return Response.json({ limit: true, error: 'Messages gratuits du jour épuisés' }, { status: 402 })
 
   const system = `${SYSTEM}\n\nDate du jour : ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\nDonnées de l'utilisateur (JSON) :\n${context}`
@@ -104,6 +110,7 @@ export async function POST(request) {
       console.error(`échec ${modelId}, on essaie la suite :`, String(e?.message || e).slice(0, 200))
     }
   }
+  if (quota.allowed && quota.premium === false) await refundQuota(...who)
   return new Response('Le coach est indisponible', { status: 503 })
 }
 
