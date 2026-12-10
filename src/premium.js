@@ -35,7 +35,7 @@ export async function syncMember() {
     else apply(await call({ action: 'status', id: s.member.id }))
   } catch { /* hors ligne : on réessaiera */ }
 }
-export function inviteLink(code) { return `https://grind-wsdf.vercel.app/?ref=${code}` }
+export function inviteLink(code) { return `https://getgrind.vercel.app/?ref=${code}` }
 export async function shareInvite(code) {
   const url = inviteLink(code), text = `Je me motive à aller à la salle avec Grind 🔥 Avec mon lien (code ${code}) t’as 7 jours de Grind+ offerts :`
   try {
