@@ -70,14 +70,14 @@ export default function Calendar() {
         })}
       </div>
 
-      <DaySheet k={sel} onClose={() => setSel(null)} s={s} set={set} />
+      <DaySheet key={sel || ''} k={sel} onClose={() => setSel(null)} s={s} set={set} />
       <TemplateSheet open={tpl} onClose={() => setTpl(false)} s={s} set={set} />
     </div>
   )
 }
 
 function DaySheet({ k, onClose, s, set }) {
-  const [label, setLabel] = useState(sessionsOf(s)[0])
+  const [label, setLabel] = useState(() => (k && s.plan[k]?.label) || sessionsOf(s)[0])
   const [note, setNote] = useState('')
   if (!k) return null
   const d = parseKey(k)
@@ -85,7 +85,7 @@ function DaySheet({ k, onClose, s, set }) {
   const past = k <= dkey()
 
   const upd = (fn, msg) => { set(fn); toast(msg); onClose() }
-  const markDone = () => upd((st) => ({ ...st, done: { ...st.done, [k]: { label: plan?.label || label, note, time: '', source: 'manuel' } } }), 'Séance ajoutée ✅')
+  const markDone = () => upd((st) => ({ ...st, done: { ...st.done, [k]: { label, note, time: '', source: 'manuel' } } }), 'Séance ajoutée ✅')
   const planIt = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'workout', label } } }), `${label} planifié`)
   const rest = () => upd((st) => ({ ...st, plan: { ...st.plan, [k]: { type: 'rest', user: true } } }), 'Jour de repos')
   const clear = () => upd((st) => {
@@ -130,7 +130,7 @@ function TemplateSheet({ open, onClose, s, set }) {
       const plan = { ...st.plan }
       for (let i = 0; i < weeks * 7; i++) {
         const d = addDays(new Date(), i), k = dkey(d)
-        if (st.done[k]) continue
+        if (st.done[k] || plan[k]?.type === 'pause') continue
         const v = t[d.getDay()]
         if (v === 'rest') { if (!plan[k]?.user) delete plan[k] } else plan[k] = { type: 'workout', label: v }
       }

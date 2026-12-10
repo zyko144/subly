@@ -86,9 +86,9 @@ export default function Home({ go, openTimer }) {
   }
   // Ce que dit la mascotte selon ta journée et ta série
   const yesterday = dkey(addDays(today, -1))
-  const restToday = s.plan[k]?.type === 'rest'
+  const restToday = s.plan[k]?.type === 'rest' || (!s.plan[k] && !missed && s.weekTemplate[today.getDay()] === 'rest')
   const hadHistory = Object.keys(s.done).length > 0
-  const mood = done ? (st >= 3 ? 'cheer' : 'happy') : restToday ? 'happy' : (hadHistory && st === 0 && !s.done[yesterday]) ? 'sad' : hour >= 19 ? 'think' : 'happy'
+  const mood = done ? (st >= 3 ? 'cheer' : 'happy') : restToday ? 'happy' : (hadHistory && st === 0 && !s.done[yesterday] && s.plan[yesterday]?.type === 'workout') ? 'sad' : hour >= 19 ? 'think' : 'happy'
   const say = done ? (st >= 7 ? `${st} jours d'affilée. T'es une machine 🔥` : st >= 2 ? `Bien joué ! Série de ${st} jours 🔥` : 'Bien joué ! Séance validée 💪')
     : restToday ? 'Repos mérité. Ta série est protégée 🌙'
     : mood === 'sad' ? "T'as zappé hier… on se rattrape aujourd'hui ?"
@@ -136,12 +136,12 @@ export default function Home({ go, openTimer }) {
         </div>
       )}
 
-      {missed && target && (
+      {missed && (
         <div className="card" style={{ marginBottom: 12 }}>
           <div className="mut" style={{ fontSize: 13 }}>Séance ratée {missed.ago === 1 ? 'hier' : `il y a ${missed.ago} jours`}</div>
           <div style={{ fontWeight: 700, fontSize: 19, marginTop: 2 }}>{missed.label}</div>
           <div className="grid2" style={{ marginTop: 12 }}>
-            <button className="btn sm" onClick={() => { moveMissed(s, missed, target); toast(`Décalée à ${dayName(target.k)}`) }}>La faire {dayName(target.k)}</button>
+            {target && <button className="btn sm" onClick={() => { moveMissed(s, missed, target); toast(`Décalée à ${dayName(target.k)}`) }}>La faire {dayName(target.k)}</button>}
             <button className="btn ghost sm" onClick={() => skipMissed(missed)}>Laisser tomber</button>
           </div>
           <button className="joker" onClick={() => { if (!isPremium(s)) return openPaywall('joker'); if (!jokersLeft(s)) return toast('Plus de joker ce mois-ci'); spendJoker(missed.k); toast('Joker utilisé, ta série tient 🃏') }}>
@@ -172,7 +172,7 @@ export default function Home({ go, openTimer }) {
               <div style={{ fontWeight: 700, fontSize: 19, color: 'var(--rest2)' }}>Jour de repos</div>
               <div className="mut" style={{ fontSize: 13 }}>Ta série est protégée</div>
             </div>
-            <button className="mut" style={{ fontSize: 13 }} onClick={() => set((x) => { const p = { ...x.plan }; delete p[k]; return { ...x, plan: p } })}>Annuler</button>
+            <button className="mut" style={{ fontSize: 13 }} onClick={() => set((x) => { const p = { ...x.plan }, t = x.weekTemplate[today.getDay()]; if (t && t !== 'rest') p[k] = { type: 'workout', label: t }; else delete p[k]; return { ...x, plan: p } })}>Annuler</button>
           </div>
         ) : done ? (
           <div className="row" style={{ gap: 14 }}>

@@ -124,6 +124,22 @@ export function applyProfile(profile) {
   })
 }
 
+// Le programme se prolonge tout seul : la semaine type remplit les jours après le dernier jour planifié (8 semaines d'avance)
+export function extendPlan() {
+  const s = getState()
+  if (!s.onboarded || s.pause?.on) return
+  const last = Object.keys(s.plan).sort().pop() || ''
+  if (last >= dkey(addDays(new Date(), 4 * 7))) return
+  setState((st) => {
+    const plan = { ...st.plan }
+    for (let i = 0; i < 8 * 7; i++) {
+      const d = addDays(new Date(), i), k = dkey(d), t = st.weekTemplate[d.getDay()]
+      if (k > last && !st.done[k] && !plan[k] && t && t !== 'rest') plan[k] = { type: 'workout', label: t }
+    }
+    return { ...st, plan }
+  })
+}
+
 /* ---------- Stats dérivées ---------- */
 export function activity(s, k = dkey()) {
   const steps = s.steps[k] || 0

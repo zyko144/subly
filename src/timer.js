@@ -32,7 +32,7 @@ export const remaining = (tm) => (tm.endAt ? Math.max(0, Math.ceil((tm.endAt - D
 
 export function startTimer(s, secs) {
   unlockAudio()
-  setState((st) => ({ ...st, timer: { ...st.timer, pending: !!s.push?.enabled, doneAt: null, endAt: Date.now() + secs * 1000, total: st.timer.left != null ? st.timer.total : secs, left: null, last: st.timer.left != null ? st.timer.last : secs } }))
+  setState((st) => { const on = st.timer.left != null || !!st.timer.endAt; return { ...st, timer: { ...st.timer, pending: !!s.push?.enabled, doneAt: null, endAt: Date.now() + secs * 1000, total: on ? Math.max(secs, (st.timer.total || secs) + secs - remaining(st.timer)) : secs, left: null, last: on ? st.timer.last : secs } } })
   // envoyé ~2 s plus tôt (+1 s côté serveur) pour compenser le délai de livraison de la notif
   startTimerPush(s, Math.max(3, secs - 2))
 }

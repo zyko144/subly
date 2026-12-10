@@ -6,7 +6,7 @@ import Calendar from './components/Calendar'
 import Profile from './components/Profile'
 import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
-import { useStore, setState, getState, dkey, endPause } from './store'
+import { useStore, setState, getState, dkey, endPause, extendPlan } from './store'
 import TimerSheet, { useTick } from './components/Timer'
 import Coach from './components/Coach'
 import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
@@ -66,12 +66,15 @@ export default function App() {
   // Salle en direct : on se signale quand la séance du jour vient d'être validée, et on rafraîchit le compteur
   const todayDone = s.done[dkey()]
   useEffect(() => { if (todayDone && s.liveMe !== dkey()) { checkin(); setState((st) => ({ ...st, liveMe: dkey() })) } }, [!!todayDone]) // eslint-disable-line
+  // Minuit passé appli ouverte (ou retour le lendemain) : on redessine pour changer de jour
+  const [, setNow] = useState(0)
+  useEffect(() => { const f = () => setNow(dkey()); const iv = setInterval(f, 30000); document.addEventListener('visibilitychange', f); return () => { clearInterval(iv); document.removeEventListener('visibilitychange', f) } }, [])
   useEffect(() => { refreshLive(); const iv = setInterval(() => document.visibilityState === 'visible' && refreshLive(), 60000); return () => clearInterval(iv) }, [])
   // Grind+ : membre / parrainage (au lancement et au retour sur l'appli)
   useEffect(() => { syncMember(); const v = () => document.visibilityState === 'visible' && syncMember(); document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
   useEffect(() => { syncPush(s) }, [s.profile.gymTime, s.profile.duration, JSON.stringify(s.weekTemplate), s.pause.on]) // eslint-disable-line
   // Pause terminée (date de reprise passée) : on reprend le programme
-  useEffect(() => { if (s.pause.on && s.pause.until && s.pause.until < dkey()) endPause() }, []) // eslint-disable-line
+  useEffect(() => { if (s.pause.on && s.pause.until && s.pause.until < dkey()) endPause(); extendPlan() }, []) // eslint-disable-line
   // Chrono de repos : fin détectée quand l'appli est ouverte
   const running = !!s.timer.endAt
   useTick(running)

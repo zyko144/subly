@@ -2,7 +2,7 @@
 // m = matériel, n = niveau (1 débutant, 2 intermédiaire, 3 avancé), s = séries × répétitions conseillées
 export const MUSCLES = [
   { id: 'pecs', name: 'Pecs', e: '💪', keys: /pec|poitrine|chest|push/ },
-  { id: 'dos', name: 'Dos', e: '🦅', keys: /dos|back|tirage|pull/ },
+  { id: 'dos', name: 'Dos', e: '🦅', keys: /\bdos|back|tirage|pull/ },
   { id: 'epaules', name: 'Épaules', e: '🏔️', keys: /épaule|epaule|shoulder|push/ },
   { id: 'biceps', name: 'Biceps', e: '💪', keys: /bras|biceps|arm|pull/ },
   { id: 'triceps', name: 'Triceps', e: '🔱', keys: /bras|triceps|arm|push/ },

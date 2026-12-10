@@ -120,7 +120,7 @@ export default function Profile({ onArrive, initial }) {
         {s.pause.on ? (
           <div className="card">
             <div style={{ fontWeight: 700, fontSize: 18 }}>En pause</div>
-            <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{s.pause.until ? `Reprise le ${parseKey(s.pause.until).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}` : 'Sans date de reprise'}</div>
+            <div className="mut" style={{ fontSize: 13, marginTop: 2 }}>{s.pause.until ? `Jusqu'au ${parseKey(s.pause.until).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}` : 'Sans date de reprise'}</div>
             <button className="btn block" style={{ marginTop: 14 }} onClick={() => { endPause(); toast("C'est reparti") }}>Reprendre maintenant</button>
           </div>
         ) : (
