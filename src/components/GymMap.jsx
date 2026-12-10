@@ -78,7 +78,7 @@ export default function GymMap() {
     fit.current = () => {
       if (pts.length < 2) return m.easeTo({ center: [center.lng, center.lat], zoom: 15 })
       const b = new maplibregl.LngLatBounds(); pts.forEach((p) => b.extend([p.lng, p.lat]))
-      m.fitBounds(b, { padding: { top: 50, bottom: 64, left: 40, right: 40 }, maxZoom: 16, duration: 600 })
+      m.fitBounds(b, { padding: { top: 50, bottom: 80, left: 70, right: 70 }, maxZoom: 16, duration: 600 })
     }
     fit.current()
   }, [center?.lat, center?.lng, gyms, s.gym?.lat]) // eslint-disable-line

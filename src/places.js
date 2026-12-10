@@ -1,6 +1,6 @@
 // Salles de sport autour de toi (OpenStreetMap, gratuit, sans clé) + liens vers Plans / Google Maps
 import { distance, getPosition } from './sensors'
-import { isNative, platform } from './native'
+import { isNative, platform, API } from './native'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
 const isIOS = () => (isNative ? platform === 'ios' : /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document)
@@ -62,7 +62,12 @@ export async function nearbyGyms(pos) {
   if (cache.has(key)) return cache.get(key)
   try { const c = JSON.parse(sessionStorage.getItem('gyms2:' + key) || 'null'); if (c?.length) { cache.set(key, c); return c } } catch { /* ignore */ }
   let raw = []
-  for (const radius of [5000, 15000]) {
+  // 1) notre serveur (le plus fiable), 2) Overpass en direct, 3) Photon
+  try {
+    const r = await withTimeout(fetch(`${API}/api/gyms?lat=${pos.lat.toFixed(3)}&lng=${pos.lng.toFixed(3)}`), 20000)
+    const j = await r.json(); if (j.ok) raw = j.gyms
+  } catch { /* on tente en direct */ }
+  if (!raw.length) for (const radius of [5000, 15000]) {
     const r = await overpass(pos, radius)
     if (r) raw = r
     if (raw.length >= 3 || r === null) break

@@ -779,7 +779,7 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 /* Accueil › Plan (carte façon Plans) */
 .gm { padding: 10px; }
 .gm-map { position: relative; width: 100%; height: 260px; border-radius: 18px; overflow: hidden; background: #1b1b1d; touch-action: none; isolation: isolate; }
-.gm-leaf { position: absolute; inset: 0; }
+.gm-map .gm-leaf { position: absolute !important; inset: 0; width: 100%; height: 100%; }
 .gm-leaf .maplibregl-ctrl-attrib { background: rgba(0,0,0,.45) !important; color: #8d877f; font-size: 9px; }
 .gm-leaf .maplibregl-ctrl-attrib a { color: #8d877f; }
 .gm-leaf .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: .5; }
