@@ -1,3 +1,4 @@
+import { API } from '../native'
 import { useRef, useState } from 'react'
 import { useStore, setState } from '../store'
 import { Sheet, Icon, toast } from './ui'
@@ -32,7 +33,7 @@ export function WhyEditor({ value, onChange }) {
     setErr(null); setChecking(true)
     try {
       const photo = await shrink(f)
-      const r = await fetch('/api/check-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photo }) })
+      const r = await fetch(API + '/api/check-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photo }) })
       const j = await r.json().catch(() => ({ ok: true }))
       if (j.ok) { onChange({ ...v, photo }); toast('Photo validée 💪') } else setErr(j.error || 'Photo refusée')
     } catch { setErr("Impossible de lire cette photo") }

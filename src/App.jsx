@@ -11,6 +11,7 @@ import TimerSheet, { useTick } from './components/Timer'
 import Coach from './components/Coach'
 import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
 import { autoCheckGym } from './sensors'
+import { isNative, syncSteps, consumeArrival, watchGym, markDoneToday, onResume } from './native'
 import { syncPush } from './push'
 import { syncMember, checkin, refreshLive } from './premium'
 import Paywall from './components/Premium'
@@ -45,6 +46,21 @@ export default function App() {
     document.addEventListener('visibilitychange', run)
     return () => document.removeEventListener('visibilitychange', run)
   }, [s.onboarded, s.gym, s.done, s.dismissed])
+
+  // Appli App Store : pas à jour, et arrivée à la salle détectée même appli fermée
+  useEffect(() => {
+    if (!isNative) return
+    const run = () => {
+      syncSteps()
+      consumeArrival().then((arrived) => { const st = getState(), k = dkey(); if (arrived && st.onboarded && !st.done[k] && !st.dismissed[k]) { setArrive(true); checkin() } })
+    }
+    run()
+    let off = () => {}
+    onResume(run).then((f) => { off = f })
+    return () => off()
+  }, [])
+  useEffect(() => { if (isNative && s.onboarded) watchGym(s.gym) }, [s.onboarded, s.gym?.lat, s.gym?.lng, s.gym?.radius]) // eslint-disable-line
+  useEffect(() => { if (s.done[dkey()]) markDoneToday() }, [!!s.done[dkey()]]) // eslint-disable-line
 
   // Heure, programme ou pause modifiés : on prévient le serveur des notifs
   // Salle en direct : on se signale quand la séance du jour vient d'être validée, et on rafraîchit le compteur

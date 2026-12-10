@@ -771,3 +771,7 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 .vid-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; min-width: 58px; height: 58px; padding: 0 14px; border-radius: 29px; display: grid; place-items: center; background: linear-gradient(135deg, var(--o1), var(--o2)); color: #160800; font-size: 20px; font-weight: 700; box-shadow: 0 8px 30px rgba(255, 94, 0, .45); }
 .vid-thumb:active .vid-play { transform: translate(-50%, -50%) scale(.94); }
 .vid-lbl { position: absolute; left: 12px; bottom: 10px; z-index: 1; color: #fff; font-weight: 600; font-size: 13.5px; }
+
+.steps-week { margin-top: 10px; height: 52px; display: flex; align-items: flex-end; gap: 5px; }
+.steps-week i { flex: 1; border-radius: 4px; background: #3a332d; }
+.steps-week i.ok { background: linear-gradient(180deg, var(--o2), var(--o1)); }

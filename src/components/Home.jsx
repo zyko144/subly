@@ -7,6 +7,42 @@ import { WhySheet } from './Why'
 import { MusicButton } from './Music'
 import Exercises from './Exercises'
 import { musclesFor } from '../exercises'
+import { isNative, platform, enableSteps } from '../native'
+import { activity } from '../store'
+
+// Appli App Store : les pas du jour lus dans Santé (iPhone) ou Health Connect (Android)
+function StepsCard({ s }) {
+  const [busy, setBusy] = useState(false)
+  const src = platform === 'ios' ? 'Santé' : 'Health Connect'
+  if (!s.native?.steps) return (
+    <>
+      <div className="sec">Activité</div>
+      <div className="card row" style={{ gap: 14 }}>
+        <span className="sico" style={{ width: 44, height: 44 }}><Icon n="walk" s={22} /></span>
+        <div style={{ flex: 1 }}><b>Tes pas dans Grind</b><div className="mut" style={{ fontSize: 13 }}>Connecte {src} pour voir tes pas chaque jour</div></div>
+        <button className="btn sm" disabled={busy} onClick={async () => { setBusy(true); const ok = await enableSteps(); setBusy(false); toast(ok ? 'Pas connectés 👣' : `Autorise Grind dans ${src}`) }}>Connecter</button>
+      </div>
+    </>
+  )
+  const a = activity(s), goal = s.goals.steps || 10000
+  const week = [...Array(7)].map((_, i) => { const d = addDays(new Date(), i - 6); return s.steps[dkey(d)] || 0 })
+  const max = Math.max(goal, ...week)
+  return (
+    <>
+      <div className="sec">Activité</div>
+      <div className="card row" style={{ gap: 18, alignItems: 'center' }}>
+        <StepRing ratio={a.steps / goal} size={112} stroke={12}>
+          <div style={{ textAlign: 'center' }}><div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{a.steps.toLocaleString('fr-FR')}</div><div className="mut" style={{ fontSize: 11 }}>/ {goal.toLocaleString('fr-FR')}</div></div>
+        </StepRing>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="mut" style={{ fontSize: 13 }}>{a.km} km · {a.kcal} kcal</div>
+          <div className="steps-week">{week.map((n, i) => <i key={i} style={{ height: `${Math.max(6, (n / max) * 100)}%`, opacity: i === 6 ? 1 : 0.55 }} className={n >= goal ? 'ok' : ''} />)}</div>
+          <div className="mut" style={{ fontSize: 11.5, marginTop: 4 }}>7 derniers jours</div>
+        </div>
+      </div>
+    </>
+  )
+}
 import { setState, isPremium, jokersLeft, spendJoker, openPaywall } from '../store'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -169,11 +205,15 @@ export default function Home({ go, openTimer }) {
         )}
       </div>
 
-      <div className="sec">Activité Apple</div>
-      <div className="card list">
-        <button className="srow" onClick={() => { location.href = 'activitytoday://' }}><span className="sico"><Icon n="walk" s={18} /></span><span className="sl">Mes pas dans Forme</span><Icon n="chevR" s={16} /></button>
-        <button className="srow" onClick={() => { location.href = 'x-apple-health://' }}><span className="sico"><Icon n="fire" s={18} /></span><span className="sl">Ouvrir Santé</span><Icon n="chevR" s={16} /></button>
-      </div>
+      {isNative ? <StepsCard s={s} /> : (
+        <>
+          <div className="sec">Activité Apple</div>
+          <div className="card list">
+            <button className="srow" onClick={() => { location.href = 'activitytoday://' }}><span className="sico"><Icon n="walk" s={18} /></span><span className="sl">Mes pas dans Forme</span><Icon n="chevR" s={16} /></button>
+            <button className="srow" onClick={() => { location.href = 'x-apple-health://' }}><span className="sico"><Icon n="fire" s={18} /></span><span className="sl">Ouvrir Santé</span><Icon n="chevR" s={16} /></button>
+          </div>
+        </>
+      )}
 
       <Sheet open={other} onClose={() => setOther(false)}>
         <h2 style={{ fontSize: 22, marginBottom: 14 }}>Quelle séance ?</h2>

@@ -1,0 +1,11 @@
+{
+  "appId": "app.getgrind.grind",
+  "appName": "Grind",
+  "webDir": "dist",
+  "backgroundColor": "#060606",
+  "ios": { "contentInset": "never", "backgroundColor": "#060606" },
+  "android": { "backgroundColor": "#060606" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_grind", "iconColor": "#FF6A00" }
+  }
+}

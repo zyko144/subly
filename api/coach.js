@@ -112,3 +112,6 @@ export async function GET(request) {
   }
   return Response.json({ ok: results.some((r) => r.ok), keys: results })
 }
+
+// Appli native (iOS/Android) : autorise l'appel depuis capacitor://localhost
+export function OPTIONS() { return new Response(null, { status: 204 }) }

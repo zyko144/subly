@@ -33,3 +33,6 @@ export async function POST(request) {
   // IA indisponible : on ne bloque pas l'utilisateur
   return Response.json({ ok: true, skipped: true })
 }
+
+// Appli native (iOS/Android) : autorise l'appel depuis capacitor://localhost
+export function OPTIONS() { return new Response(null, { status: 204 }) }

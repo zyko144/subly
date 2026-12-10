@@ -1,4 +1,5 @@
 import { setState } from './store'
+import { isNative, nativeNotifPermission, nativeReminders, nativeTimer, nativeTimerCancel } from './native'
 
 // Notifications « T'es allé à la salle ? » (Web Push + Supabase)
 const FN = 'https://cscjcaypqmhbetrzgojb.supabase.co/functions/v1/grind-push'
@@ -6,12 +7,12 @@ const VAPID = 'BE-Ne8DrrC9BbHuNlqS8SIkBFcrVQTRmGI3x6R0oq7bD2YIhEool0_GhCOKYDWE5F
 
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
 export const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
-export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+export const pushSupported = () => isNative || 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 // Sur iPhone, Apple n'autorise les notifs que si Grind est ajouté à l'écran d'accueil
-export const needsInstall = () => isIOS() && !isInstalled()
+export const needsInstall = () => !isNative && isIOS() && !isInstalled()
 
 export function registerSW() {
-  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return
+  if (isNative || !('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return
   navigator.serviceWorker.register('/sw.js').catch(() => {})
 }
 
@@ -30,6 +31,13 @@ async function post(body) {
 }
 
 export async function enablePush(s, { reminder = true } = {}) {
+  if (isNative) {
+    if (!(await nativeNotifPermission())) return { ok: false, error: 'Notifs refusées dans les réglages' }
+    const push = { enabled: true, endpoint: 'native', reminder }
+    setState((st) => ({ ...st, push }))
+    await nativeReminders({ ...s, push }, notifyTime(s.profile))
+    return { ok: true }
+  }
   if (!pushSupported()) return { ok: false, error: needsInstall() ? 'install' : 'Ton navigateur ne gère pas les notifs' }
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') return { ok: false, error: 'Notifs refusées dans les réglages' }
@@ -43,6 +51,7 @@ export async function enablePush(s, { reminder = true } = {}) {
 }
 
 export async function disablePush(s) {
+  if (isNative) { await nativeReminders({ ...s, push: { enabled: false } }, '0:0'); await nativeTimerCancel(); setState((st) => ({ ...st, push: { enabled: false, endpoint: null, reminder: false } })); return }
   try {
     const reg = await navigator.serviceWorker.getRegistration()
     const sub = await reg?.pushManager.getSubscription()
@@ -53,12 +62,14 @@ export async function disablePush(s) {
 }
 
 export async function testPush(s) {
+  if (isNative) { const { LocalNotifications: L } = await import('@capacitor/local-notifications'); await L.schedule({ notifications: [{ id: 9002, title: 'Grind 🔥', body: 'Les notifs marchent !', schedule: { at: new Date(Date.now() + 3000) } }] }); return { ok: true } }
   if (!s.push?.endpoint) return { ok: false }
   return post({ action: 'test', endpoint: s.push.endpoint })
 }
 
 // Quand l'heure ou le programme changent, on met le serveur à jour
 export async function syncPush(s) {
+  if (isNative) return nativeReminders(s, notifyTime(s.profile))
   if (!s.push?.enabled || !pushSupported()) return
   try {
     const reg = await navigator.serviceWorker.getRegistration()
@@ -81,10 +92,12 @@ export async function setReminder(s, on) {
 
 // Chrono de repos : le serveur envoie « Repos terminé » à la fin (vibre même écran verrouillé)
 export async function startTimerPush(s, seconds) {
+  if (isNative) { if (s.push?.enabled) await nativeTimer(seconds + 2); return !!s.push?.enabled }
   if (!s.push?.enabled || !s.push.endpoint) return false
   try { return (await post({ action: 'timer', endpoint: s.push.endpoint, seconds })).ok } catch { return false }
 }
 export async function cancelTimerPush(s) {
+  if (isNative) return nativeTimerCancel()
   if (!s.push?.endpoint) return
   try { await post({ action: 'timer_cancel', endpoint: s.push.endpoint }) } catch { /* ignore */ }
 }
