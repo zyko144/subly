@@ -14,7 +14,7 @@ export default function GymMap() {
   const [pos, setPos] = useState(null)
   const [gyms, setGyms] = useState(null)
   const [busy, setBusy] = useState(false)
-  const box = useRef(null), map = useRef(null)
+  const box = useRef(null), map = useRef(null), fit = useRef(() => {})
 
   const load = async (p) => {
     setPos(p)
@@ -30,23 +30,24 @@ export default function GymMap() {
   }
 
   const center = pos || s.gym
-  // Carte (non déplaçable pour ne pas gêner le glissement entre les pages)
+  // Carte : on peut la bouger et zoomer au doigt (le glissement entre les pages est coupé dessus)
   useEffect(() => {
     if (!center || !box.current) return
     if (!map.current) {
-      map.current = L.map(box.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false })
+      map.current = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, boxZoom: false, keyboard: false })
       L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map.current)
       map.current.attributionControl.setPrefix(false)
     }
     const m = map.current
     m.eachLayer((l) => { if (l instanceof L.Marker) m.removeLayer(l) })
     const pts = []
-    ;(gyms || []).slice(0, 25).forEach((g) => { L.marker([g.lat, g.lng], { icon: dot('gym'), interactive: false }).addTo(m); pts.push([g.lat, g.lng]) })
-    if (s.gym) { L.marker([s.gym.lat, s.gym.lng], { icon: dot('mine'), zIndexOffset: 1000, interactive: false }).addTo(m); pts.push([s.gym.lat, s.gym.lng]) }
+    const pop = (g, sub) => `<b>${g.name.replace(/</g, '')}</b>${sub ? `<br><span>${sub}</span>` : ''}`
+    ;(gyms || []).slice(0, 25).forEach((g) => { L.marker([g.lat, g.lng], { icon: dot('gym') }).bindPopup(pop(g, fmtDist(g.dist)), { closeButton: false, className: 'gm-pop' }).addTo(m); pts.push([g.lat, g.lng]) })
+    if (s.gym) { L.marker([s.gym.lat, s.gym.lng], { icon: dot('mine'), zIndexOffset: 1000 }).bindPopup(pop(s.gym, 'Ma salle'), { closeButton: false, className: 'gm-pop' }).addTo(m); pts.push([s.gym.lat, s.gym.lng]) }
     if (pos) { L.marker([pos.lat, pos.lng], { icon: dot('me'), zIndexOffset: 900, interactive: false }).addTo(m); pts.push([pos.lat, pos.lng]) }
+    fit.current = () => { if (near.length > 1) m.fitBounds(near, { padding: [28, 28], maxZoom: 16 }); else m.setView([center.lat, center.lng], 15) }
     const near = pos && gyms?.length ? [[pos.lat, pos.lng], ...gyms.slice(0, 5).map((g) => [g.lat, g.lng])] : pts
-    if (near.length > 1) m.fitBounds(near, { padding: [28, 28], maxZoom: 16 })
-    else m.setView([center.lat, center.lng], 15)
+    fit.current()
     setTimeout(() => m.invalidateSize(), 50)
   }, [center?.lat, center?.lng, gyms, s.gym?.lat]) // eslint-disable-line
   useEffect(() => () => { map.current?.remove(); map.current = null }, [])
@@ -61,10 +62,11 @@ export default function GymMap() {
       <div className="sec">Plan</div>
       <div className="card gm">
         {center ? (
-          <button className="gm-map" onClick={() => openGymsInMaps(pos || s.gym)} aria-label={`Ouvrir dans ${mapsName()}`}>
+          <div className="gm-map noswipe">
             <div ref={box} className="gm-leaf" />
-            <span className="gm-open"><Icon n="pin" s={15} /> Ouvrir dans {mapsName()}</span>
-          </button>
+            <button className="gm-fit" onClick={() => fit.current()} aria-label="Recentrer"><Icon n="pin" s={16} /></button>
+            <button className="gm-open" onClick={() => openGymsInMaps(pos || s.gym)}><Icon n="pin" s={15} /> Ouvrir dans {mapsName()}</button>
+          </div>
         ) : (
           <div className="gm-empty">
             <div className="gm-empty-ico"><Icon n="pin" s={26} /></div>
