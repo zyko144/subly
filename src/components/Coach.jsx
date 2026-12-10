@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { deviceFp } from '../premium'
 import { coachLeft, spendCoach, openPaywall, isPremium, FREE_COACH } from '../store'
 import { useStore, setState, getState, dkey, addDays, streak, countDone, calcPlan, sessionsOf, GOALS, LEVELS } from '../store'
 import { startTimer } from '../timer'
@@ -172,7 +173,7 @@ export default function Coach({ onClose, tab, go }) {
     const history = [...chat, { role: 'user', content: question }]
     write(id, () => [...history, { role: 'assistant', content: '' }].slice(-60))
     try {
-      const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(getState(), id), member: getState().member?.id }) })
+      const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(getState(), id), member: getState().member?.id, fp: await deviceFp() }) })
       if (r.status === 402) throw new Error('limit')
       if (r.status === 503 && (await r.clone().text()).includes('activé')) throw new Error('off')
       if (!r.ok || !r.body) throw new Error()
