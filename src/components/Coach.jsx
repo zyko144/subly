@@ -162,6 +162,7 @@ export default function Coach({ onClose, tab, go }) {
   const ask = async (q) => {
     const question = (q ?? text).trim()
     if (!question || busy) return
+    if (!navigator.onLine) { toast('Pas de réseau : le coach revient dès que t\'as du réseau'); return }
     if (coachLeft(getState()) <= 0) { openPaywall('coach'); return }
     spendCoach()
     setText('')

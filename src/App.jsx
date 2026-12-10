@@ -28,6 +28,9 @@ export default function App() {
   const [nav, setNav] = useState({ tab: q.get('tab') || 'home', sub: q.get('sub') || undefined })
   const [arrive, setArrive] = useState(q.has('arrive'))
   const [timerOpen, setTimerOpen] = useState(false)
+  // Hors ligne : l'appli marche quand même (tout est gardé dans le téléphone), on l'indique juste
+  const [offline, setOffline] = useState(!navigator.onLine)
+  useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off) } }, [])
   useEffect(() => { if (q.has('skip') && !s.onboarded) setState((st) => ({ ...st, onboarded: true, profile: { ...st.profile, name: st.profile.name || 'Ath' } })) }, []) // eslint-disable-line
   useEffect(() => { window.scrollTo(0, 0); document.getElementById('root')?.scrollTo(0, 0); const p = document.querySelector('.page'); if (p) { p.style.transform = ''; p.style.opacity = ''; p.style.transition = ''; p.style.animation = '' } }, [nav])
   // À l'ouverture (et au retour sur l'appli) : si on est à la salle et que la séance n'est pas validée, on propose
@@ -152,6 +155,7 @@ export default function App() {
     <div className="app">
       {bg}
       <Toaster />
+      {offline && createPortal(<div className="offline">Hors ligne · tout marche quand même</div>, document.body)}
       <div key={nav.tab + (nav.sub || '')} className={`page ${dir ? 'from-' + dir : ''}`}>{screens[nav.tab] || screens.home}</div>
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
       <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />

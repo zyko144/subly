@@ -11,7 +11,7 @@ export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager'
 export const needsInstall = () => isIOS() && !isInstalled()
 
 export function registerSW() {
-  if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return
+  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return
   navigator.serviceWorker.register('/sw.js').catch(() => {})
 }
 
