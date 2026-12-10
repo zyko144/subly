@@ -92,7 +92,7 @@ export async function nativeTimerCancel() {
 }
 
 // Rappel « T'es allé à la salle ? » : une notif par jour de séance, à l'heure de salle + durée
-const REMIND_IDS = [1, 2, 3, 4, 5, 6, 7] // 1 = dimanche … 7 = samedi (format iOS/Android)
+const REMIND_IDS = [1, 2, 3, 4, 5, 6, 7, ...Array.from({ length: 14 }, (_, i) => 101 + i)] // 1-7 : anciens rappels hebdo ; 101-114 : les 14 prochains jours
 export async function nativeReminders(s, time) {
   if (!isNative) return
   try {
@@ -100,12 +100,14 @@ export async function nativeReminders(s, time) {
     await L.cancel({ notifications: REMIND_IDS.map((id) => ({ id })) })
     if (!s.push?.enabled || s.push.reminder === false || s.pause?.on) return
     const [hour, minute] = time.split(':').map(Number)
-    const list = Object.entries(s.weekTemplate || {}).filter(([, v]) => v && v !== 'rest').map(([d, label]) => ({
-      id: Number(d) + 1,
-      title: 'T\'es allé à la salle ? 🔥',
-      body: `${label} prévu aujourd'hui. Valide ta séance pour garder ta série.`,
-      schedule: { on: { weekday: Number(d) + 1, hour, minute }, allowWhileIdle: true },
-    }))
+    const list = []
+    for (let i = 0; i < 14; i++) {
+      const at = addDays(new Date(), i); at.setHours(hour, minute, 0, 0)
+      const label = s.weekTemplate?.[at.getDay()]
+      // Pas de rappel si la séance de ce jour est déjà validée
+      if (!label || label === 'rest' || at <= new Date() || s.done?.[dkey(at)]) continue
+      list.push({ id: 101 + i, title: 'T\'es allé à la salle ? 🔥', body: `${label} prévu aujourd'hui. Valide ta séance pour garder ta série.`, schedule: { at, allowWhileIdle: true } })
+    }
     if (list.length) await L.schedule({ notifications: list })
   } catch { /* ignore */ }
 }

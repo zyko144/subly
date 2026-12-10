@@ -37,7 +37,7 @@ const dist = (a, b) => { const R = 6371000, t = Math.PI / 180, x = Math.sin(((b.
 
 export async function GET(request) {
   const u = new URL(request.url)
-  const lat = Number(u.searchParams.get('lat')), lng = Number(u.searchParams.get('lng'))
+  const lat = parseFloat(u.searchParams.get('lat')), lng = parseFloat(u.searchParams.get('lng'))
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return new Response(JSON.stringify({ ok: false, error: 'lat/lng' }), { status: 400, headers: CORS })
   const t0 = Date.now(), me = { lat, lng }
   const log = []

@@ -60,7 +60,7 @@ export default function App() {
     return () => off()
   }, [])
   useEffect(() => { if (isNative && s.onboarded) watchGym(s.gym) }, [s.onboarded, s.gym?.lat, s.gym?.lng, s.gym?.radius]) // eslint-disable-line
-  useEffect(() => { if (s.done[dkey()]) markDoneToday() }, [!!s.done[dkey()]]) // eslint-disable-line
+  useEffect(() => { if (s.done[dkey()]) markDoneToday(); if (isNative) syncPush(getState()) }, [!!s.done[dkey()]]) // eslint-disable-line
 
   // Heure, programme ou pause modifiés : on prévient le serveur des notifs
   // Salle en direct : on se signale quand la séance du jour vient d'être validée, et on rafraîchit le compteur

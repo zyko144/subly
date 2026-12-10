@@ -6,7 +6,7 @@ import { Icon, Sheet, toast } from './ui'
 import { setReminder, testPush, notifyTime, needsInstall } from '../push'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const fmtDist = (d) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`)
+const fmtDist = (d) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`)
 
 // Popup quand on ouvre Grind à la salle : on valide la séance en un tap
 export function ArrivalSheet({ open, onClose }) {
@@ -17,7 +17,7 @@ export function ArrivalSheet({ open, onClose }) {
   useEffect(() => { if (open) setLabel(planned) }, [open]) // eslint-disable-line
 
   const save = () => {
-    set((st) => ({ ...st, done: { ...st.done, [k]: { label, note: '', time: nowTime(), source: 'gps' } } }))
+    set((st) => (st.done[k] ? st : { ...st, done: { ...st.done, [k]: { label, note: '', time: nowTime(), source: 'gps' } } })) // déjà validée : on ne l'écrase pas
     toast(`${label} validée 🔥`)
     onClose()
   }
@@ -123,12 +123,13 @@ export default function Gym({ onArrive, embedded }) {
   useEffect(() => {
     clearTimeout(timer.current)
     if (q.trim().length < 3) { setResults([]); return }
+    let stale = false
     timer.current = setTimeout(async () => {
       setBusy(true)
-      try { setResults((await searchPlaces(q.trim(), me || s.gym)).map((r) => ({ ...r, dist: me ? distance(me, r) : null })).sort((a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9))) } catch { toast('Recherche impossible') }
+      try { const list = (await searchPlaces(q.trim(), me || s.gym)).map((r) => ({ ...r, dist: me ? distance(me, r) : null })).sort((a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9)); if (!stale) setResults(list) } catch { if (!stale) toast('Recherche impossible') }
       setBusy(false)
     }, 400)
-    return () => clearTimeout(timer.current)
+    return () => { stale = true; clearTimeout(timer.current) }
   }, [q]) // eslint-disable-line
 
   const choose = (g) => {
@@ -149,7 +150,7 @@ export default function Gym({ onArrive, embedded }) {
       const p = await getPosition()
       const d = distance(p, s.gym)
       setDist(d)
-      if (d <= s.gym.radius) onArrive()
+      if (d <= (s.gym.radius || 150)) onArrive()
       else toast(`T'es à ${fmtDist(d)} de ta salle`)
     } catch { toast('Autorise la localisation dans les réglages') }
   }

@@ -9,7 +9,7 @@ import { Icon, toast } from './ui'
 // Fond de carte vectoriel (OpenFreeMap : gratuit, sans clé) façon Plans en mode sombre
 const STYLE = 'https://tiles.openfreemap.org/styles/dark'
 const DUMBBELL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>'
-const esc = (t) => String(t).replace(/[<>&"]/g, '')
+const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c])
 
 // Épingles façon Plans : rond coloré + icône, nom en dessous
 function pin(kind, label, onClick) {
@@ -70,7 +70,7 @@ export default function GymMap() {
     const m = map.current
     marks.current.forEach((x) => x.remove()); marks.current = []
     const add = (el, ll) => marks.current.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ll).addTo(m))
-    const mineAt = (g) => s.gym && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
+    const mineAt = (g) => s.gym && s.gym.name === g.name && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
     ;(gyms || []).slice(0, 30).forEach((g, i) => { if (!mineAt(g)) add(pin('gym', i < 8 ? g.name : '', () => setSel(g)), [g.lng, g.lat]) })
     if (s.gym) add(pin('mine', s.gym.name, () => setSel({ ...s.gym, mine: true })), [s.gym.lng, s.gym.lat])
     if (pos) add(pin('me'), [pos.lng, pos.lat])
@@ -124,7 +124,7 @@ export default function GymMap() {
         {pos && gyms?.length === 0 && <div className="mut" style={{ fontSize: 13, padding: '12px 4px 2px' }}>Aucune salle trouvée autour de toi. Essaie « Ouvrir dans {mapsName()} ».</div>}
         {gyms?.length > 0 && <div className="mut" style={{ fontSize: 12.5, padding: '12px 6px 0' }}>Touche « Ma salle » : Grind te détecte quand t'y arrives et te propose de valider ta séance.</div>}
         {gyms?.slice(0, 6).map((g) => {
-          const mine = s.gym && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
+          const mine = s.gym && s.gym.name === g.name && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
           return (
             <div key={g.name + g.lat} className="gm-row" onClick={() => { setSel(mine ? { ...g, mine } : g); map.current?.easeTo({ center: [g.lng, g.lat], zoom: 16 }) }}>
               <span className={`gm-dot ${mine ? 'mine' : ''}`} dangerouslySetInnerHTML={{ __html: DUMBBELL }} />

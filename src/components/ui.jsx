@@ -164,7 +164,7 @@ let toastFn = null
 export function toast(msg) { toastFn?.(msg) }
 export function Toaster() {
   const [m, setM] = useState(null)
-  useEffect(() => { toastFn = (x) => { setM(x); setTimeout(() => setM(null), 2200) } }, [])
+  useEffect(() => { let t; toastFn = (x) => { setM(x); clearTimeout(t); t = setTimeout(() => setM(null), 2200) } }, [])
   return m ? <div className="toast">{m}</div> : null
 }
 

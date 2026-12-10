@@ -13,7 +13,7 @@
       // Si un fichier de style/script manque (mise à jour en cours), on recharge une fois tout seul
       addEventListener('error', function (e) {
         var t = e.target
-        if (!t || (t.tagName !== 'LINK' && t.tagName !== 'SCRIPT')) return
+        if (!t || (t.tagName !== 'LINK' && t.tagName !== 'SCRIPT') || new URL(t.href || t.src, location.href).origin !== location.origin) return
         if (sessionStorage.getItem('grind-reload')) return
         sessionStorage.setItem('grind-reload', '1')
         setTimeout(function () { location.reload() }, 300)
