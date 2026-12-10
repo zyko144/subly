@@ -6,7 +6,7 @@
 <title>Grind arrive bientôt · Liste d'attente</title>
 <meta name="description" content="Grind, l'appli qui te fait aller à la salle même quand t'as pas envie. Inscris-toi sur la liste d'attente." />
 <meta name="theme-color" content="#060606" />
-<link rel="icon" href="/waiting/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="/site/logo.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet" />
 <style>
@@ -86,8 +86,8 @@
 <body>
 <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="grain"></div>
 <main>
-  <div class="brand"><img src="/waiting/logo.svg" alt="">GRIND</div>
-  <img class="flame" src="/waiting/flame.svg" alt="">
+  <div class="brand"><img src="/site/logo.svg" alt="">GRIND</div>
+  <img class="flame" src="/site/flame.svg" alt="">
   <div class="soon"><i></i> Bientôt disponible</div>
   <h1 class="anton">T'as pas envie ?<br><span class="o">Vas-y quand même.</span></h1>
   <p class="sub">L'appli qui te fait aller à la salle, même crevé. Inscris-toi : tu seras prévenu en premier à l'ouverture.</p>
@@ -113,11 +113,11 @@
     <h2 class="anton">Un aperçu de <span class="o">ce qui t'attend</span></h2>
     <p class="lead">Glisse pour voir l'appli →</p>
     <div class="rail" id="rail">
-      <div class="phone"><div class="frame"><img src="/waiting/shots/home.jpg" alt="Accueil de Grind" loading="lazy"></div><b>Ta série du jour</b><span>Ta semaine en un coup d'œil et un bouton quand t'as la flemme</span></div>
-      <div class="phone"><div class="frame"><img src="/waiting/shots/coach.jpg" alt="Coach Grind" loading="lazy"></div><b>Un coach qui te lâche pas</b><span>Il te remotive quand t'as zéro envie d'y aller</span></div>
-      <div class="phone"><div class="frame"><img src="/waiting/shots/exos.jpg" alt="Bibliothèque d'exercices" loading="lazy"></div><b>78 exos + vidéos</b><span>Rangés par zone, avec la bonne technique en vidéo</span></div>
-      <div class="phone"><div class="frame"><img src="/waiting/shots/calendar.jpg" alt="Planning" loading="lazy"></div><b>Ton planning</b><span>Chaque séance validée s'allume en orange</span></div>
-      <div class="phone"><div class="frame"><img src="/waiting/shots/profile.jpg" alt="Profil" loading="lazy"></div><b>Grind+</b><span>Stats, suivi du poids et coach illimité</span></div>
+      <div class="phone"><div class="frame"><img src="/site/shots/home.jpg" alt="Accueil de Grind" loading="lazy"></div><b>Ta série du jour</b><span>Ta semaine en un coup d'œil et un bouton quand t'as la flemme</span></div>
+      <div class="phone"><div class="frame"><img src="/site/shots/coach.jpg" alt="Coach Grind" loading="lazy"></div><b>Un coach qui te lâche pas</b><span>Il te remotive quand t'as zéro envie d'y aller</span></div>
+      <div class="phone"><div class="frame"><img src="/site/shots/exos.jpg" alt="Bibliothèque d'exercices" loading="lazy"></div><b>78 exos + vidéos</b><span>Rangés par zone, avec la bonne technique en vidéo</span></div>
+      <div class="phone"><div class="frame"><img src="/site/shots/calendar.jpg" alt="Planning" loading="lazy"></div><b>Ton planning</b><span>Chaque séance validée s'allume en orange</span></div>
+      <div class="phone"><div class="frame"><img src="/site/shots/profile.jpg" alt="Profil" loading="lazy"></div><b>Grind+</b><span>Stats, suivi du poids et coach illimité</span></div>
     </div>
     <div class="dots" id="dots"></div>
   </section>
@@ -169,7 +169,7 @@ $('f').addEventListener('submit', async (ev) => {
   $('b').disabled = false; $('b').textContent = "Je m'inscris"
 })
 $('sh').addEventListener('click', async () => {
-  const url = location.origin + '/waiting', text = "Grind arrive bientôt : l'appli qui te fait aller à la salle même quand t'as pas envie 🔥 Inscris-toi :"
+  const url = location.origin + '/site', text = "Grind arrive bientôt : l'appli qui te fait aller à la salle même quand t'as pas envie 🔥 Inscris-toi :"
   try { if (navigator.share) await navigator.share({ title: 'Grind', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('sh').textContent = 'Lien copié ✓' } } catch {}
 })
 const ph = [...document.querySelectorAll('.phone')], rail = $('rail')

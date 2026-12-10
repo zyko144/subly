@@ -19,8 +19,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   if (url.pathname.startsWith('/api/') || url.hostname.endsWith('supabase.co')) return
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { const copy = r.clone(); if (r.ok && !url.pathname.startsWith('/waiting')) caches.open(CACHE).then((c) => c.put('/index.html', copy)); return r })
-      .catch(async () => (await caches.match(url.pathname.startsWith('/waiting') ? req : '/index.html')) || (await caches.match('/')) || Response.error()))
+    e.respondWith(fetch(req).then((r) => { const copy = r.clone(); if (r.ok && !url.pathname.startsWith('/site')) caches.open(CACHE).then((c) => c.put('/index.html', copy)); return r })
+      .catch(async () => (await caches.match(url.pathname.startsWith('/site') ? req : '/index.html')) || (await caches.match('/')) || Response.error()))
     return
   }
   const same = url.origin === self.location.origin
