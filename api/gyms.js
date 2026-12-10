@@ -1,64 +1,55 @@
-// Salles de sport autour d'un point (OpenStreetMap via Overpass), appelé par l'appli.
+// Salles de sport autour d'un point (OpenStreetMap), appelé par l'appli.
 // Côté serveur : plus fiable que depuis le téléphone, et mis en cache 1 jour par zone.
+// Sources gratuites sans clé : Photon (komoot) + Nominatim. (Overpass bloque les serveurs cloud.)
 export const config = { maxDuration: 30 }
 
-const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }
+const UA = { 'User-Agent': 'Grind/1.0 (https://getgrind.vercel.app)' }
+// Mots-clés + grandes chaînes françaises (Photon classe les résultats par proximité)
+const WORDS = ['fitness', 'gym', 'salle de sport', 'musculation', 'Basic-Fit', 'Fitness Park', 'On Air', 'Neoness', 'Keepcool', "L'Orange Bleue", 'Magic Form', 'Episod', 'Club Med Gym', 'CMG Sports Club', 'Movida', 'Liberty Gym', 'Gigagym', 'Wellness Sport Club', 'Vita Liberté', 'Fitness Boutique', 'Crossfit']
+const TAGS = ['leisure:fitness_centre', 'leisure:sports_centre']
 
-async function one(url, q, errs) {
-  const t = Date.now()
+const addr = (p) => [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city || p.town || p.village].filter(Boolean).join(', ')
+
+async function photon(lat, lng, q, tag) {
   try {
-    const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Grind/1.0 (https://getgrind.vercel.app)', Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
-    const txt = await r.text()
-    if (!r.ok) throw new Error(r.status + ' ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200))
-    try { const el = JSON.parse(txt).elements; errs.push(url.split('/')[2] + ': ok ' + el.length + ' en ' + (Date.now() - t) + 'ms'); return el } catch { throw new Error('non-JSON ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)) }
-  } catch (e) { errs.push(url.split('/')[2] + ': ' + (e?.message || e)); throw e }
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${lat}&lon=${lng}&limit=15&location_bias_scale=0.1&osm_tag=${tag}`, { headers: UA, signal: AbortSignal.timeout(8000) })
+    if (!r.ok) return []
+    const j = await r.json()
+    return (j.features || []).map((f) => ({ name: f.properties.name || 'Salle de sport', brand: '', address: addr(f.properties), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }))
+  } catch { return [] }
 }
 
-// Tous les serveurs en même temps : le premier qui répond gagne
-async function query(lat, lng, radius, errs) {
-  const q = `[out:json][timeout:12];(nwr["leisure"="fitness_centre"](around:${radius},${lat},${lng});nwr["sport"="fitness"](around:${radius},${lat},${lng}););out center tags;`
-  try { return await Promise.any(MIRRORS.map((u) => one(u, q, errs))) } catch { return null }
+async function nominatim(lat, lng) {
+  try {
+    const d = 0.06, vb = [lng - d * 1.5, lat + d, lng + d * 1.5, lat - d].join(',')
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=fitness%20centre&viewbox=${vb}&bounded=1&limit=50&addressdetails=1&accept-language=fr`, { headers: UA, signal: AbortSignal.timeout(8000) })
+    if (!r.ok) return []
+    return (await r.json()).map((p) => ({ name: p.name || 'Salle de sport', brand: '', address: addr({ ...p.address, housenumber: p.address?.house_number, street: p.address?.road }), lat: Number(p.lat), lng: Number(p.lon) }))
+  } catch { return [] }
 }
 
-// Secours : Nominatim (recherche « fitness centre » dans un carré autour du point)
-async function nominatim(lat, lng, d, errs) {
-  const out = []
-  for (const q of ['fitness centre', 'salle de sport', 'gym']) {
-    try {
-      const vb = [lng - d * 1.5, lat + d, lng + d * 1.5, lat - d].join(',')
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&viewbox=${vb}&bounded=1&limit=40&addressdetails=1&accept-language=fr`, { headers: { 'User-Agent': 'Grind/1.0 (https://getgrind.vercel.app)' }, signal: AbortSignal.timeout(8000) })
-      if (!r.ok) throw new Error(String(r.status))
-      for (const p of await r.json()) {
-        const a = p.address || {}
-        out.push({ name: p.name || 'Salle de sport', brand: '', address: [a.house_number && a.road ? `${a.house_number} ${a.road}` : a.road, a.city || a.town || a.village].filter(Boolean).join(', '), lat: Number(p.lat), lng: Number(p.lon) })
-      }
-    } catch (e) { errs.push('nominatim ' + q + ': ' + (e?.message || e)) }
-  }
-  return out
-}
+const dist = (a, b) => { const R = 6371000, t = Math.PI / 180, x = Math.sin(((b.lat - a.lat) * t) / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(((b.lng - a.lng) * t) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
 
 export async function GET(request) {
-  const t0 = Date.now()
   const u = new URL(request.url)
   const lat = Number(u.searchParams.get('lat')), lng = Number(u.searchParams.get('lng'))
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return new Response(JSON.stringify({ ok: false, error: 'lat/lng' }), { status: 400, headers: CORS })
-  let els = null
-  const errs = []
-  for (const radius of [5000, 15000]) {
-    const r = await query(lat.toFixed(4), lng.toFixed(4), radius, errs)
-    if (r) els = r
-    if (!r || r.length >= 3) break
-  }
-  let gyms = (els || []).map((e) => {
-    const t = e.tags || {}
-    return {
-      name: t.name || t.brand || 'Salle de sport', brand: t.brand || '',
-      address: [t['addr:housenumber'] && t['addr:street'] ? `${t['addr:housenumber']} ${t['addr:street']}` : t['addr:street'], t['addr:city']].filter(Boolean).join(', '),
-      lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon,
-    }
-  }).filter((g) => g.lat && g.lng)
-  if (gyms.length < 3) gyms = gyms.concat(await nominatim(lat, lng, 0.05, errs))
-  if (!gyms.length && errs.length) return new Response(JSON.stringify({ ok: false, error: 'search', debug: errs, ms: Date.now() - t0 }), { status: 502, headers: CORS })
-  return new Response(JSON.stringify({ ok: true, gyms, src: els ? 'overpass' : 'nominatim', ms: Date.now() - t0, debug: errs.slice(0, 6) }), { headers: { ...CORS, 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' } })
+  const t0 = Date.now(), me = { lat, lng }
+  const jobs = [nominatim(lat, lng)]
+  for (const w of WORDS) jobs.push(photon(lat, lng, w, TAGS[0]))
+  jobs.push(photon(lat, lng, 'fitness', TAGS[1]), photon(lat, lng, 'musculation', TAGS[1]))
+  const all = (await Promise.all(jobs)).flat()
+  const seen = new Set()
+  const gyms = all
+    .filter((g) => g.lat && g.lng && !/école|collège|lycée|gymnase|piscine|stade|baby|yoga|danse|pilates/i.test(g.name))
+    .map((g) => ({ ...g, d: dist(me, g) }))
+    .filter((g) => g.d < 20000)
+    .sort((a, b) => a.d - b.d)
+    .filter((g) => { const k = g.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.round(g.lat * 1000) + Math.round(g.lng * 1000); if (seen.has(k)) return false; seen.add(k); return true })
+    .slice(0, 60)
+    .map(({ d, ...g }) => g)
+  return new Response(JSON.stringify({ ok: true, gyms, ms: Date.now() - t0 }), { headers: { ...CORS, 'Cache-Control': gyms.length ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store' } })
 }
+
+export function OPTIONS() { return new Response(null, { status: 204 }) }
