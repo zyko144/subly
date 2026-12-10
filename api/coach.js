@@ -76,15 +76,25 @@ export async function POST(request) {
   const system = `${SYSTEM}\n\nDate du jour : ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\nDonnées de l'utilisateur (JSON) :\n${context}`
   for (const provider of order()) for (const modelId of MODELS) {
     try {
-      const result = streamText({ model: provider(modelId), system, messages, maxOutputTokens: 1000, temperature: 0.6, maxRetries: 0 })
-      const it = result.textStream[Symbol.asyncIterator]()
-      const first = await it.next() // une erreur de quota arrive ici : on essaie alors la clé suivante
+      const result = streamText({ model: provider(modelId), system, messages, maxOutputTokens: 1000, temperature: 0.6, maxRetries: 0, onError: () => {} })
+      // textStream n'émet pas les erreurs (quota, clé invalide…) : on lit fullStream jusqu'au premier texte
+      const it = result.fullStream[Symbol.asyncIterator]()
+      let first = ''
+      while (!first) {
+        const r = await it.next()
+        if (r.done) throw new Error('réponse vide') // bloqué ou vide : on essaie la suite
+        if (r.value.type === 'error') throw r.value.error // quota dépassé : on essaie la clé suivante
+        if (r.value.type === 'text-delta') first = r.value.text || ''
+      }
       const enc = new TextEncoder()
       const stream = new ReadableStream({
         async start(ctrl) {
           try {
-            if (!first.done) ctrl.enqueue(enc.encode(first.value))
-            for (let r = await it.next(); !r.done; r = await it.next()) ctrl.enqueue(enc.encode(r.value))
+            ctrl.enqueue(enc.encode(first))
+            for (let r = await it.next(); !r.done; r = await it.next()) {
+              if (r.value.type === 'text-delta' && r.value.text) ctrl.enqueue(enc.encode(r.value.text))
+              else if (r.value.type === 'error') { console.error(r.value.error); break }
+            }
           } catch (e) { console.error(e) }
           ctrl.close()
         },
@@ -99,8 +109,9 @@ export async function POST(request) {
 
 // Vérification rapide que le coach répond (GET /api/coach?check=1)
 export async function GET(request) {
-  if (!new URL(request.url).searchParams.has('check')) return Response.json({ ok: true, active: !!google })
-  if (!google) return Response.json({ ok: false, error: 'GEMINI_API_KEY manquante' }, { status: 503 })
+  // Le test détaillé consomme le quota et montre les erreurs internes : réservé au propriétaire (en-tête x-quota-secret)
+  if (!new URL(request.url).searchParams.has('check') || !process.env.QUOTA_SECRET || request.headers.get('x-quota-secret') !== process.env.QUOTA_SECRET) return Response.json({ ok: true, active: !!google })
+  if (!google) return Response.json({ ok: false, error: 'Clé manquante' }, { status: 503 })
   const results = []
   for (const [i, provider] of providers.entries()) for (const modelId of MODELS) {
     try {

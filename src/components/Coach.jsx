@@ -110,6 +110,7 @@ function Rich({ text, go }) {
 }
 
 /* ---------- Écran du coach ---------- */
+let inflight = false // une réponse arrive encore (même si on a changé d'onglet entre-temps)
 export default function Coach({ onClose, tab, go }) {
   const [s] = useStore()
   const [text, setText] = useState('')
@@ -162,19 +163,22 @@ export default function Coach({ onClose, tab, go }) {
 
   const ask = async (q) => {
     const question = (q ?? text).trim()
-    if (!question || busy) return
-    if (!navigator.onLine) { toast('Pas de réseau : le coach revient dès que t\'as du réseau'); return }
-    if (coachLeft(getState()) <= 0) { openPaywall('coach'); return }
+    if (!question || busy || inflight) return
+    if (!navigator.onLine) { if (q) setText(question); toast('Pas de réseau : le coach revient dès que t\'as du réseau'); return }
+    if (coachLeft(getState()) <= 0) { if (q) setText(question); openPaywall('coach'); return }
     spendCoach()
     setText('')
     setBusy(true)
+    inflight = true
+    const at = Date.now() // repère de cette question et de sa réponse
+    const put = (content, extra) => write(id, (m) => m.map((x) => (x.at === at && x.role === 'assistant' ? { role: 'assistant', content, ...extra } : x)))
     let id = getState().chatId
     if (!current) {
       id = 'c' + Date.now()
       setState((st) => ({ ...st, chatId: id, chats: [{ id, title: question.slice(0, 60), updatedAt: Date.now(), messages: [] }, ...(st.chats || [])].slice(0, 30) }))
     }
-    const history = [...chat, { role: 'user', content: question }]
-    write(id, () => [...history, { role: 'assistant', content: '' }].slice(-60))
+    const history = [...chat.filter((m) => !m.error && m.content), { role: 'user', content: question, at }]
+    write(id, (m) => [...m, history.at(-1), { role: 'assistant', content: '', at }].slice(-60))
     try {
       const r = await fetch(API + '/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(getState(), id), member: getState().member?.id, fp: await deviceFp() }) })
       if (r.status === 402) throw new Error('limit')
@@ -186,13 +190,16 @@ export default function Coach({ onClose, tab, go }) {
         const { done, value } = await reader.read()
         if (done) break
         answer += dec.decode(value, { stream: true })
-        write(id, (m) => { const c = [...m]; c[c.length - 1] = { role: 'assistant', content: answer }; return c })
+        put(answer)
       }
       if (!answer.trim()) throw new Error()
+      inflight = false
+      put(answer)
     } catch (e) {
-      if (e?.message === 'limit') { write(id, (m) => m.slice(0, -2)); setState((st) => ({ ...st, coachUse: { day: dkey(), n: 99 } })); setText(question); openPaywall('coach'); setBusy(false); return }
+      inflight = false
+      if (e?.message === 'limit') { setState((st) => ({ ...st, coachUse: { day: dkey(), n: 99 }, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: c.messages.filter((x) => x.at !== at) } : c)).filter((c) => c.messages.length) })); setText(question); openPaywall('coach'); setBusy(false); return }
       const msg = e?.message === 'off' ? "Le coach arrive très bientôt, il n'est pas encore activé." : "Je n'arrive pas à répondre là, réessaie dans un instant."
-      write(id, (m) => { const c = [...m]; c[c.length - 1] = { role: 'assistant', content: msg, error: true }; return c })
+      put(msg, { error: true })
     }
     setBusy(false)
   }
@@ -228,7 +235,7 @@ export default function Coach({ onClose, tab, go }) {
         {chat.map((m, i) => m.role === 'assistant' ? (
           <div key={i} className="bubble-row">
             <Mascot size={30} still mood={m.content ? 'happy' : 'think'} />
-            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content ? <Rich text={m.content} go={go} /> : <span className="typing"><i /><i /><i /></span>}</div>
+            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content ? <Rich text={m.content} go={go} /> : (busy || inflight) ? <span className="typing"><i /><i /><i /></span> : <p className="r-p">Réponse coupée, renvoie ta question.</p>}</div>
           </div>
         ) : (
           <div key={i} className="bubble user">{m.content}</div>
@@ -237,8 +244,8 @@ export default function Coach({ onClose, tab, go }) {
       </div>
 
       <form className="coach-input" onSubmit={(e) => { e.preventDefault(); ask() }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setKb(true)} onBlur={() => setTimeout(() => setKb(false), 120)} placeholder="Écris à ton coach…" enterKeyHint="send" />
-        <button type="submit" className="send" disabled={!text.trim() || busy} aria-label="Envoyer"><Icon n="send" s={18} w={2.4} /></button>
+        <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setKb(true)} onBlur={() => setTimeout(() => setKb(false), 120)} placeholder="Écris à ton coach…" enterKeyHint="send" maxLength={2000} />
+        <button type="submit" className="send" disabled={!text.trim() || busy || inflight} aria-label="Envoyer"><Icon n="send" s={18} w={2.4} /></button>
       </form>
       <p className="mut coach-note">{isPremium(s) ? 'Conseils généraux, pas un avis médical.' : <>{coachLeft(s)} / {FREE_COACH} messages gratuits aujourd'hui · <button className="cn-plus" onClick={() => openPaywall('coach')}>Grind+</button></>}</p>
 

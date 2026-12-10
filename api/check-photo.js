@@ -22,10 +22,11 @@ export async function POST(request) {
   if (!m || m[2].length > 700000) return Response.json({ ok: false, error: 'Photo invalide ou trop lourde' }, { status: 400 })
   for (const provider of providers) for (const modelId of MODELS) {
     try {
-      const { text } = await generateText({
-        model: provider(modelId), maxOutputTokens: 5, temperature: 0, maxRetries: 0,
+      const { text, finishReason } = await generateText({
+        model: provider(modelId), maxOutputTokens: 200, temperature: 0, maxRetries: 0,
         messages: [{ role: 'user', content: [{ type: 'text', text: PROMPT }, { type: 'image', image: m[2], mediaType: `image/${m[1]}` }] }],
       })
+      if (!text.trim() && finishReason !== 'content-filter') throw new Error(`réponse vide (${finishReason})`) // coupé : on essaie la suite
       const yes = /^\s*oui/i.test(text)
       return Response.json({ ok: yes, error: yes ? null : "On ne voit pas ton physique sur cette photo. Prends-toi en photo (miroir, torse, corps entier)." })
     } catch (e) { console.error(`check-photo ${modelId}:`, String(e?.message || e).slice(0, 160)) }

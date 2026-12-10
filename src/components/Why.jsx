@@ -27,6 +27,8 @@ export function WhyEditor({ value, onChange }) {
   const [checking, setChecking] = useState(false)
   const [err, setErr] = useState(null)
   const input = useRef(null)
+  const latest = useRef(v)
+  latest.current = v
   const pick = async (e) => {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
@@ -35,8 +37,8 @@ export function WhyEditor({ value, onChange }) {
       const photo = await shrink(f)
       const r = await fetch(API + '/api/check-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photo }) })
       const j = await r.json().catch(() => ({ ok: true }))
-      if (j.ok) { onChange({ ...v, photo }); toast('Photo validée 💪') } else setErr(j.error || 'Photo refusée')
-    } catch { setErr("Impossible de lire cette photo") }
+      if (j.ok) { onChange({ ...latest.current, photo }); toast('Photo validée 💪') } else setErr(j.error || 'Photo refusée')
+    } catch { setErr(navigator.onLine ? "Impossible de lire cette photo" : "Pas de réseau : réessaie quand t'as du réseau") }
     setChecking(false)
   }
   return (
