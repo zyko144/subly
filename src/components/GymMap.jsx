@@ -87,7 +87,7 @@ export default function GymMap() {
   const pick = (g) => {
     set((st) => ({ ...st, gym: { name: g.name, address: g.address, lat: g.lat, lng: g.lng, radius: st.gym?.radius || 150 } }))
     setSel(null)
-    toast(`${g.name} enregistrée comme ta salle 📍`)
+    toast(`${g.name} est ta salle 📍 On te prévient quand t'y es`)
   }
 
   return (
@@ -104,7 +104,7 @@ export default function GymMap() {
                   <div className="gm-name">{sel.name}</div>
                   <div className="mut" style={{ fontSize: 12.5 }}>{sel.mine ? 'Ma salle' : [sel.dist != null && fmtDist(sel.dist), sel.address].filter(Boolean).join(' · ')}</div>
                 </div>
-                {!sel.mine && !s.gym && <button className="btn ghost sm" onClick={() => pick(sel)}>C'est ma salle</button>}
+                {!sel.mine && <button className="btn ghost sm" onClick={() => pick(sel)}>{s.gym ? 'Choisir' : "C'est ma salle"}</button>}
                 <button className="btn sm" onClick={() => directionsTo(sel)}>Y aller</button>
               </div>
             ) : (
@@ -122,7 +122,8 @@ export default function GymMap() {
 
         {pos && gyms === null && <div className="mut" style={{ fontSize: 13, padding: '12px 4px 2px' }}>Recherche des salles…</div>}
         {pos && gyms?.length === 0 && <div className="mut" style={{ fontSize: 13, padding: '12px 4px 2px' }}>Aucune salle trouvée autour de toi. Essaie « Ouvrir dans {mapsName()} ».</div>}
-        {gyms?.slice(0, 4).map((g) => {
+        {gyms?.length > 0 && <div className="mut" style={{ fontSize: 12.5, padding: '12px 6px 0' }}>Touche « Ma salle » : Grind te détecte quand t'y arrives et te propose de valider ta séance.</div>}
+        {gyms?.slice(0, 6).map((g) => {
           const mine = s.gym && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
           return (
             <div key={g.name + g.lat} className="gm-row" onClick={() => { setSel(mine ? { ...g, mine } : g); map.current?.easeTo({ center: [g.lng, g.lat], zoom: 16 }) }}>
@@ -131,6 +132,7 @@ export default function GymMap() {
                 <div className="gm-name">{g.name}{mine && <span className="gm-tag">Ma salle</span>}</div>
                 <div className="mut" style={{ fontSize: 12.5 }}>{fmtDist(g.dist)}{g.address ? ` · ${g.address}` : ''}</div>
               </div>
+              {!mine && <button className="gm-pick" onClick={(e) => { e.stopPropagation(); pick(g) }}>Ma salle</button>}
               <button className="gm-go" onClick={(e) => { e.stopPropagation(); directionsTo(g) }} aria-label="Itinéraire"><Icon n="chevR" s={16} /></button>
             </div>
           )
