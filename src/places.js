@@ -60,7 +60,7 @@ async function photon(pos) {
 export async function nearbyGyms(pos) {
   const key = `${pos.lat.toFixed(3)},${pos.lng.toFixed(3)}`
   if (cache.has(key)) return cache.get(key)
-  try { const c = JSON.parse(sessionStorage.getItem('gyms2:' + key) || 'null'); if (c?.length) { cache.set(key, c); return c } } catch { /* ignore */ }
+  try { const c = JSON.parse(sessionStorage.getItem('gyms3:' + key) || 'null'); if (c?.length) { cache.set(key, c); return c } } catch { /* ignore */ }
   let raw = []
   // 1) notre serveur (le plus fiable), 2) Overpass en direct, 3) Photon
   try {
@@ -79,7 +79,7 @@ export async function nearbyGyms(pos) {
     .filter((g) => g.dist < 30000)
     .sort((a, b) => a.dist - b.dist)
     .filter((g) => { const k = g.name.toLowerCase() + Math.round(g.lat * 2000) + Math.round(g.lng * 2000); if (seen.has(k)) return false; seen.add(k); return true })
-  if (list.length) { cache.set(key, list); try { sessionStorage.setItem('gyms2:' + key, JSON.stringify(list)) } catch { /* ignore */ } }
+  if (list.length) { cache.set(key, list); try { sessionStorage.setItem('gyms3:' + key, JSON.stringify(list)) } catch { /* ignore */ } }
   return list
 }
 // On écarte ce qui n'est pas une vraie salle (salles de sport d'école, etc.)
