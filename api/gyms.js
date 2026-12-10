@@ -12,7 +12,8 @@ async function query(lat, lng, radius) {
   const tries = MIRRORS.map(async (url) => { try {
     const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Grind/1.0 (getgrind.vercel.app)' }, signal: AbortSignal.timeout(14000) })
     if (!r.ok) { errs.push(url + ' ' + r.status + ' ' + (await r.text()).slice(0, 120)); throw new Error(String(r.status)) }
-    return (await r.json()).elements
+    const txt = await r.text()
+    try { return JSON.parse(txt).elements } catch { throw new Error(txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)) }
   } catch (e) { errs.push(url + ' ' + e.message); throw e } })
   try { return await Promise.any(tries) } catch { return null }
 }
