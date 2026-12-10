@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, dkey, parseKey, sessionsOf } from '../store'
 import { getPosition, distance } from '../sensors'
+import { quietPosition, nearbyGyms, fmtDist as fmtD } from '../places'
 import { Icon, Sheet, toast } from './ui'
 import { setReminder, testPush, notifyTime, needsInstall } from '../push'
 
@@ -107,7 +108,16 @@ export default function Gym({ onArrive, embedded }) {
   const [results, setResults] = useState([])
   const [busy, setBusy] = useState(false)
   const [dist, setDist] = useState(null)
+  const [me, setMe] = useState(null)
+  const [near, setNear] = useState(null)
   const timer = useRef(null)
+
+  // Recherche intelligente : les salles autour de toi d'abord (sans popup si la position est déjà autorisée)
+  const loadNear = async (p) => { setMe(p); try { setNear(await nearbyGyms(p)) } catch { setNear([]) } }
+  useEffect(() => { quietPosition().then((p) => p && loadNear(p)) }, [])
+  const askNear = async () => { setBusy(true); try { await loadNear(await getPosition()) } catch { toast('Autorise la localisation dans les réglages') } setBusy(false) }
+  const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const nearMatch = q.trim().length >= 2 ? (near || []).filter((g) => norm(g.name + g.brand).includes(norm(q))) : (near || []).slice(0, 6)
 
   // recherche pendant qu'on tape
   useEffect(() => {
@@ -115,7 +125,7 @@ export default function Gym({ onArrive, embedded }) {
     if (q.trim().length < 3) { setResults([]); return }
     timer.current = setTimeout(async () => {
       setBusy(true)
-      try { setResults(await searchPlaces(q.trim(), s.gym)) } catch { toast('Recherche impossible') }
+      try { setResults((await searchPlaces(q.trim(), me || s.gym)).map((r) => ({ ...r, dist: me ? distance(me, r) : null })).sort((a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9))) } catch { toast('Recherche impossible') }
       setBusy(false)
     }, 400)
     return () => clearTimeout(timer.current)
@@ -172,15 +182,27 @@ export default function Gym({ onArrive, embedded }) {
         <div className="label" style={{ marginBottom: 10 }}>{s.gym ? 'Changer de salle' : 'Chercher ma salle'}</div>
         <div className="search glass" style={{ borderRadius: 16 }}>
           <Icon n="search" s={18} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex : Basic-Fit Bastille" style={{ background: 'none', border: 0, padding: 0, boxShadow: 'none', backdropFilter: 'none' }} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom de ta salle ou de la chaîne" style={{ background: 'none', border: 0, padding: 0, boxShadow: 'none', backdropFilter: 'none' }} />
         </div>
+        {nearMatch.length > 0 && <div className="mut" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', margin: '14px 2px 2px' }}>{q.trim().length >= 2 ? 'Près de toi' : 'Salles près de toi'}</div>}
+        {nearMatch.map((r, i) => (
+          <button key={'n' + i} className="list-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => choose(r)}>
+            <div className="ico"><Icon n="pin" s={17} /></div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600 }}>{r.name}</div>
+              <div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmtD(r.dist)}{r.address ? ` · ${r.address}` : ''}</div>
+            </div>
+          </button>
+        ))}
+        {!near && !q && <button className="btn ghost block" style={{ marginTop: 12 }} onClick={askNear} disabled={busy}><Icon n="search" s={17} /> Trouver les salles autour de moi</button>}
         {busy && q && <div className="mut" style={{ fontSize: 13, marginTop: 10 }}>Recherche…</div>}
-        {results.map((r, i) => (
+        {results.length > 0 && q.trim().length >= 3 && nearMatch.length > 0 && <div className="mut" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', margin: '14px 2px 2px' }}>Ailleurs</div>}
+        {results.filter((r) => !nearMatch.some((n) => Math.abs(n.lat - r.lat) < 0.0008 && Math.abs(n.lng - r.lng) < 0.0008)).map((r, i) => (
           <button key={i} className="list-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => choose(r)}>
             <div className="ico"><Icon n="pin" s={17} /></div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>{r.name}</div>
-              <div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.address}</div>
+              <div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.dist != null ? fmtD(r.dist) + ' · ' : ''}{r.address}</div>
             </div>
           </button>
         ))}

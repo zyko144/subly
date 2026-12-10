@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed, markRest } from '../store'
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
@@ -8,6 +8,7 @@ import { MusicButton } from './Music'
 import Exercises from './Exercises'
 import { musclesFor } from '../exercises'
 import { isNative, platform, enableSteps } from '../native'
+const GymMap = lazy(() => import('./GymMap'))
 import { activity } from '../store'
 
 // Appli App Store : les pas du jour lus dans Santé (iPhone) ou Health Connect (Android)
@@ -214,6 +215,8 @@ export default function Home({ go, openTimer }) {
           </div>
         </>
       )}
+
+      <Suspense fallback={null}><GymMap /></Suspense>
 
       <Sheet open={other} onClose={() => setOther(false)}>
         <h2 style={{ fontSize: 22, marginBottom: 14 }}>Quelle séance ?</h2>
