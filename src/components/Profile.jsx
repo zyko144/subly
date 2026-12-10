@@ -6,6 +6,7 @@ import Gym from './Gym'
 import { InviteCard, Stats, Weight } from './Premium'
 import { WhyEditor, saveWhy } from './Why'
 import { MUSIC_APPS } from './Music'
+import Exercises from './Exercises'
 import { isPremium, openPaywall } from '../store'
 
 function Num({ label, value, onChange, unit, step = 1 }) {
@@ -46,6 +47,7 @@ export default function Profile({ onArrive, initial }) {
   const [page, setPage] = useState(initial === 'gym' ? 'gym' : null)
   const [p, setP] = useState({ ...s.profile, sessions: sessionsOf(s) })
   const [custom, setCustom] = useState('')
+  const [exo, setExo] = useState(false)
   const up = (patch) => setP((x) => ({ ...x, ...patch }))
   const toggleS = (t) => setP((x) => ({ ...x, sessions: x.sessions.includes(t) ? x.sessions.filter((y) => y !== t) : [...x.sessions, t] }))
   const changed = JSON.stringify(p) !== JSON.stringify({ ...s.profile, sessions: sessionsOf(s) })
@@ -193,6 +195,7 @@ export default function Profile({ onArrive, initial }) {
       <div className="sec">Entraînement</div>
       <div className="card list">
         <Row icon="dumb" label="Mes séances" value={`${sessionsOf(s).length}`} onClick={() => open('sessions')} />
+        <Row icon="book" label="Bibliothèque d'exercices" onClick={() => setExo(true)} />
         <Row icon="pin" label="Ma salle et rappel" value={s.gym ? (s.push?.enabled && s.push.reminder !== false ? notifyTime(s.profile) : 'Rappel coupé') : 'À ajouter'} onClick={() => open('gym')} />
         <Row icon="moon" label="Mode pause" value={s.pause.on ? 'Activé' : ''} onClick={() => open('pause')} />
       </div>
@@ -216,6 +219,7 @@ export default function Profile({ onArrive, initial }) {
         <Row icon="trash" label="Repartir de zéro" danger onClick={() => { if (window.confirm('Tout effacer et repartir de zéro ?')) { resetAll(); toast('Tout est remis à zéro') } }} />
       </div>
       <p className="mut" style={{ textAlign: 'center', fontSize: 12, marginTop: 18 }}>Grind · version 0.5</p>
+      <Exercises open={exo} onClose={() => setExo(false)} />
     </div>
   )
 }

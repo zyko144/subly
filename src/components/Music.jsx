@@ -26,7 +26,7 @@ export function MusicButton({ label }) {
   const open = (app) => { window.open(APPS[app].url(playlistFor(label)), '_blank'); navigator.vibrate?.(10) }
   return (
     <>
-      <button className="music-btn" onClick={() => (s.music && APPS[s.music] ? open(s.music) : setPick(true))}>🎧 Ma playlist</button>
+      <button className="music-btn" style={{ marginTop: 0 }} onClick={() => (s.music && APPS[s.music] ? open(s.music) : setPick(true))}>🎧 Playlist</button>
       <Sheet open={pick} onClose={() => setPick(false)}>
         <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 4 }}>Tu écoutes ta musique sur…</div>
         <div className="mut" style={{ fontSize: 13, marginBottom: 14 }}>On s'en souvient. Tu pourras changer dans ton profil.</div>

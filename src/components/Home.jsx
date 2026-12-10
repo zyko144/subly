@@ -5,6 +5,8 @@ import { StepRing, Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
 import { WhySheet } from './Why'
 import { MusicButton } from './Music'
+import Exercises from './Exercises'
+import { musclesFor } from '../exercises'
 import { setState, isPremium, jokersLeft, spendJoker, openPaywall } from '../store'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -13,6 +15,7 @@ export default function Home({ go, openTimer }) {
   const [s, set] = useStore()
   const [other, setOther] = useState(false)
   const [whyOpen, setWhyOpen] = useState(false)
+  const [exoOpen, setExoOpen] = useState(false)
   const today = new Date()
   const k = dkey()
   const plan = s.plan[k]
@@ -155,7 +158,12 @@ export default function Home({ go, openTimer }) {
               {planned && <button className="link" style={{ width: 'auto' }} onClick={() => setOther(true)}>Une autre séance</button>}
               <button className="link" style={{ width: 'auto', color: 'var(--rest2)' }} onClick={() => { markRest(k); toast('Jour de repos') }}>Je me repose aujourd'hui</button>
             </div>
-            {plan?.type !== 'pause' && <MusicButton label={planned || ''} />}
+            {plan?.type !== 'pause' && (
+              <div className="grid2" style={{ marginTop: 12 }}>
+                <button className="music-btn" style={{ marginTop: 0 }} onClick={() => setExoOpen(true)}>💡 Exercices</button>
+                <MusicButton label={planned || ''} />
+              </div>
+            )}
             {plan?.type !== 'pause' && <button className="flemme" onClick={() => (s.why?.text || s.why?.photo ? setWhyOpen(true) : flemme())}><span>😮‍💨</span> J'ai la flemme</button>}
           </>
         )}
@@ -175,6 +183,7 @@ export default function Home({ go, openTimer }) {
           ))}
         </div>
       </Sheet>
+      <Exercises open={exoOpen} onClose={() => setExoOpen(false)} focus={musclesFor(planned || done?.label || '')} />
       <WhySheet open={whyOpen} onClose={() => setWhyOpen(false)} onCoach={flemme} />
     </div>
   )
