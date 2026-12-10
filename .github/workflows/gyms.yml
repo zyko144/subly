@@ -1,0 +1,19 @@
+# Génère la liste des salles de sport de France (OpenStreetMap, gratuit).
+# Le fichier sort en artefact : on le relit puis on l'ajoute au code (api/data/gyms-fr.json).
+name: Salles de sport
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: curl -sSL -o fr.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
+      - run: osmium tags-filter fr.osm.pbf nwr/leisure=fitness_centre nwr/amenity=gym nwr/sport=fitness,bodybuilding,crossfit -o gyms.osm.pbf
+      - run: osmium export gyms.osm.pbf -f geojsonseq -o gyms.geojsonseq --geometry-types=point,polygon
+      - run: python3 scripts/build-gyms.py gyms.geojsonseq gyms-fr.json
+      - uses: actions/upload-artifact@v4
+        with: { name: gyms-fr, path: gyms-fr.json }
