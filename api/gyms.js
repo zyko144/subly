@@ -6,11 +6,12 @@ const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.pr
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }
 
 async function one(url, q, errs) {
+  const t = Date.now()
   try {
     const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Grind/1.0 (https://getgrind.vercel.app)', Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
     const txt = await r.text()
     if (!r.ok) throw new Error(r.status + ' ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200))
-    try { return JSON.parse(txt).elements } catch { throw new Error('non-JSON ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)) }
+    try { const el = JSON.parse(txt).elements; errs.push(url.split('/')[2] + ': ok ' + el.length + ' en ' + (Date.now() - t) + 'ms'); return el } catch { throw new Error('non-JSON ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)) }
   } catch (e) { errs.push(url.split('/')[2] + ': ' + (e?.message || e)); throw e }
 }
 
