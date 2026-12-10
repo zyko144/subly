@@ -764,3 +764,10 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 .exo-zone { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--o3); margin: 18px 4px 8px; }
 .exo-list > div:first-child .exo-zone { margin-top: 6px; }
 .exo-body { padding: 0 14px 14px 56px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.45; }
+.vid { position: relative; margin-top: 12px; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid rgba(255, 120, 30, .3); }
+.vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vid-thumb { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background-size: cover; background-position: center; cursor: pointer; }
+.vid-thumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.55)); }
+.vid-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; min-width: 58px; height: 58px; padding: 0 14px; border-radius: 29px; display: grid; place-items: center; background: linear-gradient(135deg, var(--o1), var(--o2)); color: #160800; font-size: 20px; font-weight: 700; box-shadow: 0 8px 30px rgba(255, 94, 0, .45); }
+.vid-thumb:active .vid-play { transform: translate(-50%, -50%) scale(.94); }
+.vid-lbl { position: absolute; left: 12px; bottom: 10px; z-index: 1; color: #fff; font-weight: 600; font-size: 13.5px; }

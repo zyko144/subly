@@ -4,6 +4,29 @@ import { Sheet, Icon } from './ui'
 
 const LV = ['', 'Débutant', 'Intermédiaire', 'Avancé']
 
+// Vidéo intégrée : miniature d'abord (léger), le lecteur ne se charge qu'au tap
+function Video({ id, title }) {
+  const [play, setPlay] = useState(false)
+  const off = typeof navigator !== 'undefined' && !navigator.onLine
+  return (
+    <div className="vid">
+      {play ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
+          title={title}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <button className="vid-thumb" onClick={() => !off && setPlay(true)} style={{ backgroundImage: `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)` }}>
+          <span className="vid-play">{off ? 'Hors ligne' : '▶'}</span>
+          <span className="vid-lbl">Voir la technique</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
 // Bibliothèque d'exercices : choisis un muscle, ouvre un exercice pour voir les 3 points clés et la vidéo
 export default function Exercises({ open, onClose, focus = [] }) {
   const first = focus[0] || 'pecs'
@@ -41,11 +64,13 @@ export default function Exercises({ open, onClose, focus = [] }) {
                     {on && (
                       <div className="exo-body">
                         {x.p.map((t, k) => <div key={k} className="r-li"><span className="r-dot" /><span>{t}</span></div>)}
-                        <a className="embed" href={videoUrl(x)} target="_blank" rel="noreferrer" style={{ marginTop: 10 }}>
-                          <span className="embed-ico">▶</span>
-                          <span className="embed-txt"><b>Voir la technique en vidéo</b><small>{x.t}</small></span>
-                          <Icon n="chevR" s={16} />
-                        </a>
+                        {x.v ? <Video id={x.v} title={x.t} /> : (
+                          <a className="embed" href={videoUrl(x)} target="_blank" rel="noreferrer" style={{ marginTop: 10 }}>
+                            <span className="embed-ico">▶</span>
+                            <span className="embed-txt"><b>Voir la technique en vidéo</b><small>{x.t}</small></span>
+                            <Icon n="chevR" s={16} />
+                          </a>
+                        )}
                       </div>
                     )}
                   </div>
