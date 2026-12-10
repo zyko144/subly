@@ -4,6 +4,7 @@ import { notifyTime } from '../push'
 import { Icon, Header, toast, fmt } from './ui'
 import Gym from './Gym'
 import { InviteCard, Stats, Weight } from './Premium'
+import { WhyEditor, saveWhy } from './Why'
 import { isPremium, openPaywall } from '../store'
 
 function Num({ label, value, onChange, unit, step = 1 }) {
@@ -138,6 +139,13 @@ export default function Profile({ onArrive, initial }) {
     <Sub title="Mes stats" back={() => setPage(null)}><Stats /></Sub>
   )
 
+  if (page === 'why') return (
+    <Sub title="Mon pourquoi" back={() => setPage(null)}>
+      <p className="mut" style={{ fontSize: 14, marginTop: -6, lineHeight: 1.5 }}>Quand t'auras la flemme, Grind te remettra ça sous les yeux.</p>
+      <div className="card"><WhyEditor value={s.why} onChange={saveWhy} /></div>
+    </Sub>
+  )
+
   if (page === 'weight') return (
     <Sub title="Mon poids" back={() => setPage(null)}><Weight /></Sub>
   )
@@ -191,6 +199,7 @@ export default function Profile({ onArrive, initial }) {
       <div className="sec">Moi</div>
       <div className="card list">
         <Row icon="user" label="Mes infos" value={`${s.profile.weight} kg`} onClick={() => open('info')} />
+        <Row icon="fire" label="Mon pourquoi" value={s.why?.text ? (s.why.text.length > 16 ? s.why.text.slice(0, 16) + '…' : s.why.text) : 'À écrire'} onClick={() => open('why')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
         <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />
         <Row icon="fire" label="Mes besoins" value={`${fmt(plan.kcal)} kcal`} onClick={() => open('plan')} />

@@ -33,6 +33,7 @@ function buildContext(s, currentId) {
     mode_pause: s.pause?.on ? `oui${s.pause.until ? ' jusqu\'au ' + s.pause.until : ''}` : 'non',
     salle: s.gym?.name || 'non renseignée',
     pesees: s.weights.slice(-20).map((w) => `${w.date} ${w.kg} kg`),
+    son_pourquoi: s.why?.text || null,
     historique_seances: history,
     prochains_jours: next,
     chrono_repos_habituel_s: s.timer?.last,

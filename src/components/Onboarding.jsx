@@ -1,4 +1,5 @@
 import { redeemCode } from '../premium'
+import { WhyEditor, saveWhy } from './Why'
 import { useState } from 'react'
 import { useStore, calcPlan, programFor, applyProfile, GOALS, LEVELS, SESSION_CHOICES } from '../store'
 import { StepRing, Icon, fmt } from './ui'
@@ -32,7 +33,8 @@ export default function Onboarding() {
   const [step, setStep] = useState(0)
   const [p, setP] = useState({ ...s.profile, name: s.profile.name || '' })
   const up = (patch) => setP((x) => ({ ...x, ...patch }))
-  const Q = 13 // nombre d'écrans de questions + récap
+  const Q = 14 // nombre d'écrans de questions + récap
+  const [why, setWhy] = useState(s.why || { text: '', photo: null })
   const [ref, setRef] = useState((new URLSearchParams(location.search).get('ref') || '').toUpperCase())
   const [refMsg, setRefMsg] = useState(null)
   const [refBusy, setRefBusy] = useState(false)
@@ -127,6 +129,9 @@ export default function Onboarding() {
       <div className="label" style={{ textAlign: 'center', margin: '22px 0 8px' }}>Ou une heure précise</div>
       <input type="time" value={p.gymTime} onChange={(e) => e.target.value && up({ gymTime: e.target.value })} style={{ textAlign: 'center', fontSize: 22 }} />
     </Ask>,
+    <Ask key="why" t="Pourquoi tu t'entraînes ?" d="Le jour où t'auras la flemme, on te le rappellera. Ajoute une photo de ton physique pour voir d'où tu pars.">
+      <WhyEditor value={why} onChange={(v) => { setWhy(v); saveWhy(v) }} />
+    </Ask>,
     <Ask key="ref" t="Tu as un code de parrainage ?" d="Si un pote t'a invité, tape son code : vous gagnez tous les deux du Grind+ offert. Sinon, passe.">
       <input className="big-input mono" maxLength={6} placeholder="ABC123" value={ref} onChange={(e) => { setRef(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setRefMsg(null) }} style={{ letterSpacing: 6, textTransform: 'uppercase' }} />
       <button className="btn ghost block" style={{ marginTop: 12, opacity: ref.length === 6 && !refBusy && !refMsg?.ok ? 1 : 0.4 }} disabled={ref.length !== 6 || refBusy || refMsg?.ok} onClick={tryRef}>{refBusy ? 'Vérification…' : refMsg?.ok ? 'Code validé ✓' : 'Valider le code'}</button>
@@ -163,7 +168,7 @@ export default function Onboarding() {
       <div className="onb-body" key={step}>{screens[qIndex]}</div>
       <button className="btn block" disabled={!canNext} style={{ opacity: canNext ? 1 : 0.4 }}
         onClick={() => (qIndex === Q - 1 ? applyProfile({ ...p, name: p.name.trim() }) : next())}>
-        {qIndex === Q - 1 ? "C'est parti" : qIndex === Q - 2 && !refMsg?.ok ? 'Passer' : 'Continuer'}
+        {qIndex === Q - 1 ? "C'est parti" : (qIndex === Q - 2 && !refMsg?.ok) || (qIndex === Q - 3 && !why.text && !why.photo) ? 'Passer' : 'Continuer'}
       </button>
     </div>
   )

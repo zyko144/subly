@@ -3,6 +3,7 @@ import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPa
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
+import { WhySheet } from './Why'
 import { setState, isPremium, jokersLeft, spendJoker, openPaywall } from '../store'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -10,6 +11,7 @@ const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', 
 export default function Home({ go, openTimer }) {
   const [s, set] = useStore()
   const [other, setOther] = useState(false)
+  const [whyOpen, setWhyOpen] = useState(false)
   const today = new Date()
   const k = dkey()
   const plan = s.plan[k]
@@ -151,7 +153,7 @@ export default function Home({ go, openTimer }) {
               {planned && <button className="link" style={{ width: 'auto' }} onClick={() => setOther(true)}>Une autre séance</button>}
               <button className="link" style={{ width: 'auto', color: 'var(--rest2)' }} onClick={() => { markRest(k); toast('Jour de repos') }}>Je me repose aujourd'hui</button>
             </div>
-            {plan?.type !== 'pause' && <button className="flemme" onClick={flemme}><span>😮‍💨</span> J'ai la flemme</button>}
+            {plan?.type !== 'pause' && <button className="flemme" onClick={() => (s.why?.text || s.why?.photo ? setWhyOpen(true) : flemme())}><span>😮‍💨</span> J'ai la flemme</button>}
           </>
         )}
       </div>
@@ -170,6 +172,7 @@ export default function Home({ go, openTimer }) {
           ))}
         </div>
       </Sheet>
+      <WhySheet open={whyOpen} onClose={() => setWhyOpen(false)} onCoach={flemme} />
     </div>
   )
 }

@@ -63,6 +63,7 @@ const defaults = () => ({
   coachUse: { day: '', n: 0 },
   theme: 'orange',
   paywall: null, coachAsk: null,
+  why: { text: '', photo: null },
 })
 
 function load() {
