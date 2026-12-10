@@ -48,6 +48,18 @@ SÉCURITÉ
 - Pas de diagnostic médical. Douleur, blessure ou symptôme inquiétant : conseille un médecin ou un kiné.
 - Pas de régime extrême, pas de jeûne dangereux, pas de produits dopants ni de médicaments.`
 
+// Quota gratuit compté sur le serveur (Supabase) : impossible à contourner depuis l'appli
+const QUOTA_FN = 'https://cscjcaypqmhbetrzgojb.supabase.co/functions/v1/grind-member'
+async function checkQuota(id, ip) {
+  if (!process.env.QUOTA_SECRET) return { allowed: true }
+  try {
+    const r = await fetch(QUOTA_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-quota-secret': process.env.QUOTA_SECRET }, body: JSON.stringify({ action: 'coach_use', id, ip }) })
+    const j = await r.json()
+    if (!j.ok) return { allowed: true } // service indispo : on ne bloque pas le coach
+    return j
+  } catch { return { allowed: true } }
+}
+
 const clean = (m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 2000) })
 
 export async function POST(request) {
@@ -57,6 +69,9 @@ export async function POST(request) {
   const messages = Array.isArray(body?.messages) ? body.messages.slice(-16).map(clean).filter((m) => m.content) : []
   if (!messages.length || messages.at(-1).role !== 'user') return new Response('Message manquant', { status: 400 })
   const context = JSON.stringify(body.context || {}).slice(0, 12000)
+  const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || request.headers.get('x-real-ip') || 'inconnue'
+  const quota = await checkQuota(String(body.member || ''), ip)
+  if (!quota.allowed) return Response.json({ limit: true, error: 'Messages gratuits du jour épuisés' }, { status: 402 })
 
   const system = `${SYSTEM}\n\nDate du jour : ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\nDonnées de l'utilisateur (JSON) :\n${context}`
   for (const provider of order()) for (const modelId of MODELS) {

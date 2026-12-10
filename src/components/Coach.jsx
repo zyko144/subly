@@ -172,7 +172,8 @@ export default function Coach({ onClose, tab, go }) {
     const history = [...chat, { role: 'user', content: question }]
     write(id, () => [...history, { role: 'assistant', content: '' }].slice(-60))
     try {
-      const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(getState(), id) }) })
+      const r = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-16), context: buildContext(getState(), id), member: getState().member?.id }) })
+      if (r.status === 402) throw new Error('limit')
       if (r.status === 503 && (await r.clone().text()).includes('activé')) throw new Error('off')
       if (!r.ok || !r.body) throw new Error()
       const reader = r.body.getReader(), dec = new TextDecoder()
@@ -185,6 +186,7 @@ export default function Coach({ onClose, tab, go }) {
       }
       if (!answer.trim()) throw new Error()
     } catch (e) {
+      if (e?.message === 'limit') { write(id, (m) => m.slice(0, -2)); setState((st) => ({ ...st, coachUse: { day: dkey(), n: 99 } })); setText(question); openPaywall('coach'); setBusy(false); return }
       const msg = e?.message === 'off' ? "Le coach arrive très bientôt, il n'est pas encore activé." : "Je n'arrive pas à répondre là, réessaie dans un instant."
       write(id, (m) => { const c = [...m]; c[c.length - 1] = { role: 'assistant', content: msg, error: true }; return c })
     }
