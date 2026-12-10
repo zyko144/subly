@@ -6,7 +6,7 @@
 <title>Grind arrive bientôt · Liste d'attente</title>
 <meta name="description" content="Grind, l'appli qui te fait aller à la salle même quand t'as pas envie. Inscris-toi sur la liste d'attente." />
 <meta name="theme-color" content="#060606" />
-<link rel="icon" href="/site/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="/waiting/logo.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet" />
 <style>
@@ -61,6 +61,23 @@
   .share { margin-top: 18px; width: 100%; padding: 15px; border-radius: 18px; font-weight: 700; font-size: 16px; color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid #2c2824; }
   .feats { margin-top: 44px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 540px; }
   .feats span { padding: 10px 14px; border-radius: 99px; font-size: 14px; font-weight: 500; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .shots { margin-top: 56px; width: 100vw; }
+  .shots h2 { font-size: clamp(30px, 8vw, 52px); }
+  .shots h2 .o { color: var(--o); }
+  .shots .lead { margin-top: 8px; color: var(--mut); font-size: 15px; }
+  .rail { margin-top: 26px; display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px max(22px, calc(50vw - 560px)) 30px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .rail::-webkit-scrollbar { display: none; }
+  .phone { flex: none; width: min(64vw, 250px); scroll-snap-align: center; text-align: center; opacity: 0; transform: translateY(30px); transition: opacity .7s, transform .7s cubic-bezier(.2,.8,.3,1); }
+  .phone.in { opacity: 1; transform: none; }
+  .frame { position: relative; border-radius: 38px; padding: 8px; background: linear-gradient(160deg, #2a2522, #0d0c0b 60%); border: 1px solid #3a332d; box-shadow: 0 30px 70px rgba(0,0,0,.6), 0 0 60px rgba(255,94,0,.14); }
+  .frame img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; border-radius: 31px; background: #0b0b0b; }
+  .frame::before { content: ''; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 26%; height: 12px; border-radius: 20px; background: #000; z-index: 1; }
+  .phone b { display: block; margin-top: 16px; font-size: 16px; }
+  .phone span { display: block; margin-top: 4px; color: var(--mut); font-size: 13.5px; line-height: 1.4; padding: 0 6px; }
+  .dots { display: flex; justify-content: center; gap: 6px; }
+  .dots i { width: 6px; height: 6px; border-radius: 6px; background: #3a342e; transition: all .3s; }
+  .dots i.on { width: 20px; background: var(--o); }
+  @media (min-width: 900px) { .shots .lead { display: none; } .rail { justify-content: center; } .phone:nth-child(odd) { margin-top: 40px; } }
   footer { position: relative; z-index: 2; text-align: center; padding: 0 20px 28px; color: #4f4a44; font-size: 12px; }
   .confetti { position: fixed; width: 9px; height: 5px; z-index: 5; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -69,8 +86,8 @@
 <body>
 <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="grain"></div>
 <main>
-  <div class="brand"><img src="/site/logo.svg" alt="">GRIND</div>
-  <img class="flame" src="/site/flame.svg" alt="">
+  <div class="brand"><img src="/waiting/logo.svg" alt="">GRIND</div>
+  <img class="flame" src="/waiting/flame.svg" alt="">
   <div class="soon"><i></i> Bientôt disponible</div>
   <h1 class="anton">T'as pas envie ?<br><span class="o">Vas-y quand même.</span></h1>
   <p class="sub">L'appli qui te fait aller à la salle, même crevé. Inscris-toi : tu seras prévenu en premier à l'ouverture.</p>
@@ -92,7 +109,18 @@
     <p id="dt">On t'envoie un mail le jour où Grind ouvre.</p>
     <button class="share" id="sh">Partager à un pote qui a la flemme</button>
   </div>
-  <div class="feats"><span>✅ Valide ta séance en 1 geste</span><span>📍 Elle sait quand t'es à la salle</span><span>🤖 Un coach qui te lâche pas</span><span>🔥 Ne casse pas ta série</span></div>
+  <section class="shots">
+    <h2 class="anton">Un aperçu de <span class="o">ce qui t'attend</span></h2>
+    <p class="lead">Glisse pour voir l'appli →</p>
+    <div class="rail" id="rail">
+      <div class="phone"><div class="frame"><img src="/waiting/shots/home.jpg" alt="Accueil de Grind" loading="lazy"></div><b>Ta série du jour</b><span>Ta semaine en un coup d'œil et un bouton quand t'as la flemme</span></div>
+      <div class="phone"><div class="frame"><img src="/waiting/shots/coach.jpg" alt="Coach Grind" loading="lazy"></div><b>Un coach qui te lâche pas</b><span>Il te remotive quand t'as zéro envie d'y aller</span></div>
+      <div class="phone"><div class="frame"><img src="/waiting/shots/exos.jpg" alt="Bibliothèque d'exercices" loading="lazy"></div><b>78 exos + vidéos</b><span>Rangés par zone, avec la bonne technique en vidéo</span></div>
+      <div class="phone"><div class="frame"><img src="/waiting/shots/calendar.jpg" alt="Planning" loading="lazy"></div><b>Ton planning</b><span>Chaque séance validée s'allume en orange</span></div>
+      <div class="phone"><div class="frame"><img src="/waiting/shots/profile.jpg" alt="Profil" loading="lazy"></div><b>Grind+</b><span>Stats, suivi du poids et coach illimité</span></div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
 </main>
 <footer>© 2026 Grind · Pour ceux qui y vont même quand ils ont pas envie.</footer>
 <script>
@@ -141,9 +169,15 @@ $('f').addEventListener('submit', async (ev) => {
   $('b').disabled = false; $('b').textContent = "Je m'inscris"
 })
 $('sh').addEventListener('click', async () => {
-  const url = location.origin + '/site', text = "Grind arrive bientôt : l'appli qui te fait aller à la salle même quand t'as pas envie 🔥 Inscris-toi :"
+  const url = location.origin + '/waiting', text = "Grind arrive bientôt : l'appli qui te fait aller à la salle même quand t'as pas envie 🔥 Inscris-toi :"
   try { if (navigator.share) await navigator.share({ title: 'Grind', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('sh').textContent = 'Lien copié ✓' } } catch {}
 })
+const ph = [...document.querySelectorAll('.phone')], rail = $('rail')
+ph.forEach(() => $('dots').appendChild(document.createElement('i')))
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add('in') }), { threshold: .2 })
+ph.forEach((p, i) => { p.style.transitionDelay = (i * 90) + 'ms'; io.observe(p) })
+const dot = () => { const c = rail.scrollLeft + rail.clientWidth / 2; let best = 0, bd = 1e9; ph.forEach((p, i) => { const d = Math.abs(p.offsetLeft + p.offsetWidth / 2 - c); if (d < bd) { bd = d; best = i } }); [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === best)) }
+rail.addEventListener('scroll', dot, { passive: true }); dot()
 </script>
 </body>
 </html>
