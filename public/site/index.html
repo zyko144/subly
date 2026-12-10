@@ -165,7 +165,7 @@ $('f').addEventListener('submit', async (ev) => {
     try { localStorage.setItem('grind-wait', JSON.stringify({ position: j.position })) } catch {}
     if (j.already) $('dt').textContent = "Tu étais déjà inscrit. On t'envoie un mail le jour où Grind ouvre."
     showDone(j.position); animateTo(Number(j.total) || shown)
-  } catch (e) { $('err').textContent = e.message || 'Pas de connexion, réessaie' }
+  } catch (e) { $('err').textContent = e instanceof TypeError || e instanceof SyntaxError ? 'Pas de connexion, réessaie' : (e.message || 'Pas de connexion, réessaie') }
   $('b').disabled = false; $('b').textContent = "Je m'inscris"
 })
 $('sh').addEventListener('click', async () => {

@@ -8,7 +8,7 @@ import { MusicButton } from './Music'
 import Exercises from './Exercises'
 import { musclesFor } from '../exercises'
 import { isNative, platform, enableSteps } from '../native'
-const GymMap = lazy(() => import('./GymMap'))
+const GymMap = lazy(() => import('./GymMap').catch(() => ({ default: () => null })))
 import { activity } from '../store'
 
 // Appli App Store : les pas du jour lus dans Santé (iPhone) ou Health Connect (Android)

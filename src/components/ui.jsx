@@ -85,9 +85,12 @@ export function Sheet({ open, onClose, children }) {
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useEffect(() => {
-    if (open) { setShow(true); setLeaving(false); return }
+    const sc = ref.current
+    if (open) { if (sc) { sc.style.transform = ''; sc.style.transition = '' } setShow(true); setLeaving(false); return }
     if (!show) return
     setLeaving(true)
+    // Fenêtre déjà tirée puis relâchée : son animation est coupée, on la fait descendre en transition
+    if (sc?.style.transform) { sc.style.transition = 'transform .42s cubic-bezier(.4,0,.2,1)'; sc.style.transform = 'translate(-50%, 110%)' }
     const t = setTimeout(() => { setShow(false); setLeaving(false) }, 420)
     return () => clearTimeout(t)
   }, [open]) // eslint-disable-line
@@ -164,7 +167,7 @@ let toastFn = null
 export function toast(msg) { toastFn?.(msg) }
 export function Toaster() {
   const [m, setM] = useState(null)
-  useEffect(() => { let t; toastFn = (x) => { setM(x); clearTimeout(t); t = setTimeout(() => setM(null), 2200) } }, [])
+  useEffect(() => { let t; toastFn = (x) => { clearTimeout(t); setM(x); t = setTimeout(() => setM(null), 2200) }; return () => clearTimeout(t) }, [])
   return m ? <div className="toast">{m}</div> : null
 }
 

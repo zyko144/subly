@@ -109,7 +109,8 @@ export default function App() {
     setNav({ tab, sub })
   }
   // Barre du bas cachée (glisse vers le bas) quand le chrono est ouvert
-  useEffect(() => { document.documentElement.classList.toggle('navhide', timerOpen) }, [timerOpen])
+  const flashOn = !!s.timer.doneAt && Date.now() - s.timer.doneAt < 60000
+  useEffect(() => { document.documentElement.classList.toggle('navhide', timerOpen || flashOn) }, [timerOpen, flashOn])
   // Glisser le doigt : la page suit le doigt, puis glisse vers la page de gauche/droite
   const touch = useRef(null)
   useEffect(() => {
@@ -152,7 +153,7 @@ export default function App() {
       const p = page(); if (!p) return
       p.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1), opacity .45s'
       p.style.transform = 'translateX(0)'; p.style.opacity = '1'
-      setTimeout(() => { if (!touch.current) { p.style.transition = ''; p.style.transform = ''; p.style.opacity = '' } }, 480)
+      setTimeout(() => { if (touch.current?.lock !== 'x') { p.style.transition = ''; p.style.transform = ''; p.style.opacity = '' } }, 480)
     }
     const cancel = () => { const st = touch.current; touch.current = null; if (st && st.lock === 'x') snapBack() }
     addEventListener('touchstart', start, { passive: true })
