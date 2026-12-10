@@ -11,7 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo add-apt-repository -y universe && sudo apt-get update && sudo apt-get install -y osmium-tool
-      - run: curl -sSL -o fr.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
+      - name: Télécharge la carte de France
+        timeout-minutes: 60
+        run: |
+          sudo apt-get install -y aria2
+          aria2c -x 8 -s 8 -k 20M --summary-interval=60 -o fr.osm.pbf \
+            https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf \
+            https://download.geofabrik.de/europe/france-latest.osm.pbf
+          ls -lh fr.osm.pbf
       - run: osmium tags-filter fr.osm.pbf nwr/leisure=fitness_centre nwr/amenity=gym nwr/sport=fitness,bodybuilding,crossfit -o gyms.osm.pbf
       - run: osmium export gyms.osm.pbf -f geojsonseq -o gyms.geojsonseq --geometry-types=point,polygon
       - run: python3 scripts/build-gyms.py gyms.geojsonseq gyms-fr.json
