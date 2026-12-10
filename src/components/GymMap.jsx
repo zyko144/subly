@@ -1,27 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import 'leaflet/dist/leaflet.css'
-import L from 'leaflet'
+import maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import { useStore } from '../store'
 import { getPosition } from '../sensors'
 import { quietPosition, nearbyGyms, fmtDist, openGymsInMaps, directionsTo, mapsName } from '../places'
 import { Icon, toast } from './ui'
 
-const dot = (cls) => L.divIcon({ className: '', html: `<i class="gm-pin ${cls}"></i>`, iconSize: [18, 18], iconAnchor: [9, 9] })
+// Fond de carte vectoriel (OpenFreeMap : gratuit, sans clé) façon Plans en mode sombre
+const STYLE = 'https://tiles.openfreemap.org/styles/dark'
+const DUMBBELL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>'
+const esc = (t) => String(t).replace(/[<>&"]/g, '')
 
-// Accueil › Plan : les salles autour de toi sur une carte, et un tap pour ouvrir Plans / Google Maps
+// Épingles façon Plans : rond coloré + icône, nom en dessous
+function pin(kind, label, onClick) {
+  const el = document.createElement('button')
+  el.className = `gm-mk ${kind}`
+  el.innerHTML = kind === 'me' ? '<i></i>' : `<span class="gm-mk-dot">${DUMBBELL}</span>${label ? `<span class="gm-mk-lbl">${esc(label)}</span>` : ''}`
+  if (onClick) el.addEventListener('click', (e) => { e.stopPropagation(); onClick() })
+  return el
+}
+
+// Accueil › Plan : les salles autour de toi sur une vraie carte qu'on bouge au doigt
 export default function GymMap() {
   const [s, set] = useStore()
   const [pos, setPos] = useState(null)
   const [gyms, setGyms] = useState(null)
   const [busy, setBusy] = useState(false)
-  const box = useRef(null), map = useRef(null), fit = useRef(() => {})
+  const [sel, setSel] = useState(null)
+  const box = useRef(null), map = useRef(null), marks = useRef([]), fit = useRef(() => {})
 
   const load = async (p) => {
     setPos(p)
     try { setGyms(await nearbyGyms(p)) } catch { setGyms([]) }
   }
   // Position seulement si déjà autorisée (pas de popup à l'ouverture de l'accueil)
-  useEffect(() => { quietPosition().then((p) => { if (p) load(p); else if (s.gym) setPos(null) }) }, []) // eslint-disable-line
+  useEffect(() => { quietPosition().then((p) => p && load(p)) }, []) // eslint-disable-line
 
   const ask = async () => {
     setBusy(true)
@@ -30,30 +43,50 @@ export default function GymMap() {
   }
 
   const center = pos || s.gym
-  // Carte : on peut la bouger et zoomer au doigt (le glissement entre les pages est coupé dessus)
   useEffect(() => {
     if (!center || !box.current) return
     if (!map.current) {
-      map.current = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, boxZoom: false, keyboard: false })
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map.current)
-      map.current.attributionControl.setPrefix(false)
+      map.current = new maplibregl.Map({
+        container: box.current, style: STYLE, center: [center.lng, center.lat], zoom: 14,
+        attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+      })
+      map.current.touchZoomRotate.disableRotation()
+      map.current.on('click', () => setSel(null))
+      // Couleurs façon Plans (mode sombre) : eau bleutée, parcs verts, routes grises
+      map.current.on('style.load', () => {
+        const m = map.current
+        for (const l of m.getStyle().layers) {
+          try {
+            if (l.type === 'background') m.setPaintProperty(l.id, 'background-color', '#242426')
+            else if (l.type === 'fill' && /water/.test(l.id)) m.setPaintProperty(l.id, 'fill-color', '#1d2a3b')
+            else if (l.type === 'fill' && /park|wood|grass|landcover/.test(l.id)) m.setPaintProperty(l.id, 'fill-color', '#1f2e22')
+            else if (l.type === 'fill' && /building/.test(l.id)) m.setPaintProperty(l.id, 'fill-color', '#2e2e31')
+            else if (l.type === 'line' && /road|highway|street|transportation/.test(l.id) && !/casing|rail/.test(l.id)) m.setPaintProperty(l.id, 'line-color', /motorway|trunk|primary/.test(l.id) ? '#5a5a5f' : '#3d3d41')
+            else if (l.type === 'symbol' && l.layout?.['text-field']) { m.setPaintProperty(l.id, 'text-color', '#b8b8bd'); m.setPaintProperty(l.id, 'text-halo-color', '#1a1a1c') }
+          } catch { /* couche sans cette propriété */ }
+        }
+      })
     }
     const m = map.current
-    m.eachLayer((l) => { if (l instanceof L.Marker) m.removeLayer(l) })
-    const pts = []
-    const pop = (g, sub) => `<b>${g.name.replace(/</g, '')}</b>${sub ? `<br><span>${sub}</span>` : ''}`
-    ;(gyms || []).slice(0, 25).forEach((g) => { L.marker([g.lat, g.lng], { icon: dot('gym') }).bindPopup(pop(g, fmtDist(g.dist)), { closeButton: false, className: 'gm-pop' }).addTo(m); pts.push([g.lat, g.lng]) })
-    if (s.gym) { L.marker([s.gym.lat, s.gym.lng], { icon: dot('mine'), zIndexOffset: 1000 }).bindPopup(pop(s.gym, 'Ma salle'), { closeButton: false, className: 'gm-pop' }).addTo(m); pts.push([s.gym.lat, s.gym.lng]) }
-    if (pos) { L.marker([pos.lat, pos.lng], { icon: dot('me'), zIndexOffset: 900, interactive: false }).addTo(m); pts.push([pos.lat, pos.lng]) }
-    fit.current = () => { if (near.length > 1) m.fitBounds(near, { padding: [28, 28], maxZoom: 16 }); else m.setView([center.lat, center.lng], 15) }
-    const near = pos && gyms?.length ? [[pos.lat, pos.lng], ...gyms.slice(0, 5).map((g) => [g.lat, g.lng])] : pts
+    marks.current.forEach((x) => x.remove()); marks.current = []
+    const add = (el, ll) => marks.current.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ll).addTo(m))
+    const mineAt = (g) => s.gym && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
+    ;(gyms || []).slice(0, 30).forEach((g, i) => { if (!mineAt(g)) add(pin('gym', i < 8 ? g.name : '', () => setSel(g)), [g.lng, g.lat]) })
+    if (s.gym) add(pin('mine', s.gym.name, () => setSel({ ...s.gym, mine: true })), [s.gym.lng, s.gym.lat])
+    if (pos) add(pin('me'), [pos.lng, pos.lat])
+    const pts = [pos, s.gym, ...(gyms || []).slice(0, 5)].filter(Boolean)
+    fit.current = () => {
+      if (pts.length < 2) return m.easeTo({ center: [center.lng, center.lat], zoom: 15 })
+      const b = new maplibregl.LngLatBounds(); pts.forEach((p) => b.extend([p.lng, p.lat]))
+      m.fitBounds(b, { padding: { top: 50, bottom: 64, left: 40, right: 40 }, maxZoom: 16, duration: 600 })
+    }
     fit.current()
-    setTimeout(() => m.invalidateSize(), 50)
   }, [center?.lat, center?.lng, gyms, s.gym?.lat]) // eslint-disable-line
   useEffect(() => () => { map.current?.remove(); map.current = null }, [])
 
   const pick = (g) => {
     set((st) => ({ ...st, gym: { name: g.name, address: g.address, lat: g.lat, lng: g.lng, radius: st.gym?.radius || 150 } }))
+    setSel(null)
     toast(`${g.name} enregistrée comme ta salle 📍`)
   }
 
@@ -65,7 +98,18 @@ export default function GymMap() {
           <div className="gm-map noswipe">
             <div ref={box} className="gm-leaf" />
             <button className="gm-fit" onClick={() => fit.current()} aria-label="Recentrer"><Icon n="pin" s={16} /></button>
-            <button className="gm-open" onClick={() => openGymsInMaps(pos || s.gym)}><Icon n="pin" s={15} /> Ouvrir dans {mapsName()}</button>
+            {sel ? (
+              <div className="gm-card">
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="gm-name">{sel.name}</div>
+                  <div className="mut" style={{ fontSize: 12.5 }}>{sel.mine ? 'Ma salle' : [sel.dist != null && fmtDist(sel.dist), sel.address].filter(Boolean).join(' · ')}</div>
+                </div>
+                {!sel.mine && !s.gym && <button className="btn ghost sm" onClick={() => pick(sel)}>C'est ma salle</button>}
+                <button className="btn sm" onClick={() => directionsTo(sel)}>Y aller</button>
+              </div>
+            ) : (
+              <button className="gm-open" onClick={() => openGymsInMaps(pos || s.gym)}><Icon n="pin" s={15} /> Ouvrir dans {mapsName()}</button>
+            )}
           </div>
         ) : (
           <div className="gm-empty">
@@ -77,18 +121,17 @@ export default function GymMap() {
         )}
 
         {pos && gyms === null && <div className="mut" style={{ fontSize: 13, padding: '12px 4px 2px' }}>Recherche des salles…</div>}
-        {pos && gyms?.length === 0 && <div className="mut" style={{ fontSize: 13, padding: '12px 4px 2px' }}>Aucune salle trouvée à moins de 4 km.</div>}
+        {pos && gyms?.length === 0 && <div className="mut" style={{ fontSize: 13, padding: '12px 4px 2px' }}>Aucune salle trouvée autour de toi. Essaie « Ouvrir dans {mapsName()} ».</div>}
         {gyms?.slice(0, 4).map((g) => {
           const mine = s.gym && Math.abs(s.gym.lat - g.lat) < 0.0006 && Math.abs(s.gym.lng - g.lng) < 0.0006
           return (
-            <div key={g.name + g.lat} className="gm-row">
-              <span className={`gm-pin ${mine ? 'mine' : 'gym'}`} />
+            <div key={g.name + g.lat} className="gm-row" onClick={() => { setSel(mine ? { ...g, mine } : g); map.current?.easeTo({ center: [g.lng, g.lat], zoom: 16 }) }}>
+              <span className={`gm-dot ${mine ? 'mine' : ''}`} dangerouslySetInnerHTML={{ __html: DUMBBELL }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="gm-name">{g.name}{mine && <span className="gm-tag">Ma salle</span>}</div>
                 <div className="mut" style={{ fontSize: 12.5 }}>{fmtDist(g.dist)}{g.address ? ` · ${g.address}` : ''}</div>
               </div>
-              {!mine && !s.gym && <button className="btn ghost sm" onClick={() => pick(g)}>C'est ma salle</button>}
-              <button className="gm-go" onClick={() => directionsTo(g)} aria-label="Itinéraire"><Icon n="chevR" s={16} /></button>
+              <button className="gm-go" onClick={(e) => { e.stopPropagation(); directionsTo(g) }} aria-label="Itinéraire"><Icon n="chevR" s={16} /></button>
             </div>
           )
         })}

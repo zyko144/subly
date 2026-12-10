@@ -2,7 +2,7 @@
 import { distance, getPosition } from './sensors'
 import { isNative, platform } from './native'
 
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
 const isIOS = () => (isNative ? platform === 'ios' : /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document)
 
 // Position sans popup : seulement si la localisation est déjà autorisée
@@ -17,30 +17,64 @@ export async function quietPosition() {
 }
 
 const cache = new Map()
-// Salles dans un rayon (4 km par défaut), triées de la plus proche à la plus loin
-export async function nearbyGyms(pos, radius = 4000) {
-  const key = `${pos.lat.toFixed(3)},${pos.lng.toFixed(3)},${radius}`
-  if (cache.has(key)) return cache.get(key)
-  try { const c = JSON.parse(sessionStorage.getItem('gyms:' + key) || 'null'); if (c) { cache.set(key, c); return c } } catch { /* ignore */ }
-  const q = `[out:json][timeout:20];(nwr["leisure"="fitness_centre"](around:${radius},${pos.lat},${pos.lng});nwr["sport"="fitness"]["leisure"="sports_centre"](around:${radius},${pos.lat},${pos.lng}););out center tags 60;`
-  let data = null
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))])
+
+// Overpass (OpenStreetMap) : toutes les salles dans un rayon
+async function overpass(pos, radius) {
+  const q = `[out:json][timeout:12];(nwr["leisure"="fitness_centre"](around:${radius},${pos.lat},${pos.lng});nwr["sport"="fitness"](around:${radius},${pos.lat},${pos.lng});nwr["amenity"="gym"](around:${radius},${pos.lat},${pos.lng}););out center tags 80;`
   for (const url of OVERPASS) {
     try {
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-      if (r.ok) { data = await r.json(); break }
+      const r = await withTimeout(fetch(`${url}?data=${encodeURIComponent(q)}`), 9000)
+      if (!r.ok) continue
+      const j = await r.json()
+      return j.elements.map((e) => {
+        const t = e.tags || {}
+        return {
+          name: t.name || t.brand || 'Salle de sport', brand: t.brand || '',
+          address: [t['addr:housenumber'] && t['addr:street'] ? `${t['addr:housenumber']} ${t['addr:street']}` : t['addr:street'], t['addr:city']].filter(Boolean).join(', '),
+          lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon,
+        }
+      })
     } catch { /* serveur suivant */ }
   }
-  if (!data) throw new Error('Recherche impossible')
+  return null
+}
+
+// Photon (secours, très rapide) : salles autour d'un point
+async function photon(pos) {
+  const out = []
+  for (const tag of ['leisure:fitness_centre', 'leisure:sports_centre']) {
+    try {
+      const r = await withTimeout(fetch(`https://photon.komoot.io/api/?lat=${pos.lat}&lon=${pos.lng}&limit=30&osm_tag=${tag}&q=${encodeURIComponent(tag.endsWith('fitness_centre') ? 'fitness' : 'sport')}`), 7000)
+      const j = await r.json()
+      for (const f of j.features || []) {
+        const p = f.properties
+        out.push({ name: p.name || 'Salle de sport', brand: '', address: [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] })
+      }
+    } catch { /* ignore */ }
+  }
+  return out
+}
+
+// Salles autour de toi, triées de la plus proche à la plus loin (on élargit si rien autour)
+export async function nearbyGyms(pos) {
+  const key = `${pos.lat.toFixed(3)},${pos.lng.toFixed(3)}`
+  if (cache.has(key)) return cache.get(key)
+  try { const c = JSON.parse(sessionStorage.getItem('gyms2:' + key) || 'null'); if (c?.length) { cache.set(key, c); return c } } catch { /* ignore */ }
+  let raw = []
+  for (const radius of [5000, 15000]) {
+    const r = await overpass(pos, radius)
+    if (r) raw = r
+    if (raw.length >= 3 || r === null) break
+  }
+  if (raw.length < 3) raw = raw.concat(await photon(pos))
   const seen = new Set()
-  const list = data.elements.map((e) => {
-    const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon
-    const name = t.name || t.brand || 'Salle de sport'
-    const address = [t['addr:housenumber'] && t['addr:street'] ? `${t['addr:housenumber']} ${t['addr:street']}` : t['addr:street'], t['addr:city']].filter(Boolean).join(', ')
-    return { name, brand: t.brand || '', address, lat, lng, dist: distance(pos, { lat, lng }) }
-  }).filter((g) => g.lat && !t0(g.name) && !seen.has(g.name + Math.round(g.dist / 50)) && seen.add(g.name + Math.round(g.dist / 50)))
+  const list = raw.filter((g) => g.lat && !t0(g.name))
+    .map((g) => ({ ...g, dist: distance(pos, g) }))
+    .filter((g) => g.dist < 30000)
     .sort((a, b) => a.dist - b.dist)
-  cache.set(key, list)
-  try { sessionStorage.setItem('gyms:' + key, JSON.stringify(list)) } catch { /* ignore */ }
+    .filter((g) => { const k = g.name.toLowerCase() + Math.round(g.lat * 2000) + Math.round(g.lng * 2000); if (seen.has(k)) return false; seen.add(k); return true })
+  if (list.length) { cache.set(key, list); try { sessionStorage.setItem('gyms2:' + key, JSON.stringify(list)) } catch { /* ignore */ } }
   return list
 }
 // On écarte ce qui n'est pas une vraie salle (salles de sport d'école, etc.)
