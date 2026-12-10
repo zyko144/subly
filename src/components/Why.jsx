@@ -70,6 +70,7 @@ export function WhySheet({ open, onClose, onCoach }) {
         {w.photo ? <img className="why-big" src={w.photo} alt="" /> : <Mascot size={110} mood="think" />}
         <div className="mut" style={{ fontSize: 13, marginTop: 14 }}>Rappelle-toi pourquoi t'as commencé</div>
         <div className="why-quote">« {w.text || 'Pour devenir la meilleure version de toi'} »</div>
+        {s.live?.n > 0 && <div className="live" style={{ justifyContent: 'center', marginTop: 12 }}><i /> {s.live.n} {s.live.n > 1 ? 'personnes y sont' : 'personne y est'} en ce moment</div>}
         <button className="btn white block" style={{ marginTop: 18 }} onClick={() => { onClose(); navigator.vibrate?.(20); toast('Allez, vas-y 🔥') }}>Ok, j'y vais 💪</button>
         <button className="link" onClick={() => { onClose(); onCoach() }}>J'ai besoin du coach</button>
       </div>

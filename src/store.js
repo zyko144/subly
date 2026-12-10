@@ -64,6 +64,7 @@ const defaults = () => ({
   theme: 'orange',
   paywall: null, coachAsk: null,
   why: { text: '', photo: null },
+  live: { n: 0, at: 0 }, music: null,
 })
 
 function load() {

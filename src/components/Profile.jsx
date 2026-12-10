@@ -5,6 +5,7 @@ import { Icon, Header, toast, fmt } from './ui'
 import Gym from './Gym'
 import { InviteCard, Stats, Weight } from './Premium'
 import { WhyEditor, saveWhy } from './Why'
+import { MUSIC_APPS } from './Music'
 import { isPremium, openPaywall } from '../store'
 
 function Num({ label, value, onChange, unit, step = 1 }) {
@@ -199,6 +200,7 @@ export default function Profile({ onArrive, initial }) {
       <div className="sec">Moi</div>
       <div className="card list">
         <Row icon="user" label="Mes infos" value={`${s.profile.weight} kg`} onClick={() => open('info')} />
+        <Row icon="bell" label="Appli de musique" value={MUSIC_APPS[s.music]?.name || 'À choisir'} onClick={() => { const ks = Object.keys(MUSIC_APPS), i = ks.indexOf(s.music); const nx = ks[(i + 1) % ks.length]; setState((x) => ({ ...x, music: nx })); toast(`Musique : ${MUSIC_APPS[nx].name}`) }} />
         <Row icon="fire" label="Mon pourquoi" value={s.why?.text ? (s.why.text.length > 16 ? s.why.text.slice(0, 16) + '…' : s.why.text) : 'À écrire'} onClick={() => open('why')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
         <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />

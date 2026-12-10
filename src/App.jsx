@@ -12,7 +12,7 @@ import Coach from './components/Coach'
 import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
 import { autoCheckGym } from './sensors'
 import { syncPush } from './push'
-import { syncMember } from './premium'
+import { syncMember, checkin, refreshLive } from './premium'
 import Paywall from './components/Premium'
 
 const TABS = [
@@ -39,7 +39,7 @@ export default function App() {
     const run = () => {
       const k = dkey()
       if (document.visibilityState !== 'visible' || s.done[k] || s.dismissed[k]) return
-      autoCheckGym(s.gym).then((inside) => inside && setArrive(true))
+      autoCheckGym(s.gym).then((inside) => { if (inside) { setArrive(true); checkin() } })
     }
     run()
     document.addEventListener('visibilitychange', run)
@@ -47,6 +47,10 @@ export default function App() {
   }, [s.onboarded, s.gym, s.done, s.dismissed])
 
   // Heure, programme ou pause modifiés : on prévient le serveur des notifs
+  // Salle en direct : on se signale quand la séance du jour vient d'être validée, et on rafraîchit le compteur
+  const todayDone = s.done[dkey()]
+  useEffect(() => { if (todayDone && s.liveMe !== dkey()) { checkin(); setState((st) => ({ ...st, liveMe: dkey() })) } }, [!!todayDone]) // eslint-disable-line
+  useEffect(() => { refreshLive(); const iv = setInterval(() => document.visibilityState === 'visible' && refreshLive(), 60000); return () => clearInterval(iv) }, [])
   // Grind+ : membre / parrainage (au lancement et au retour sur l'appli)
   useEffect(() => { syncMember(); const v = () => document.visibilityState === 'visible' && syncMember(); document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
   useEffect(() => { syncPush(s) }, [s.profile.gymTime, s.profile.duration, JSON.stringify(s.weekTemplate), s.pause.on]) // eslint-disable-line

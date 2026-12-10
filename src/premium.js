@@ -60,3 +60,16 @@ export async function redeemCode(code) {
     return { ok: true }
   } catch (e) { return { ok: false, error: e.message === 'erreur' ? 'Pas de connexion, réessaie' : e.message } }
 }
+
+// ---- « X personnes sont à la salle en ce moment » ----
+export async function checkin() {
+  const s = getState()
+  if (!s.member?.id) return
+  try { const j = await call({ action: 'checkin', id: s.member.id }); setState((st) => ({ ...st, live: { n: j.live, at: Date.now() } })) } catch { /* hors ligne */ }
+}
+export async function refreshLive() {
+  try {
+    const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live' }) })
+    const j = await r.json(); if (j.ok) setState((st) => ({ ...st, live: { n: j.live, at: Date.now() } }))
+  } catch { /* hors ligne */ }
+}

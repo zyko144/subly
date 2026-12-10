@@ -4,6 +4,7 @@ import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
 import { WhySheet } from './Why'
+import { MusicButton } from './Music'
 import { setState, isPremium, jokersLeft, spendJoker, openPaywall } from '../store'
 
 const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -138,7 +139,7 @@ export default function Home({ go, openTimer }) {
             <span className="okdot"><Icon n="check" s={20} w={2.6} /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 19 }}>{done.label}</div>
-              <div className="mut" style={{ fontSize: 13 }}>Validée{done.time ? ` à ${done.time}` : ''}</div>
+              <div className="mut" style={{ fontSize: 13 }}>Validée{done.time ? ` à ${done.time}` : ''}{s.live?.n > 1 ? ` · avec ${s.live.n - 1} autre${s.live.n > 2 ? 's' : ''} en ce moment 💪` : ''}</div>
             </div>
             <button className="mut" style={{ fontSize: 13 }} onClick={cancel}>Annuler</button>
           </div>
@@ -146,6 +147,7 @@ export default function Home({ go, openTimer }) {
           <>
             <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'pause' ? 'Mode pause' : 'Rien de prévu'}</div>
             <div style={{ fontWeight: 700, fontSize: 24, marginTop: 2 }}>{planned || (plan?.type === 'pause' ? 'En pause' : 'Séance libre')}</div>
+            {s.live?.n > 0 && <div className="live"><i /> {s.live.n} {s.live.n > 1 ? 'personnes sont' : 'personne est'} à la salle en ce moment</div>}
             <button className="btn white block" style={{ marginTop: 16 }} onClick={() => (planned ? validate(planned) : setOther(true))}>
               {planned ? "J'y suis allé" : "J'y suis allé quand même"}
             </button>
@@ -153,6 +155,7 @@ export default function Home({ go, openTimer }) {
               {planned && <button className="link" style={{ width: 'auto' }} onClick={() => setOther(true)}>Une autre séance</button>}
               <button className="link" style={{ width: 'auto', color: 'var(--rest2)' }} onClick={() => { markRest(k); toast('Jour de repos') }}>Je me repose aujourd'hui</button>
             </div>
+            {plan?.type !== 'pause' && <MusicButton label={planned || ''} />}
             {plan?.type !== 'pause' && <button className="flemme" onClick={() => (s.why?.text || s.why?.photo ? setWhyOpen(true) : flemme())}><span>😮‍💨</span> J'ai la flemme</button>}
           </>
         )}
