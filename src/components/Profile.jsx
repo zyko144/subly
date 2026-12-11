@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BackupPage } from './Backup'
 import { ProgressPhotos } from './Progress'
 import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SESSION_CHOICES, sessionsOf, startPause, endPause, addDays, dkey, parseKey } from '../store'
 import { notifyTime } from '../push'
@@ -45,7 +46,7 @@ function Sub({ title, back, children }) {
 
 export default function Profile({ onArrive, initial }) {
   const [s] = useStore()
-  const [page, setPage] = useState(['gym', 'photos', 'coachmem'].includes(initial) ? initial : null)
+  const [page, setPage] = useState(['gym', 'photos', 'coachmem', 'backup'].includes(initial) ? initial : null)
   const [p, setP] = useState({ ...s.profile, sessions: sessionsOf(s) })
   const [custom, setCustom] = useState('')
   const [exo, setExo] = useState(false)
@@ -150,6 +151,9 @@ export default function Profile({ onArrive, initial }) {
     </Sub>
   )
 
+  if (page === 'backup') return (
+    <Sub title="Sauvegarde" back={() => setPage(null)}><BackupPage /></Sub>
+  )
   if (page === 'coachmem') return (
     <Sub title="Ce que le coach sait" back={() => setPage(null)}>
       <div className="mut" style={{ fontSize: 13.5, lineHeight: 1.45, margin: '0 4px 14px' }}>Le coach retient ce qui compte pour te coacher (blessures, matériel, goûts…) quand tu lui en parles. Tu peux tout effacer quand tu veux.</div>
@@ -228,6 +232,7 @@ export default function Profile({ onArrive, initial }) {
         <Row icon="fire" label="Mon pourquoi" value={s.why?.text ? (s.why.text.length > 16 ? s.why.text.slice(0, 16) + '…' : s.why.text) : 'À écrire'} onClick={() => open('why')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
         <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />
+        <Row icon="check" label="Sauvegarde" value={s.backup?.at ? 'Activée ✓' : 'En attente'} onClick={() => open('backup')} />
         <Row icon="spark" label="Ce que le coach sait" value={(s.coachMem || []).length ? `${s.coachMem.length} info${s.coachMem.length > 1 ? 's' : ''}` : 'Rien encore'} onClick={() => open('coachmem')} />
         <Row icon="camera" label="Photos de progrès" value={(s.photos || []).length ? `${s.photos.length} photo${s.photos.length > 1 ? 's' : ''}` : 'À commencer'} onClick={() => open('photos')} />
         <Row icon="fire" label="Mes besoins" value={`${fmt(plan.kcal)} kcal`} onClick={() => open('plan')} />

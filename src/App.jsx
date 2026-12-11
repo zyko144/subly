@@ -10,6 +10,7 @@ import { autoCheckGym } from './sensors'
 import { isNative, syncSteps, consumeArrival, watchGym, markDoneToday, onResume } from './native'
 import { syncPush } from './push'
 import { syncMember, checkin, refreshLive } from './premium'
+import { startAutoBackup } from './backup'
 // Les autres onglets se chargent à part : l'accueil s'affiche plus vite, le reste arrive juste après
 const load = {
   calendar: () => import('./components/Calendar'),
@@ -168,6 +169,8 @@ export default function App() {
   })
 
   const onArrive = () => setArrive(true)
+  // Sauvegarde automatique du compte
+  useEffect(() => (s.onboarded ? startAutoBackup() : undefined), [s.onboarded]) // eslint-disable-line
   // Une fois l'accueil affiché, on précharge les autres onglets en douce (changement d'onglet instantané)
   useEffect(() => {
     const go = () => Object.values(load).forEach((f) => f().catch(() => {}))

@@ -1,6 +1,7 @@
 import { redeemCode } from '../premium'
 import { WhyEditor, saveWhy } from './Why'
 import { useState } from 'react'
+import { RestoreSheet } from './Backup'
 import { useStore, calcPlan, programFor, applyProfile, GOALS, LEVELS, SESSION_CHOICES } from '../store'
 import { StepRing, Icon, fmt } from './ui'
 
@@ -42,6 +43,7 @@ export default function Onboarding() {
   const tryRef = async () => { setRefBusy(true); const r = await redeemCode(ref); setRefBusy(false); setRefMsg(r.ok ? { ok: true, t: 'Code validé ! 7 jours de Grind+ offerts 🎁' } : { ok: false, t: r.error }) }
   const [custom, setCustom] = useState('')
   const qIndex = step - SLIDES.length
+  const [restore, setRestore] = useState(false)
   const next = () => { setStep((x) => x + 1); document.getElementById('root')?.scrollTo(0, 0) }
   const back = () => setStep((x) => Math.max(0, x - 1))
 
@@ -58,6 +60,8 @@ export default function Onboarding() {
         </div>
         <div className="dots">{SLIDES.map((_, i) => <i key={i} className={i === step ? 'on' : ''} />)}</div>
         <button className="btn block" onClick={next}>{step === SLIDES.length - 1 ? 'Créer mon plan' : 'Suivant'}</button>
+        <button className="link" style={{ marginTop: 12 }} onClick={() => setRestore(true)}>J'ai déjà un compte</button>
+        <RestoreSheet open={restore} onClose={() => setRestore(false)} />
       </div>
     )
   }
