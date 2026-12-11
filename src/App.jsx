@@ -1,20 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import Home from './components/Home'
 import { ArrivalSheet } from './components/Gym'
-import Calendar from './components/Calendar'
-import Profile from './components/Profile'
-import Onboarding from './components/Onboarding'
 import { Icon, Toaster } from './components/ui'
 import { useStore, setState, getState, dkey, endPause, extendPlan } from './store'
 import TimerSheet, { useTick } from './components/Timer'
-import Coach from './components/Coach'
 import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
 import { autoCheckGym } from './sensors'
 import { isNative, syncSteps, consumeArrival, watchGym, markDoneToday, onResume } from './native'
 import { syncPush } from './push'
 import { syncMember, checkin, refreshLive } from './premium'
-import Paywall from './components/Premium'
+// Les autres onglets se chargent à part : l'accueil s'affiche plus vite, le reste arrive juste après
+const load = {
+  calendar: () => import('./components/Calendar'),
+  coach: () => import('./components/Coach'),
+  profile: () => import('./components/Profile'),
+  premium: () => import('./components/Premium'),
+}
+const Calendar = lazy(load.calendar), Coach = lazy(load.coach), Profile = lazy(load.profile), Paywall = lazy(load.premium)
+const Onboarding = lazy(() => import('./components/Onboarding'))
 
 const TABS = [
   ['home', 'Accueil', 'home'],
@@ -164,9 +168,15 @@ export default function App() {
   })
 
   const onArrive = () => setArrive(true)
+  // Une fois l'accueil affiché, on précharge les autres onglets en douce (changement d'onglet instantané)
+  useEffect(() => {
+    const go = () => Object.values(load).forEach((f) => f().catch(() => {}))
+    const id = 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1500)
+    return () => ('cancelIdleCallback' in window ? cancelIdleCallback(id) : clearTimeout(id))
+  }, [])
   const bg = <div className="bg"><i /><i /><i /><i /></div>
 
-  if (!s.onboarded && !q.has('skip')) return <>{bg}<Onboarding /></>
+  if (!s.onboarded && !q.has('skip')) return <>{bg}<Suspense fallback={null}><Onboarding /></Suspense></>
 
   const screens = {
     home: <Home go={go} openTimer={() => setTimerOpen(true)} />,
@@ -180,10 +190,10 @@ export default function App() {
       {bg}
       <Toaster />
       {offline && createPortal(<div className="offline">Hors ligne · tout marche quand même</div>, document.body)}
-      <div key={nav.tab + (nav.sub || '')} className={`page ${dir ? 'from-' + dir : ''}`}>{screens[nav.tab] || screens.home}</div>
+      <div key={nav.tab + (nav.sub || '')} className={`page ${dir ? 'from-' + dir : ''}`}><Suspense fallback={null}>{screens[nav.tab] || screens.home}</Suspense></div>
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
       <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />
-      <Paywall />
+      <Suspense fallback={null}><Paywall /></Suspense>
       {s.timer.doneAt && Date.now() - s.timer.doneAt < 60000 && (
         <div className="done-flash" onClick={() => dismissDone(s)}>
           <div className="done-in">

@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useStore, dkey, addDays, streak, countDone, sessionsOf, parseKey, endPause, missedSession, freeDay, moveMissed, skipMissed, markRest } from '../store'
 import { remaining, fmtSec, pauseTimer, startTimer } from '../timer'
 import { StepRing, Icon, Sheet, toast } from './ui'
@@ -11,6 +11,19 @@ import Exercises from './Exercises'
 import { musclesFor } from '../exercises'
 import { isNative, platform, enableSteps } from '../native'
 const GymMap = lazy(() => import('./GymMap').catch(() => ({ default: () => null })))
+// La carte (lourde) ne se charge que quand on arrive vers la section Plan
+function LazyPlan() {
+  const [on, setOn] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (on || !ref.current) return
+    if (!('IntersectionObserver' in window)) return setOn(true)
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setOn(true); io.disconnect() } }, { rootMargin: '400px' })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [on])
+  return on ? <Suspense fallback={<div style={{ height: 320 }} />}><GymMap /></Suspense> : <div ref={ref} style={{ height: 320 }} />
+}
 import { activity } from '../store'
 
 // Appli App Store : les pas du jour lus dans Santé (iPhone) ou Health Connect (Android)
@@ -223,7 +236,7 @@ export default function Home({ go, openTimer }) {
         </>
       )}
 
-      <Suspense fallback={null}><GymMap /></Suspense>
+      <LazyPlan />
 
       <Sheet open={other} onClose={() => setOther(false)}>
         <h2 style={{ fontSize: 22, marginBottom: 14 }}>Quelle séance ?</h2>
