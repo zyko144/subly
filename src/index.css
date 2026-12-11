@@ -754,7 +754,7 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 /* ---- Bibliothèque d'exercices ---- */
 .exo-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 14px -20px 14px; padding: 0 20px 4px; }
 .exo-tabs .chip { flex: none; white-space: nowrap; }
-.exo-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+.exo-list { display: flex; flex-direction: column; gap: 14px; padding-bottom: 10px; }
 .exo-card { border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid var(--line); overflow: hidden; }
 .exo-card.on { border-color: rgba(255,120,30,.45); }
 .exo-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; color: var(--txt); }
@@ -763,8 +763,8 @@ html.kb .page { height: 100%; transform: none !important; animation: none !impor
 .exo-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 13px; background: rgba(255,94,0,.15); color: var(--o3); }
 .exo-zone { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--o3); margin: 18px 4px 8px; }
 .exo-list > div:first-child .exo-zone { margin-top: 6px; }
-.exo-body { padding: 0 14px 14px 56px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.45; }
-.vid { position: relative; margin-top: 12px; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid rgba(255, 120, 30, .3); }
+.exo-body { padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.45; }
+.vid { position: relative; margin: 14px 0 2px; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid rgba(255, 120, 30, .3); }
 .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .vid-thumb { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background-size: cover; background-position: center; cursor: pointer; }
 .vid-thumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.55)); }
@@ -869,7 +869,7 @@ body:has(> .offline) .toast { top: calc(env(safe-area-inset-top) + 40px); }
 .ack-row input { width: 22px; height: 22px; accent-color: var(--o1); }
 .warn-box { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; text-align: left; color: #ffd6b0; background: rgba(255, 94, 0, .1); border: 1px solid rgba(255, 120, 30, .4); }
 /* ---------- Séries (poids × reps) ---------- */
-.slog { margin: 2px 0 6px -42px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.slog { margin: 0 0 12px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
 .slog-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14.5px; }
 .slog-rec { font-size: 12.5px; font-weight: 700; color: #ffc46b; background: rgba(255,170,40,.12); padding: 3px 9px; border-radius: 99px; }
 .slog-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: 15px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -967,3 +967,6 @@ body:has(> .offline) .toast { top: calc(env(safe-area-inset-top) + 40px); }
 @keyframes wShine { 60%, 100% { transform: translateX(100%); } }
 .w-banner b { display: block; font-size: 16px; font-family: 'Space Grotesk', sans-serif; }
 .w-banner small { font-size: 12.5px; opacity: .9; }
+
+.exo-body .embed { margin-top: 14px !important; }
+.exo-list > div { display: flex; flex-direction: column; gap: 12px; }
