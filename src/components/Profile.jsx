@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ProgressPhotos } from './Progress'
 import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SESSION_CHOICES, sessionsOf, startPause, endPause, addDays, dkey, parseKey } from '../store'
 import { notifyTime } from '../push'
 import { Icon, Header, toast, fmt } from './ui'
@@ -44,7 +45,7 @@ function Sub({ title, back, children }) {
 
 export default function Profile({ onArrive, initial }) {
   const [s] = useStore()
-  const [page, setPage] = useState(initial === 'gym' ? 'gym' : null)
+  const [page, setPage] = useState(initial === 'gym' || initial === 'photos' ? initial : null)
   const [p, setP] = useState({ ...s.profile, sessions: sessionsOf(s) })
   const [custom, setCustom] = useState('')
   const [exo, setExo] = useState(false)
@@ -149,6 +150,9 @@ export default function Profile({ onArrive, initial }) {
     </Sub>
   )
 
+  if (page === 'photos') return (
+    <Sub title="Photos de progrès" back={() => setPage(null)}><ProgressPhotos /></Sub>
+  )
   if (page === 'weight') return (
     <Sub title="Mon poids" back={() => setPage(null)}><Weight /></Sub>
   )
@@ -207,6 +211,7 @@ export default function Profile({ onArrive, initial }) {
         <Row icon="fire" label="Mon pourquoi" value={s.why?.text ? (s.why.text.length > 16 ? s.why.text.slice(0, 16) + '…' : s.why.text) : 'À écrire'} onClick={() => open('why')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
         <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />
+        <Row icon="camera" label="Photos de progrès" value={(s.photos || []).length ? `${s.photos.length} photo${s.photos.length > 1 ? 's' : ''}` : 'À commencer'} onClick={() => open('photos')} />
         <Row icon="fire" label="Mes besoins" value={`${fmt(plan.kcal)} kcal`} onClick={() => open('plan')} />
       </div>
 

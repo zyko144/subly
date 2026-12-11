@@ -834,3 +834,31 @@ body:has(> .offline) .toast { top: calc(env(safe-area-inset-top) + 40px); }
 .risk-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffb24a, #ff5e00, #ff3b30); }
 .risk-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .risk-why span { font-size: 12px; padding: 5px 9px; border-radius: 99px; background: rgba(255,255,255,.06); color: #e6dfd7; }
+
+/* ---- Photos de progrès ---- */
+.cam { display: flex; flex-direction: column; align-items: center; }
+.cam-view { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 58vh; border-radius: 22px; overflow: hidden; background: #0b0a09; }
+.cam-view video, .cam-ghost { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-view video.mirror { transform: scaleX(-1); }
+.cam-ghost { opacity: .32; mix-blend-mode: screen; pointer-events: none; }
+.cam-tip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: rgba(0,0,0,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.cam-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 110px; font-weight: 800; color: #fff; text-shadow: 0 0 40px rgba(255, 94, 0, .8); animation: negoIn .3s; }
+.cam-err { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--mut); font-size: 14px; line-height: 1.4; }
+.cam-shoot { width: 70px; height: 70px; border-radius: 50%; border: 4px solid #fff; background: none; padding: 4px; flex: none; }
+.cam-shoot i { display: block; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(160deg, var(--o2), var(--o1)); transition: transform .15s; }
+.cam-shoot:active i { transform: scale(.88); }
+.cam-shoot:disabled { opacity: .5; }
+.cmp { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #0b0a09; }
+.cmp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cmp-top { position: absolute; inset: 0; }
+.cmp-line { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,.5); }
+.cmp-line span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #160800; background: linear-gradient(135deg, var(--o2), var(--o1)); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.cmp-tag { position: absolute; top: 10px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgba(0,0,0,.6); }
+.cmp-tag.l { left: 10px; } .cmp-tag.r { right: 10px; }
+.pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pp-cell { position: relative; border: 2px solid transparent; border-radius: 14px; overflow: hidden; padding: 0; background: none; aspect-ratio: 3 / 4; }
+.pp-cell.on { border-color: var(--o1); }
+.pp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pp-cell span { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,.6); }
+.pp-del { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: rgba(0,0,0,.55); }
+.pp-big { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 16px; }

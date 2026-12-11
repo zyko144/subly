@@ -5,6 +5,7 @@ import { StepRing, Icon, Sheet, toast } from './ui'
 import Mascot from './Mascot'
 import { WhySheet } from './Why'
 import { NegotiateSheet, DealBanner, RiskCard } from './Flemme'
+import { PhotoPrompt } from './Progress'
 import { MusicButton } from './Music'
 import Exercises from './Exercises'
 import { musclesFor } from '../exercises'
@@ -209,6 +210,8 @@ export default function Home({ go, openTimer }) {
           </>
         )}
       </div>
+
+      <PhotoPrompt s={s} onOpen={() => go('profile', 'photos')} />
 
       {isNative ? <StepsCard s={s} /> : (
         <>
