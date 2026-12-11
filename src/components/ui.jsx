@@ -76,7 +76,8 @@ export const RING_COLORS = [
   { c1: '#ff2e63', c2: '#ff8aa8' }, // minutes
 ]
 
-export function Sheet({ open, onClose, children }) {
+export function Sheet({ open, onClose, children, locked }) {
+  // locked : impossible à fermer en glissant ou en tapant à côté (il faut répondre)
   // Fenêtre du bas : s'ouvre et se ferme en glissant, et se ferme en la tirant vers le bas
   const [show, setShow] = useState(open)
   const [leaving, setLeaving] = useState(false)
@@ -84,6 +85,8 @@ export function Sheet({ open, onClose, children }) {
   if (open) kept.current = children
   const ref = useRef(null)
   const closeRef = useRef(onClose)
+  const lockRef = useRef(locked)
+  lockRef.current = locked
   closeRef.current = onClose
   useEffect(() => {
     const sc = ref.current
@@ -115,6 +118,7 @@ export function Sheet({ open, onClose, children }) {
     if (!sc) return
     let d = null
     const start = (e) => {
+      if (lockRef.current) return
       if (e.target.closest('input, textarea, select, .rng')) { d = null; return }
       d = { y: e.touches[0].clientY, t: Date.now(), dy: 0, on: false, top: sc.scrollTop <= 0 }
     }
@@ -152,9 +156,9 @@ export function Sheet({ open, onClose, children }) {
   if (!show) return null
   return (
     <>
-      <div className={`backdrop ${leaving ? 'out' : ''}`} onClick={onClose} onTouchMove={(e) => e.preventDefault()} />
+      <div className={`backdrop ${leaving ? 'out' : ''}`} onClick={locked ? undefined : onClose} onTouchMove={(e) => e.preventDefault()} />
       <div ref={ref} className={`sheet ${leaving ? 'out' : ''}`}>
-        <div className="grab" />{open ? children : kept.current}
+        {!locked && <div className="grab" />}{open ? children : kept.current}
       </div>
     </>
   )

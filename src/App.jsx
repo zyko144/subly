@@ -11,6 +11,7 @@ import { isNative, syncSteps, consumeArrival, watchGym, markDoneToday, onResume 
 import { syncPush } from './push'
 import { syncMember, checkin, refreshLive } from './premium'
 import { startAutoBackup } from './backup'
+import { CodeWarning } from './components/Backup'
 // Les autres onglets se chargent à part : l'accueil s'affiche plus vite, le reste arrive juste après
 const load = {
   calendar: () => import('./components/Calendar'),
@@ -197,6 +198,7 @@ export default function App() {
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
       <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />
       <Suspense fallback={null}><Paywall /></Suspense>
+      <CodeWarning />
       {s.timer.doneAt && Date.now() - s.timer.doneAt < 60000 && (
         <div className="done-flash" onClick={() => dismissDone(s)}>
           <div className="done-in">

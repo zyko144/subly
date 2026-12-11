@@ -63,7 +63,7 @@ export function BackupPage() {
         {b.code ? (
           <>
             <div className="code-box">{b.code}</div>
-            <div className="mut" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.45 }}>Garde-le précieusement (capture d'écran, notes). C'est lui qui te permet de tout retrouver si tu changes de téléphone. Ne le donne à personne.</div>
+            <div className="warn-box">⚠️ <b>Note-le quelque part</b> (notes, capture d'écran). C'est le seul moyen de tout retrouver si tu changes de téléphone ou supprimes l'appli. Ne le donne à personne.</div>
             <button className="btn sm" style={{ marginTop: 12 }} onClick={copy}>Copier le code</button>
           </>
         ) : <div className="mut" style={{ fontSize: 13.5 }}>Ton code apparaît après la première sauvegarde (il faut être connecté à Internet).</div>}
@@ -72,5 +72,32 @@ export function BackupPage() {
       <button className="link" style={{ marginTop: 18 }} onClick={() => setRestore(true)}>J'ai un code d'un autre téléphone</button>
       <RestoreSheet open={restore} onClose={() => setRestore(false)} warn />
     </>
+  )
+}
+
+/* ---------- Avertissement : bien noter son code (affiché une fois, dès que le code existe) ---------- */
+export function CodeWarning() {
+  const [s, set] = useStore()
+  const [ok, setOk] = useState(false)
+  const code = s.backup?.code
+  const open = !!code && !s.backupAck && s.onboarded
+  const copy = async () => { try { await navigator.clipboard.writeText(code); toast('Code copié, colle-le dans tes notes') } catch { toast(code) } setOk(true) }
+  return (
+    <Sheet open={open} onClose={() => {}} locked>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: 42 }}>⚠️</div>
+        <h2 style={{ fontSize: 22, marginTop: 6 }}>Note bien ce code</h2>
+        <div className="mut" style={{ fontSize: 13.5, marginTop: 8, lineHeight: 1.5 }}>C'est <b style={{ color: 'var(--txt)' }}>le seul moyen</b> de récupérer ta série, tes séances et ton compte si tu changes de téléphone ou supprimes l'appli. Sans lui, tout est perdu.</div>
+        <div className="code-box" style={{ marginTop: 16 }}>{code}</div>
+        <button className="btn block" style={{ marginTop: 14 }} onClick={copy}>Copier le code</button>
+        <div className="mut" style={{ fontSize: 12.5, marginTop: 10 }}>Colle-le dans tes notes ou fais une capture d'écran. Ne le donne à personne.</div>
+        <label className="ack-row">
+          <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+          <span>Je l'ai noté quelque part</span>
+        </label>
+        <button className="btn ghost block" style={{ marginTop: 10 }} disabled={!ok} onClick={() => set((x) => ({ ...x, backupAck: Date.now() }))}>C'est bon</button>
+        <div className="mut" style={{ fontSize: 12, marginTop: 10 }}>Tu le retrouves aussi dans Profil › Sauvegarde.</div>
+      </div>
+    </Sheet>
   )
 }

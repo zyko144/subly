@@ -232,7 +232,7 @@ export default function Profile({ onArrive, initial }) {
         <Row icon="fire" label="Mon pourquoi" value={s.why?.text ? (s.why.text.length > 16 ? s.why.text.slice(0, 16) + '…' : s.why.text) : 'À écrire'} onClick={() => open('why')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
         <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />
-        <Row icon="check" label="Sauvegarde" value={s.backup?.at ? 'Activée ✓' : 'En attente'} onClick={() => open('backup')} />
+        <Row icon="check" label="Sauvegarde" value={s.backup?.code && !s.backupAck ? '⚠️ Note ton code' : s.backup?.at ? 'Activée ✓' : 'En attente'} onClick={() => open('backup')} />
         <Row icon="spark" label="Ce que le coach sait" value={(s.coachMem || []).length ? `${s.coachMem.length} info${s.coachMem.length > 1 ? 's' : ''}` : 'Rien encore'} onClick={() => open('coachmem')} />
         <Row icon="camera" label="Photos de progrès" value={(s.photos || []).length ? `${s.photos.length} photo${s.photos.length > 1 ? 's' : ''}` : 'À commencer'} onClick={() => open('photos')} />
         <Row icon="fire" label="Mes besoins" value={`${fmt(plan.kcal)} kcal`} onClick={() => open('plan')} />
