@@ -39,6 +39,7 @@ function buildContext(s, currentId) {
     prochains_jours: next,
     chrono_repos_habituel_s: s.timer?.last,
     conversations_precedentes: memory,
+    ce_que_tu_sais_de_lui: (s.coachMem || []).map((m) => m.t),
   }
 }
 
@@ -91,11 +92,24 @@ function Card({ kind, value, go }) {
   return null
 }
 
+// Mémoire du coach : il glisse [[mémo: …]] / [[oubli: …]] en fin de réponse, on les range et on les retire du texte
+const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim()
+function rememberFrom(answer) {
+  const add = [], del = []
+  const text = answer.replace(/^\s*\[\[\s*(m[ée]mo|oubli)\s*:\s*([^\]]{2,160})\]\]\s*$/gim, (_, kind, v) => { (/^o/i.test(kind) ? del : add).push(v.trim()); return '' }).trim()
+  if (add.length || del.length) setState((st) => {
+    let m = (st.coachMem || []).filter((x) => !del.some((d) => norm(x.t).includes(norm(d)) || norm(d).includes(norm(x.t))))
+    for (const t of add.slice(0, 2)) if (!m.some((x) => norm(x.t) === norm(t))) m.push({ t, at: Date.now() })
+    return { ...st, coachMem: m.slice(-30) }
+  })
+  return { text, mem: add.slice(0, 2) }
+}
+
 function Rich({ text, go }) {
   const out = []
   text.replace(/\r/g, '').split('\n').forEach((raw, i) => {
     const line = raw.trim()
-    if (!line) return
+    if (!line || /^\[\[\s*(m[ée]mo|oubli|m|me|mé|o|ou)/i.test(line) || line === '[' || line === '[[') return // lignes de mémoire : jamais affichées
     const card = line.match(/^\[\[\s*(video|app|timer)\s*:\s*([^\]]+)\]\]$/i)
     if (card) { out.push(<Card key={i} kind={card[1].toLowerCase()} value={card[2]} go={go} />); return }
     const clean = line.replace(/\[\[[^\]]*\]\]/g, '').trim()
@@ -171,7 +185,7 @@ export default function Coach({ onClose, tab, go }) {
     setBusy(true)
     inflight = true
     const at = Date.now() // repère de cette question et de sa réponse
-    const put = (content, extra) => write(id, (m) => m.map((x) => (x.at === at && x.role === 'assistant' ? { role: 'assistant', content, ...extra } : x)))
+    const put = (content, extra) => write(id, (m) => m.map((x) => (x.at === at && x.role === 'assistant' ? { role: 'assistant', content, at, ...extra } : x)))
     let id = getState().chatId
     if (!current) {
       id = 'c' + Date.now()
@@ -194,7 +208,8 @@ export default function Coach({ onClose, tab, go }) {
       }
       if (!answer.trim()) throw new Error()
       inflight = false
-      put(answer)
+      const { text: clean, mem } = rememberFrom(answer)
+      put(clean, mem.length ? { mem } : undefined)
     } catch (e) {
       inflight = false
       if (e?.message === 'limit') { setState((st) => ({ ...st, coachUse: { day: dkey(), n: 99 }, chats: (st.chats || []).map((c) => (c.id === id ? { ...c, messages: c.messages.filter((x) => x.at !== at) } : c)).filter((c) => c.messages.length) })); setText(question); openPaywall('coach'); setBusy(false); return }
@@ -236,7 +251,7 @@ export default function Coach({ onClose, tab, go }) {
         {chat.map((m, i) => m.role === 'assistant' ? (
           <div key={i} className="bubble-row">
             <Mascot size={30} still mood={m.content ? 'happy' : 'think'} />
-            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content ? <Rich text={m.content} go={go} /> : (busy || inflight) ? <span className="typing"><i /><i /><i /></span> : <p className="r-p">Réponse coupée, renvoie ta question.</p>}</div>
+            <div className={`bubble assistant ${m.error ? 'err' : ''}`}>{m.content ? <Rich text={m.content} go={go} /> : (busy || inflight) ? <span className="typing"><i /><i /><i /></span> : <p className="r-p">Réponse coupée, renvoie ta question.</p>}{m.mem?.length > 0 && <div className="mem-chip">🧠 Retenu : {m.mem.join(' · ')}</div>}</div>
           </div>
         ) : (
           <div key={i} className="bubble user">{m.content}</div>

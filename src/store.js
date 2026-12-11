@@ -66,7 +66,7 @@ const defaults = () => ({
   why: { text: '', photo: null },
   live: { n: 0, at: 0 }, music: null,
   native: { steps: false, fence: null },
-  weather: null, bagReady: null, deal: null, photos: [], photoSkip: null,
+  weather: null, bagReady: null, deal: null, photos: [], photoSkip: null, coachMem: [],
 })
 
 function load() {

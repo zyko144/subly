@@ -862,3 +862,4 @@ body:has(> .offline) .toast { top: calc(env(safe-area-inset-top) + 40px); }
 .pp-cell span { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,.6); }
 .pp-del { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: rgba(0,0,0,.55); }
 .pp-big { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 16px; }
+.mem-chip { margin-top: 10px; padding: 6px 10px; border-radius: 10px; font-size: 12px; color: var(--o3); background: rgba(255, 94, 0, .1); border: 1px solid rgba(255, 120, 30, .25); }

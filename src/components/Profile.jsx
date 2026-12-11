@@ -45,7 +45,7 @@ function Sub({ title, back, children }) {
 
 export default function Profile({ onArrive, initial }) {
   const [s] = useStore()
-  const [page, setPage] = useState(initial === 'gym' || initial === 'photos' ? initial : null)
+  const [page, setPage] = useState(['gym', 'photos', 'coachmem'].includes(initial) ? initial : null)
   const [p, setP] = useState({ ...s.profile, sessions: sessionsOf(s) })
   const [custom, setCustom] = useState('')
   const [exo, setExo] = useState(false)
@@ -150,6 +150,23 @@ export default function Profile({ onArrive, initial }) {
     </Sub>
   )
 
+  if (page === 'coachmem') return (
+    <Sub title="Ce que le coach sait" back={() => setPage(null)}>
+      <div className="mut" style={{ fontSize: 13.5, lineHeight: 1.45, margin: '0 4px 14px' }}>Le coach retient ce qui compte pour te coacher (blessures, matériel, goûts…) quand tu lui en parles. Tu peux tout effacer quand tu veux.</div>
+      {(s.coachMem || []).length ? (
+        <div className="card list">
+          {s.coachMem.map((m) => (
+            <div key={m.at + m.t} className="srow">
+              <span className="sico">🧠</span>
+              <span className="sl" style={{ whiteSpace: 'normal' }}>{m.t}</span>
+              <button className="gm-go" aria-label="Oublier" onClick={() => setState((x) => ({ ...x, coachMem: x.coachMem.filter((y) => y !== m) }))}>✕</button>
+            </div>
+          ))}
+        </div>
+      ) : <div className="card" style={{ textAlign: 'center', padding: 22 }}><div style={{ fontSize: 34 }}>🧠</div><div className="mut" style={{ fontSize: 13.5, marginTop: 6 }}>Rien pour l'instant. Parle au coach de ta blessure, ton matériel ou ce que tu détestes : il s'en souviendra.</div></div>}
+      {(s.coachMem || []).length > 0 && <button className="btn ghost block" style={{ marginTop: 14 }} onClick={() => { setState((x) => ({ ...x, coachMem: [] })); toast('Mémoire du coach effacée') }}>Tout effacer</button>}
+    </Sub>
+  )
   if (page === 'photos') return (
     <Sub title="Photos de progrès" back={() => setPage(null)}><ProgressPhotos /></Sub>
   )
@@ -211,6 +228,7 @@ export default function Profile({ onArrive, initial }) {
         <Row icon="fire" label="Mon pourquoi" value={s.why?.text ? (s.why.text.length > 16 ? s.why.text.slice(0, 16) + '…' : s.why.text) : 'À écrire'} onClick={() => open('why')} />
         <Row icon="chart" label="Mes stats" value={isPremium(s) ? '' : 'Grind+'} onClick={() => (isPremium(s) ? open('stats') : openPaywall('stats'))} />
         <Row icon="scale" label="Mon poids" value={isPremium(s) ? `${s.weights.at(-1)?.kg ?? s.profile.weight} kg` : 'Grind+'} onClick={() => (isPremium(s) ? open('weight') : openPaywall('weight'))} />
+        <Row icon="spark" label="Ce que le coach sait" value={(s.coachMem || []).length ? `${s.coachMem.length} info${s.coachMem.length > 1 ? 's' : ''}` : 'Rien encore'} onClick={() => open('coachmem')} />
         <Row icon="camera" label="Photos de progrès" value={(s.photos || []).length ? `${s.photos.length} photo${s.photos.length > 1 ? 's' : ''}` : 'À commencer'} onClick={() => open('photos')} />
         <Row icon="fire" label="Mes besoins" value={`${fmt(plan.kcal)} kcal`} onClick={() => open('plan')} />
       </div>
