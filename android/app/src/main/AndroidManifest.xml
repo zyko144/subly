@@ -23,6 +23,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Raccourcis (appui long sur l'icône) : grind://action/... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="grind" android:host="action" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
         </activity>
 
         <!-- Arrivée à la salle (géorepérage) + remise en place après redémarrage -->
@@ -109,4 +118,6 @@
     <uses-permission android:name="android.permission.health.READ_NUTRITION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" tools:node="remove" />
+    <!-- Les séances validées sont enregistrées dans Health Connect (type Musculation) -->
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
 </manifest>

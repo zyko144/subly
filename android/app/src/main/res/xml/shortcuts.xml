@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appui long sur l'icône de Grind -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="session" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_session" android:shortcutLongLabel="@string/sc_session_long">
+        <intent android:action="android.intent.action.VIEW" android:data="grind://action/session"
+            android:targetPackage="app.getgrind.grind" android:targetClass="app.getgrind.grind.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="flemme" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_flemme">
+        <intent android:action="android.intent.action.VIEW" android:data="grind://action/flemme"
+            android:targetPackage="app.getgrind.grind" android:targetClass="app.getgrind.grind.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="perfs" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_perfs">
+        <intent android:action="android.intent.action.VIEW" android:data="grind://action/perfs"
+            android:targetPackage="app.getgrind.grind" android:targetClass="app.getgrind.grind.MainActivity" />
+    </shortcut>
+</shortcuts>

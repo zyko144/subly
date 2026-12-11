@@ -5,4 +5,8 @@
     <string name="package_name">app.getgrind.grind</string>
     <string name="custom_url_scheme">app.getgrind.grind</string>
     <string name="health_connect_privacy_policy_url">https://getgrind.vercel.app/privacy</string>
+    <string name="sc_session">Ma séance</string>
+    <string name="sc_session_long">Noter mes séries</string>
+    <string name="sc_flemme">J\'ai la flemme</string>
+    <string name="sc_perfs">Mes records</string>
 </resources>

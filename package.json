@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "native": "vite build && cap sync",
     "ios": "vite build && cap sync ios && cap open ios",
-    "android": "vite build && cap sync android && cap open android"
+    "android": "vite build && cap sync android && cap open android",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.136",
@@ -35,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "patch-package": "^8.0.1",
     "vite": "^8.4.0",
     "vite-plugin-singlefile": "^2.3.4"
   }

@@ -2,6 +2,8 @@ import Foundation
 import CoreLocation
 import UserNotifications
 import Capacitor
+import HealthKit
+import AppIntents
 
 // Détection de la salle en arrière-plan (géorepérage iOS).
 // iOS réveille Grind quand on entre dans la zone de la salle, même si l'appli est fermée :
@@ -130,7 +132,11 @@ public class GymFencePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeArrival", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setDoneDay", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "consumeAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthAuth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
     ]
+    private let health = HKHealthStore()
 
     @objc func start(_ call: CAPPluginCall) {
         guard let lat = call.getDouble("lat"), let lng = call.getDouble("lng") else {
@@ -158,6 +164,125 @@ public class GymFencePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setDoneDay(_ call: CAPPluginCall) {
         GymFenceManager.shared.setDoneDay(call.getString("day") ?? GymFenceManager.today())
         call.resolve()
+    }
+}
+
+// MARK: - Raccourcis (appui long sur l'icône) et Siri → action gardée jusqu'à ce que l'appli la lise
+enum GrindActions {
+    static func set(_ action: String) { UserDefaults.standard.set(action, forKey: "grind.action") }
+    static func consume() -> String? {
+        let a = UserDefaults.standard.string(forKey: "grind.action")
+        UserDefaults.standard.removeObject(forKey: "grind.action")
+        return a
+    }
+    static func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        guard let a = item.type.split(separator: ".").last else { return false }
+        set(String(a))
+        return true
+    }
+}
+
+extension GymFencePlugin {
+    @objc func consumeAction(_ call: CAPPluginCall) {
+        call.resolve(["action": GrindActions.consume() ?? NSNull()])
+    }
+
+    // MARK: Santé : écrire les séances (type Musculation)
+    @objc func healthAuth(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable(), let energy = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) else {
+            call.resolve(["granted": false]); return
+        }
+        health.requestAuthorization(toShare: [HKObjectType.workoutType(), energy], read: nil) { _, _ in
+            call.resolve(["granted": self.health.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized])
+        }
+    }
+
+    @objc func saveWorkout(_ call: CAPPluginCall) {
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard HKHealthStore.isHealthDataAvailable(),
+              let s = call.getString("startDate").flatMap({ iso.date(from: $0) }),
+              let e = call.getString("endDate").flatMap({ iso.date(from: $0) }), e > s else {
+            call.reject("Dates invalides"); return
+        }
+        guard health.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
+            call.reject("Accès Santé refusé"); return
+        }
+        let config = HKWorkoutConfiguration()
+        config.activityType = .traditionalStrengthTraining
+        config.locationType = .indoor
+        let builder = HKWorkoutBuilder(healthStore: health, configuration: config, device: .local())
+        let kcal = call.getDouble("calories") ?? 0
+        let title = call.getString("title") ?? "Grind"
+        builder.beginCollection(withStart: s) { ok, err in
+            guard ok else { call.reject(err?.localizedDescription ?? "Santé indisponible"); return }
+            var samples: [HKSample] = []
+            if kcal > 0, let t = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) {
+                samples.append(HKQuantitySample(type: t, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcal), start: s, end: e))
+            }
+            builder.add(samples) { _, _ in
+                builder.addMetadata([HKMetadataKeyWorkoutBrandName: title]) { _, _ in
+                    builder.endCollection(withEnd: e) { _, _ in
+                        builder.finishWorkout { w, err in
+                            if w != nil { call.resolve() } else { call.reject(err?.localizedDescription ?? "Échec") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Siri / Raccourcis : « Dis Siri, lance ma séance dans Grind »
+@available(iOS 16.0, *)
+struct StartSessionIntent: AppIntent {
+    static let title: LocalizedStringResource = "Démarrer ma séance"
+    static let description = IntentDescription("Ouvre Grind sur ta séance du jour pour noter tes séries.")
+    static let openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult {
+        GrindActions.set("session")
+        return .result()
+    }
+}
+
+@available(iOS 16.0, *)
+struct FlemmeIntent: AppIntent {
+    static let title: LocalizedStringResource = "J'ai la flemme"
+    static let description = IntentDescription("Grind t'aide à y aller quand même.")
+    static let openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult {
+        GrindActions.set("flemme")
+        return .result()
+    }
+}
+
+@available(iOS 16.0, *)
+struct PerfsIntent: AppIntent {
+    static let title: LocalizedStringResource = "Mes records"
+    static let description = IntentDescription("Affiche tes records et ta progression.")
+    static let openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult {
+        GrindActions.set("perfs")
+        return .result()
+    }
+}
+
+@available(iOS 16.0, *)
+struct GrindShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: StartSessionIntent(), phrases: [
+            "Lance ma séance dans \(.applicationName)",
+            "Démarre ma séance avec \(.applicationName)",
+            "Séance \(.applicationName)",
+        ])
+        AppShortcut(intent: FlemmeIntent(), phrases: [
+            "J'ai la flemme \(.applicationName)",
+            "\(.applicationName) j'ai la flemme",
+        ])
+        AppShortcut(intent: PerfsIntent(), phrases: [
+            "Mes records \(.applicationName)",
+            "Montre mes records dans \(.applicationName)",
+        ])
     }
 }
 

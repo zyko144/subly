@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { BackupPage } from './Backup'
 import { ProgressPhotos } from './Progress'
+import { Perfs } from './Lifts'
+import { trained } from '../lifts'
 import { useStore, resetAll, calcPlan, applyProfile, setState, GOALS, LEVELS, SESSION_CHOICES, sessionsOf, startPause, endPause, addDays, dkey, parseKey } from '../store'
 import { notifyTime } from '../push'
 import { Icon, Header, toast, fmt } from './ui'
@@ -46,7 +48,7 @@ function Sub({ title, back, children }) {
 
 export default function Profile({ onArrive, initial }) {
   const [s] = useStore()
-  const [page, setPage] = useState(['gym', 'photos', 'coachmem', 'backup'].includes(initial) ? initial : null)
+  const [page, setPage] = useState(['gym', 'photos', 'coachmem', 'backup', 'perfs', 'wrapped'].includes(initial) ? initial : null)
   const [p, setP] = useState({ ...s.profile, sessions: sessionsOf(s) })
   const [custom, setCustom] = useState('')
   const [exo, setExo] = useState(false)
@@ -171,6 +173,9 @@ export default function Profile({ onArrive, initial }) {
       {(s.coachMem || []).length > 0 && <button className="btn ghost block" style={{ marginTop: 14 }} onClick={() => { setState((x) => ({ ...x, coachMem: [] })); toast('Mémoire du coach effacée') }}>Tout effacer</button>}
     </Sub>
   )
+  if (page === 'perfs') return (
+    <Sub title="Mes perfs" back={() => setPage(null)}><Perfs /></Sub>
+  )
   if (page === 'photos') return (
     <Sub title="Photos de progrès" back={() => setPage(null)}><ProgressPhotos /></Sub>
   )
@@ -220,7 +225,9 @@ export default function Profile({ onArrive, initial }) {
       <div className="sec">Entraînement</div>
       <div className="card list">
         <Row icon="dumb" label="Mes séances" value={`${sessionsOf(s).length}`} onClick={() => open('sessions')} />
-        <Row icon="book" label="Bibliothèque d'exercices" onClick={() => setExo(true)} />
+        {Object.keys(s.done).some((d) => d.startsWith(String(new Date().getFullYear()))) && <Row icon="spark" label={`Mon année ${new Date().getFullYear()}`} value="Wrapped" onClick={() => setState((x) => ({ ...x, wrappedOpen: new Date().getMonth() === 0 && new Date().getDate() <= 15 ? new Date().getFullYear() - 1 : new Date().getFullYear() }))} />}
+        <Row icon="chart" label="Mes perfs" value={trained(s).length ? `${trained(s).length} exo${trained(s).length > 1 ? 's' : ''}` : 'À commencer'} onClick={() => open('perfs')} />
+        <Row icon="book" label="Exos & séries" onClick={() => setExo(true)} />
         <Row icon="pin" label="Ma salle et rappel" value={s.gym ? (s.push?.enabled && s.push.reminder !== false ? notifyTime(s.profile) : 'Rappel coupé') : 'À ajouter'} onClick={() => open('gym')} />
         <Row icon="moon" label="Mode pause" value={s.pause.on ? 'Activé' : ''} onClick={() => open('pause')} />
       </div>

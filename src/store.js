@@ -66,13 +66,13 @@ const defaults = () => ({
   why: { text: '', photo: null },
   live: { n: 0, at: 0 }, music: null,
   native: { steps: false, fence: null },
-  weather: null, bagReady: null, deal: null, photos: [], photoSkip: null, coachMem: [], backup: null, backupAck: null,
+  weather: null, bagReady: null, deal: null, photos: [], photoSkip: null, coachMem: [], backup: null, backupAck: null, lifts: {}, liftLast: null,
 })
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v && (v.type !== 'rest' || v.user))); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer }, member: { ...d.member, ...p.member }, native: { ...d.native, ...p.native }, paywall: null } }
+    if (raw) { const d = defaults(), p = JSON.parse(raw); p.plan = Object.fromEntries(Object.entries(p.plan || {}).filter(([, v]) => v && (v.type !== 'rest' || v.user))); if (p.chat?.length && !p.chats?.length) { const id = 'c' + Date.now(); p.chats = [{ id, title: (p.chat.find((m) => m.role === 'user')?.content || 'Conversation').slice(0, 60), updatedAt: Date.now(), messages: p.chat }]; p.chatId = id } delete p.chat; return { ...d, ...p, profile: { ...d.profile, ...p.profile }, goals: { ...d.goals, ...p.goals }, push: { ...d.push, ...p.push }, pause: { ...d.pause, ...p.pause }, timer: { ...d.timer, ...p.timer }, member: { ...d.member, ...p.member }, native: { ...d.native, ...p.native }, paywall: null, wrappedOpen: null, act: null } }
   } catch { /* stockage indisponible */ }
   // Nouveau départ à zéro : on ne garde de l'ancienne version que l'abonnement aux notifs
   const fresh = defaults()

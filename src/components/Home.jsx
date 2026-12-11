@@ -8,6 +8,8 @@ import { NegotiateSheet, DealBanner, RiskCard } from './Flemme'
 import { PhotoPrompt } from './Progress'
 import { MusicButton } from './Music'
 import Exercises from './Exercises'
+import { dayStats, fmtTon } from '../lifts'
+import { wrappedYear } from '../wrapped'
 import { musclesFor } from '../exercises'
 import { isNative, platform, enableSteps } from '../native'
 const GymMap = lazy(() => import('./GymMap').catch(() => ({ default: () => null })))
@@ -111,6 +113,8 @@ export default function Home({ go, openTimer }) {
     : hour >= 19 ? `Il est ${hour}h… toujours rien de validé 👀`
     : st >= 3 ? `Série de ${st} jours. On la casse pas aujourd'hui 💪`
     : "On y va aujourd'hui ? 💪"
+  // Raccourci / Siri : ouvrir direct les séries ou la négociation
+  useEffect(() => { if (!s.act) return; if (s.act === 'exo') setExoOpen(true); if (s.act === 'nego') setNegoOpen(true); set((x) => ({ ...x, act: null })) }, [s.act]) // eslint-disable-line
   const cancel = () => set((x) => { const d = { ...x.done }; delete d[k]; return { ...x, done: d } })
 
   return (
@@ -179,6 +183,14 @@ export default function Home({ go, openTimer }) {
         </div>
       </div>
 
+      {(() => { const y = wrappedYear(); const n = y ? Object.keys(s.done).filter((d) => d.startsWith(String(y))).length : 0; return y && n >= 5 ? (
+        <button className="w-banner" onClick={() => set((x) => ({ ...x, wrappedOpen: y }))}>
+          <span style={{ fontSize: 30 }}>🎁</span>
+          <span style={{ flex: 1 }}><b>Ton année {y} est prête</b><small>{s.wrappedSeen === y ? 'Revois ton Wrapped et partage-le' : `${n} séances, ta série record, tes charges…`}</small></span>
+          <span style={{ fontSize: 20 }}>›</span>
+        </button>
+      ) : null })()}
+
       <div className="sec">Aujourd'hui</div>
       <RiskCard s={s} onNegotiate={() => setNegoOpen(true)} />
       <DealBanner s={s} />
@@ -193,7 +205,7 @@ export default function Home({ go, openTimer }) {
             <button className="mut" style={{ fontSize: 13 }} onClick={() => set((x) => { const p = { ...x.plan }, t = x.weekTemplate[today.getDay()]; if (t && t !== 'rest') p[k] = { type: 'workout', label: t }; else delete p[k]; return { ...x, plan: p } })}>Annuler</button>
           </div>
         ) : done ? (
-          <div className="row" style={{ gap: 14 }}>
+          <><div className="row" style={{ gap: 14 }}>
             <span className="okdot"><Icon n="check" s={20} w={2.6} /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 19 }}>{done.label}</div>
@@ -201,6 +213,14 @@ export default function Home({ go, openTimer }) {
             </div>
             <button className="mut" style={{ fontSize: 13 }} onClick={cancel}>Annuler</button>
           </div>
+          {(() => { const d = dayStats(s); return (
+            <button className="day-lifts" onClick={() => setExoOpen(true)}>
+              <span>🏋️</span>
+              <span style={{ flex: 1, textAlign: 'left' }}>{d.sets ? <><b>{d.exos} exo{d.exos > 1 ? 's' : ''} · {d.sets} séries{d.tonnage ? ` · ${fmtTon(d.tonnage)}` : ''}</b>{d.prs ? ` · 🏆 ${d.prs} record${d.prs > 1 ? 's' : ''}` : ''}</> : 'Note tes séries (poids, reps)'}</span>
+              <Icon n="chevR" s={15} />
+            </button>
+          ) })()}
+          </>
         ) : (
           <>
             <div className="mut" style={{ fontSize: 13 }}>{planned ? 'Prévu' : plan?.type === 'pause' ? 'Mode pause' : 'Rien de prévu'}</div>
@@ -215,7 +235,7 @@ export default function Home({ go, openTimer }) {
             </div>
             {plan?.type !== 'pause' && (
               <div className="grid2" style={{ marginTop: 12 }}>
-                <button className="music-btn" style={{ marginTop: 0 }} onClick={() => setExoOpen(true)}>💡 Exercices</button>
+                <button className="music-btn" style={{ marginTop: 0 }} onClick={() => setExoOpen(true)}>🏋️ Exos & séries</button>
                 <MusicButton label={planned || ''} />
               </div>
             )}
@@ -246,7 +266,7 @@ export default function Home({ go, openTimer }) {
           ))}
         </div>
       </Sheet>
-      <Exercises open={exoOpen} onClose={() => setExoOpen(false)} focus={musclesFor(planned || done?.label || '')} />
+      <Exercises open={exoOpen} onClose={() => setExoOpen(false)} focus={musclesFor(planned || done?.label || '')} label={planned || done?.label} />
       <WhySheet open={whyOpen} onClose={() => setWhyOpen(false)} onCoach={() => setNegoOpen(true)} coachLabel="Toujours la flemme…" />
       <NegotiateSheet open={negoOpen} onClose={() => setNegoOpen(false)} onCoach={flemme} />
     </div>

@@ -120,3 +120,90 @@ export async function onResume(cb) {
   const h = await App.addListener('appStateChange', ({ isActive }) => isActive && cb())
   return () => h.remove()
 }
+
+/* ---------- Séance en cours : une notif (mise à jour à chaque série) avec des boutons ---------- */
+// Elle s'affiche aussi sur l'Apple Watch / la montre Wear OS quand le téléphone est en veille
+const SESSION_ID = 9100
+let actionsReady = false
+async function sessionActions(L) {
+  if (actionsReady) return
+  actionsReady = true
+  try {
+    await L.registerActionTypes({ types: [{ id: 'GRIND_SET', actions: [
+      { id: 'again', title: '✓ Même série' },
+      { id: 'rest', title: '⏱ Repos' },
+    ] }] })
+  } catch { /* ignore */ }
+}
+export async function sessionNotif(title, body) {
+  if (!isNative) return
+  try {
+    const L = await ln()
+    await sessionActions(L)
+    await L.schedule({ notifications: [{ id: SESSION_ID, title, body, actionTypeId: 'GRIND_SET', ongoing: true, autoCancel: false, group: 'session', extra: { kind: 'session' } }] })
+  } catch { /* ignore */ }
+}
+export async function sessionNotifEnd() {
+  if (!isNative) return
+  try { await (await ln()).cancel({ notifications: [{ id: SESSION_ID }] }) } catch { /* ignore */ }
+}
+// Les boutons de la notif (téléphone ou montre)
+export async function onNotifAction(cb) {
+  if (!isNative) return () => {}
+  try {
+    const L = await ln()
+    await sessionActions(L)
+    const h = await L.addListener('localNotificationActionPerformed', (e) => cb(e.actionId, e.notification))
+    return () => h.remove()
+  } catch { return () => {} }
+}
+
+/* ---------- Écrire les séances dans Santé (iPhone) / Health Connect (Android) ---------- */
+export async function enableWorkoutWrite() {
+  if (!isNative) return false
+  try {
+    let ok = false
+    if (platform === 'ios') ok = (await GymFence.healthAuth()).granted
+    else { const H = await health(); if (!(await H.isAvailable()).available) return false; await H.requestAuthorization({ read: ['steps', 'distance', 'calories'], write: ['workouts'] }); ok = true }
+    setState((st) => ({ ...st, native: { ...st.native, workouts: ok } }))
+    return ok
+  } catch { return false }
+}
+// Une séance validée → une séance « Musculation » dans Santé (une seule fois par jour)
+export async function saveWorkoutToHealth(s, k) {
+  if (!isNative || !s.native?.workouts || s.native?.saved?.[k]) return
+  const d = s.done?.[k]
+  if (!d) return
+  try {
+    const min = Math.max(20, Math.min(180, s.profile?.duration || 60))
+    let end = new Date()
+    if (d.time && k === dkey()) { const [h, m] = d.time.split(':').map(Number); end = new Date(); end.setHours(h, m, 0, 0); if (d.source === 'manuel' || d.source === 'salle') end = new Date(Math.max(end.getTime(), Date.now() - 5 * 60e3)) }
+    const start = new Date(end.getTime() - min * 60e3)
+    const kcal = Math.round(min * 5.5 * ((s.profile?.weight || 75) / 75))
+    const opts = { startDate: start.toISOString(), endDate: end.toISOString(), calories: kcal, title: `${d.label} · Grind` }
+    if (platform === 'ios') await GymFence.saveWorkout(opts)
+    else await (await health()).saveWorkout(opts)
+    setState((st) => ({ ...st, native: { ...st.native, saved: { ...Object.fromEntries(Object.entries(st.native?.saved || {}).filter(([x]) => x >= dkey(addDays(new Date(), -14)))), [k]: true } } }))
+  } catch { /* refusé ou indisponible */ }
+}
+
+/* ---------- Raccourcis (appui long sur l'icône) et Siri ---------- */
+// iOS : le natif garde l'action demandée (raccourci ou Siri) → on la récupère à l'ouverture
+// Android : les raccourcis ouvrent grind://action/<nom>
+export async function consumeAction() {
+  if (!isNative) return null
+  try {
+    if (platform === 'ios') return (await GymFence.consumeAction()).action || null
+    const { App } = await import('@capacitor/app')
+    const r = await App.getLaunchUrl()
+    const a = r?.url?.match(/grind:\/\/action\/(\w+)/)?.[1]
+    return a && a !== lastUrlAction ? (lastUrlAction = a) : null
+  } catch { return null }
+}
+let lastUrlAction = null
+export async function onActionUrl(cb) {
+  if (!isNative) return () => {}
+  const { App } = await import('@capacitor/app')
+  const h = await App.addListener('appUrlOpen', ({ url }) => { const a = url?.match(/grind:\/\/action\/(\w+)/)?.[1]; if (a) cb(a) })
+  return () => h.remove()
+}

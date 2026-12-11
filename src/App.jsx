@@ -7,7 +7,9 @@ import { useStore, setState, getState, dkey, endPause, extendPlan } from './stor
 import TimerSheet, { useTick } from './components/Timer'
 import { finishTimer, remaining, fmtSec, dismissDone, startTimer, ackTimer, beep } from './timer'
 import { autoCheckGym } from './sensors'
-import { isNative, syncSteps, consumeArrival, watchGym, markDoneToday, onResume } from './native'
+import { isNative, syncSteps, consumeArrival, watchGym, markDoneToday, onResume, consumeAction, onActionUrl, onNotifAction, sessionNotif, sessionNotifEnd, saveWorkoutToHealth, enableWorkoutWrite } from './native'
+import { addSet, dayStats, fmtSet } from './lifts'
+import { wrappedYear } from './wrapped'
 import { syncPush } from './push'
 import { syncMember, checkin, refreshLive } from './premium'
 import { startAutoBackup } from './backup'
@@ -21,6 +23,7 @@ const load = {
 }
 const Calendar = lazy(load.calendar), Coach = lazy(load.coach), Profile = lazy(load.profile), Paywall = lazy(load.premium)
 const Onboarding = lazy(() => import('./components/Onboarding'))
+const Wrapped = lazy(() => import('./components/Wrapped'))
 
 const TABS = [
   ['home', 'Accueil', 'home'],
@@ -114,6 +117,37 @@ export default function App() {
     setDir(b > a ? 'right' : b < a ? 'left' : '')
     setNav({ tab, sub })
   }
+  // Raccourcis (appui long sur l'icône), Siri, et boutons de la notif de séance (téléphone ou montre)
+  const goRef = useRef(go)
+  goRef.current = go
+  useEffect(() => {
+    if (!isNative) return
+    const act = (a) => {
+      if (a === 'session') { goRef.current('home'); setState((st) => ({ ...st, act: 'exo' })) }
+      else if (a === 'flemme') { goRef.current('home'); setState((st) => ({ ...st, act: 'nego' })) }
+      else if (a === 'perfs') goRef.current('profile', a)
+      else if (a === 'wrapped') setState((st) => ({ ...st, wrappedOpen: wrappedYear() || new Date().getFullYear() }))
+    }
+    const run = () => { consumeAction().then((a) => a && act(a)); if (getState().liftLast?.d !== dkey()) sessionNotifEnd() }
+    run()
+    const offs = []
+    onResume(run).then((f) => offs.push(f))
+    onActionUrl(act).then((f) => offs.push(f))
+    onNotifAction((id) => {
+      const st = getState()
+      if (id === 'again' && st.liftLast?.d === dkey()) {
+        const { name, kg, r } = st.liftLast
+        const res = addSet(name, { kg, r })
+        const n = getState().lifts[name][dkey()].length
+        sessionNotif(`${name} · série ${n}`, `${fmtSet({ kg, r })}${res.pr ? ' 🏆 record' : ''} · ${dayStats(getState()).sets} séries aujourd'hui`)
+      } else if (id === 'rest') startTimer(st, st.timer.last || 90)
+    }).then((f) => offs.push(f))
+    return () => offs.forEach((f) => f())
+  }, [])
+  // Séance validée → une séance « Musculation » dans Santé / Health Connect
+  useEffect(() => { if (isNative && s.done[dkey()]) saveWorkoutToHealth(getState(), dkey()) }, [!!s.done[dkey()], s.native?.workouts]) // eslint-disable-line
+  useEffect(() => { if (isNative && s.native?.steps && s.native?.workouts == null) enableWorkoutWrite() }, [s.native?.steps]) // eslint-disable-line
+
   // Barre du bas cachée (glisse vers le bas) quand le chrono est ouvert
   const flashOn = !!s.timer.doneAt && Date.now() - s.timer.doneAt < 60000
   useEffect(() => { document.documentElement.classList.toggle('navhide', timerOpen || flashOn) }, [timerOpen, flashOn])
@@ -198,6 +232,7 @@ export default function App() {
       <ArrivalSheet open={arrive} onClose={() => setArrive(false)} />
       <TimerSheet open={timerOpen} onClose={() => setTimerOpen(false)} />
       <Suspense fallback={null}><Paywall /></Suspense>
+      {s.wrappedOpen && <Suspense fallback={null}><Wrapped /></Suspense>}
       <CodeWarning />
       {s.timer.doneAt && Date.now() - s.timer.doneAt < 60000 && (
         <div className="done-flash" onClick={() => dismissDone(s)}>

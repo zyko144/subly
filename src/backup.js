@@ -5,7 +5,7 @@ import { getState, setState } from './store'
 
 const FN = 'https://cscjcaypqmhbetrzgojb.supabase.co/functions/v1/grind-member'
 // Ce qui ne part pas dans la sauvegarde : propre à ce téléphone ou temporaire
-const SKIP = ['member', 'backup', 'paywall', 'coachAsk', 'live', 'weather', 'timer', 'push', 'native', 'photos', 'photoSkip', 'bagReady']
+const SKIP = ['member', 'backup', 'paywall', 'coachAsk', 'live', 'weather', 'timer', 'push', 'native', 'photos', 'photoSkip', 'bagReady', 'wrappedOpen', 'act', 'liftLast']
 
 export function snapshot(s = getState()) {
   const out = {}

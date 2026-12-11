@@ -1,0 +1,92 @@
+diff --git a/node_modules/@capgo/capacitor-health/Package.swift b/node_modules/@capgo/capacitor-health/Package.swift
+index 1c94d6e..c9640fc 100644
+--- a/node_modules/@capgo/capacitor-health/Package.swift
++++ b/node_modules/@capgo/capacitor-health/Package.swift
+@@ -10,13 +10,13 @@ let package = Package(
+             targets: ["HealthPlugin"])
+     ],
+     dependencies: [
+-        .package(url: "https://github.com/ionic-team/capacitor.git", from: "9.0.0")
++        .package(name: "capacitor-ios", path: "../../../ios/App/CapApp-SPM/symlinks/capacitor-ios")
+     ],
+     targets: [
+         .target(
+             name: "HealthPlugin",
+             dependencies: [
+-                .product(name: "Capacitor", package: "capacitor")
++                .product(name: "Capacitor", package: "capacitor-ios")
+             ],
+             path: "ios/Sources/HealthPlugin",
+             linkerSettings: [
+diff --git a/node_modules/@capgo/capacitor-health/android/src/main/java/app/capgo/plugin/health/HealthPlugin.kt b/node_modules/@capgo/capacitor-health/android/src/main/java/app/capgo/plugin/health/HealthPlugin.kt
+index fab7733..71e1f46 100644
+--- a/node_modules/@capgo/capacitor-health/android/src/main/java/app/capgo/plugin/health/HealthPlugin.kt
++++ b/node_modules/@capgo/capacitor-health/android/src/main/java/app/capgo/plugin/health/HealthPlugin.kt
+@@ -14,6 +14,10 @@ import com.getcapacitor.annotation.ActivityCallback
+ import com.getcapacitor.annotation.CapacitorPlugin
+ import androidx.health.connect.client.HealthConnectClient
+ import androidx.health.connect.client.PermissionController
++import androidx.health.connect.client.permission.HealthPermission
++import androidx.health.connect.client.records.ExerciseSessionRecord
++import androidx.health.connect.client.records.metadata.Metadata
++import java.time.ZoneId
+ import java.time.Instant
+ import java.time.Duration
+ import java.time.format.DateTimeParseException
+@@ -83,8 +87,9 @@ class HealthPlugin : Plugin() {
+             return
+         }
+ 
+-        val writeTypes = try {
+-            parseTypeList(call, "write")
++        // Grind : "workouts" accepté en écriture (séances de muscu enregistrées dans Health Connect)
++        val (writeTypes, writeWorkouts) = try {
++            parseTypeListWithWorkouts(call, "write")
+         } catch (e: IllegalArgumentException) {
+             call.reject(e.message, null, e)
+             return
+@@ -100,7 +105,8 @@ class HealthPlugin : Plugin() {
+             // sheet on every call. The normal data scopes are still requested either way;
+             // authorizationStatus reports historyAccessAvailable so callers can react.
+             val requestHistoryAccess = includeHistoryAccess && manager.isHistoryAccessAvailable(client)
+-            val permissions = manager.permissionsFor(readTypes, writeTypes, includeWorkouts, requestHistoryAccess)
++            val permissions = manager.permissionsFor(readTypes, writeTypes, includeWorkouts, requestHistoryAccess) +
++                (if (writeWorkouts) setOf(HealthPermission.getWritePermission(ExerciseSessionRecord::class)) else emptySet())
+ 
+             if (permissions.isEmpty()) {
+                 val status = manager.authorizationStatus(client, readTypes, writeTypes, includeWorkouts, includeHistoryAccess)
+@@ -229,6 +235,34 @@ class HealthPlugin : Plugin() {
+         }
+     }
+ 
++    // Grind : enregistre une séance de musculation
++    @PluginMethod
++    fun saveWorkout(call: PluginCall) {
++        val start = try { manager.parseInstant(call.getString("startDate"), Instant.now()) } catch (e: DateTimeParseException) { call.reject(e.message, null, e); return }
++        val end = try { manager.parseInstant(call.getString("endDate"), start) } catch (e: DateTimeParseException) { call.reject(e.message, null, e); return }
++        if (!end.isAfter(start)) { call.reject("endDate must be after startDate"); return }
++        val title = call.getString("title")
++        call.launchSafely {
++            val client = getClientOrReject(this) ?: return@launchSafely
++            try {
++                val rules = ZoneId.systemDefault().rules
++                val record = ExerciseSessionRecord(
++                    startTime = start,
++                    startZoneOffset = rules.getOffset(start),
++                    endTime = end,
++                    endZoneOffset = rules.getOffset(end),
++                    metadata = Metadata.manualEntry(),
++                    exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
++                    title = title
++                )
++                client.insertRecords(listOf(record))
++                resolve()
++            } catch (e: Exception) {
++                reject(e.message ?: "Failed to save workout", null, e)
++            }
++        }
++    }
++
+     @PluginMethod
+     fun saveSample(call: PluginCall) {
+         val identifier = call.getString("dataType")
